@@ -50,6 +50,16 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
   - Quando o apelido for trocado em "✏️ Editar", a tela do time tem que **atualizar na hora** (sem precisar sair e voltar).
 - Junto com o item 12 (caixa "Categoria neste time" menor, sem cobrir o texto).
 
+### 18. Jogo "Em andamento" até salvar o resultado final (print de 28/11)
+- Caso real: Magnus × Monumental, 28/11 às 12:50. Passou o horário, o jogo saiu de **Agendados** e foi para **Temporada 2026** como **"E 0×0"** (empate) — mas o jogo ainda estava acontecendo e ninguém tinha lançado o placar.
+- Regra nova: o jogo **continua indo para a Temporada** quando chega o horário (manter assim), mas aparece **"🟡 Em andamento"** (no lugar de V/E/D e do placar 0×0) **até alguém lançar o resultado final e salvar**.
+  - Guardar no jogo a situação: **agendado → em andamento → encerrado** (encerrado só quando quem lança salva o placar final).
+  - Jogo em andamento **não entra nas estatísticas** (nem jogos, nem V/E/D, nem aproveitamento) até ser encerrado.
+  - Tocar no jogo em andamento abre direto o **lançar resultado** (para quem pode editar).
+  - Na tela do jogo e no Início (cartão do atleta): selo "Em andamento".
+  - Jogos antigos que já têm placar lançado ficam como **encerrados**.
+  - A decidir: se ninguém lançar o resultado em X dias, lembrar o pai ("Falta o resultado de Magnus × Monumental").
+
 ## Ainda falta (depende de serviço pago / e-mail próprio)
 
 ### 10. Confirmar o e-mail com código
