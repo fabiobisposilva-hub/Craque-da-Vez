@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
@@ -20,6 +20,12 @@ export function JogoDetalhe() {
   const [excluindo, setExcluindo] = useState(false);
   const [enviando, setEnviando] = useState<'' | 'time' | 'adv'>('');
   const inter = useInteracoes(id);
+  const [permissao, setPermissao] = useState({ editar: false, excluir: false });
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([supabase.rpc('pode_editar_jogo', { g: id }), supabase.rpc('pode_excluir_jogo', { g: id })])
+      .then(([a, b]) => setPermissao({ editar: a.data === true, excluir: b.data === true }));
+  }, [id]);
 
   async function trocarEscudo(qual: 'time' | 'adv', arq: File, timeId: string, adversario: string) {
     setEnviando(qual);
@@ -48,7 +54,8 @@ export function JogoDetalhe() {
   const time = d.times.find((t) => t.id === jogo.time_id);
   const camp = d.campeonatos.find((c) => c.id === jogo.campeonato_id);
   const parts = d.participacoes.filter((p) => p.jogo_id === jogo.id);
-  const podeAlterar = jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
+  const podeAlterar = permissao.editar || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
+  const podeExcluir = permissao.excluir || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
   const data = new Date(jogo.data_hora);
   const fase = FASES.find(([k]) => k === jogo.fase)?.[1];
 
@@ -172,7 +179,7 @@ export function JogoDetalhe() {
       {podeAlterar && (
         <div className="pilha">
           <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">✏️ Editar jogo</Link>
-          {confirmando ? (
+          {!podeExcluir ? null : confirmando ? (
             <div className="cartao pilha" style={{ borderColor: 'var(--accent)' }}>
               <p><b>Excluir este jogo?</b> Os gols, assistências e cartões dele saem das estatísticas. Não dá para desfazer.</p>
               <div className="grade-2">
