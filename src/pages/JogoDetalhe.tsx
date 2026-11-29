@@ -9,7 +9,7 @@ import { golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, FASES } from '../lib/tipos';
+import { chamarDe, emAndamento, FASES } from '../lib/tipos';
 
 export function JogoDetalhe() {
   const { id } = useParams();
@@ -74,6 +74,12 @@ export function JogoDetalhe() {
       <Topo titulo="Jogo" />
 
       {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
+      {emAndamento(jogo) && (
+        <div className="aviso pilha" style={{ gap: 8 }}>
+          <span><b style={{ color: 'var(--text)' }}>🟡 Jogo em andamento.</b> Ele só entra nas estatísticas depois que alguém salvar o resultado final.</span>
+          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar resultado final</Link>}
+        </div>
+      )}
       <section className="cartao pilha">
         <div className="placar">
           <div className="pilha" style={{ alignItems: 'center', gap: 6 }}>
@@ -88,6 +94,8 @@ export function JogoDetalhe() {
           <div className="pilha" style={{ alignItems: 'center', gap: 4 }}>
             {ehFuturo(jogo) ? (
               <b className="confronto-vs" style={{ fontSize: 26 }}>vs</b>
+            ) : emAndamento(jogo) ? (
+              <span className="selo-andamento">🟡 Em andamento</span>
             ) : (
               <>
                 <div className="gols num" style={{ fontSize: 36 }}>{jogo.gols_pro} × {jogo.gols_contra}</div>
@@ -157,7 +165,7 @@ export function JogoDetalhe() {
                   )}
                   {p.relato_defesas && <p className="small" style={{ marginTop: 4 }}>🧤 “{p.relato_defesas}”</p>}
                   {p.observacao && <p className="small" style={{ marginTop: 4 }}>“{p.observacao}”</p>}
-                  {d.papeis[p.jogador_id] && !ehFuturo(jogo) && (
+                  {d.papeis[p.jogador_id] && !ehFuturo(jogo) && !emAndamento(jogo) && (
                     <>
                       <p className="selo" style={{ marginTop: 8 }}>Partida de {chamarDe(j)}</p>
                       <Interacoes jogoId={jogo.id} jogadorId={p.jogador_id} alvo="partida" meuId={d.meuId} podeApagarTodos={d.papeis[p.jogador_id] === 'titular'} dados={inter.dados} recarregar={inter.recarregar} />

@@ -1,5 +1,5 @@
 import { Escudo, Resultado } from './Comuns';
-import type { Jogo, Time } from '../lib/tipos';
+import { emAndamento, type Jogo, type Time } from '../lib/tipos';
 
 export function ehFuturo(jogo: Pick<Jogo, 'data_hora'>, agora = Date.now()) {
   return new Date(jogo.data_hora).getTime() > agora;
@@ -52,11 +52,11 @@ export function Confronto({ jogo, time, escudoAdversario }: {
           <b className="confronto-vs">vs</b>
         ) : (
           <>
-            <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>
+            {emAndamento(jogo) ? <span className="selo-andamento">🟡 Em andamento</span> : <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>}
             {jogo.penaltis && jogo.penaltis_pro != null && jogo.penaltis_contra != null && (
               <span className="penaltis-mini">({jogo.penaltis_pro} × {jogo.penaltis_contra} pên.)</span>
             )}
-            <Resultado r={jogo.resultado} />
+            {!emAndamento(jogo) && <Resultado r={jogo.resultado} />}
           </>
         )}
       </div>

@@ -21,6 +21,7 @@ import { JogoDetalhe } from './pages/JogoDetalhe';
 import { LancarJogo } from './pages/LancarJogo';
 import { PerfilJogador } from './pages/PerfilJogador';
 import { NovoTime, TimeDetalhe, Times } from './pages/Times';
+import { CampeonatoDetalhe } from './pages/CampeonatoDetalhe';
 
 function ComMenu() {
   return (
@@ -116,6 +117,7 @@ function Rotas() {
         <Route path="/lancar" element={<LancarJogo />} />
         <Route path="/times" element={<Times />} />
         <Route path="/times/:id" element={<TimeDetalhe />} />
+        <Route path="/campeonato/:id" element={<CampeonatoDetalhe />} />
         <Route path="/jogador/:id" element={<PerfilJogador />} />
         <Route path="/conta" element={<Conta />} />
         <Route path="/admin" element={<Admin />} />

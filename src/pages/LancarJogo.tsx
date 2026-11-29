@@ -233,6 +233,8 @@ export function LancarJogo() {
         await supabase.from('jogo_participacoes').update(dados).match({ jogo_id: idSalvo, jogador_id: j.id });
       }
       await salvarEscalacao(idSalvo);
+      // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
+      if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
       nav(`/jogo/${idSalvo}`, { replace: true });
     } catch (e) {
       setErro(mensagemDeErro(e));

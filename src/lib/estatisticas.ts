@@ -1,5 +1,5 @@
 import { jogouAcima } from './categorias';
-import { ehOficial, type Jogo, type Participacao } from './tipos';
+import { contaNasEstatisticas, emAndamento, ehOficial, type Jogo, type Participacao } from './tipos';
 
 export interface Linha {
   jogo: Jogo;
@@ -58,8 +58,8 @@ export function defesasNaDisputa(jogo: Pick<Jogo, 'cobrancas' | 'penaltis' | 'go
 }
 
 export function resumir(todas: Linha[], nascimento: string, nomesGoleiro: string[] = []): Resumo {
-  const linhas = todas.filter((l) => ehOficial(l.jogo));
-  const extrasL = todas.filter((l) => !ehOficial(l.jogo));
+  const linhas = todas.filter((l) => contaNasEstatisticas(l.jogo));
+  const extrasL = todas.filter((l) => !ehOficial(l.jogo) && !emAndamento(l.jogo));
   const extras = {
     jogos: extrasL.length,
     gols: extrasL.reduce((t, l) => t + golsDoJogador(l.jogo, l.part), 0),

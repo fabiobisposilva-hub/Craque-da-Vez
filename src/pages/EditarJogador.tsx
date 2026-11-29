@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Erro, EscolherImagem, Topo } from '../components/Comuns';
 import { enviarFotoJogador, linksDasFotos } from '../lib/imagens';
+import { AjustarFoto } from '../components/AjustarFoto';
 import { categoriaNatural, categoriasElegiveis, idadeEmAnos } from '../lib/categorias';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { iniciais, VERSAO_TERMOS, type Jogador, type Visibilidade } from '../lib/tipos';
@@ -15,6 +16,8 @@ export function EditarJogador() {
   const [termo, setTermo] = useState<EscolhasTermo>(escolhasVazias());
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [recortar, setRecortar] = useState<File | null>(null);
+  const [maisDetalhes, setMaisDetalhes] = useState(false);
   const [imgs, setImgs] = useState<{ foto: string | null; capa: string | null }>({ foto: null, capa: null });
   const [enviando, setEnviando] = useState('');
 
@@ -56,12 +59,11 @@ export function EditarJogador() {
     e.preventDefault();
     setErro(null);
     if (!f.apelido.trim()) return setErro('O apelido é obrigatório: é como o atleta aparece para quem não é da família.');
-    if (!f.funcao) return setErro('Escolha se o atleta é jogador de linha ou goleiro.');
     const novoMenor = !id && menor;
-    if (novoMenor && (!termo.responsavel || !termo.tratamento)) return setErro('Marque as duas autorizações obrigatórias para cadastrar o atleta.');
+    if (novoMenor && (!termo.responsavel || !termo.tratamento)) return setErro('Marque a autorização do responsável para cadastrar o atleta.');
     setSalvando(true);
     const linha = {
-      nome: f.nome.trim(), apelido: f.apelido.trim(), data_nascimento: f.data_nascimento, perna_dominante: f.perna_dominante || null, funcao: f.funcao,
+      nome: f.nome.trim(), apelido: f.apelido.trim(), data_nascimento: f.data_nascimento, perna_dominante: f.perna_dominante || null, funcao: f.funcao || 'linha',
       visibilidade: novoMenor ? termo.visibilidade : f.visibilidade,
     };
     const r = id
@@ -95,12 +97,13 @@ export function EditarJogador() {
           <div className="linha">
             <div className="avatar grande">{imgs.foto ? <img src={imgs.foto} alt="" /> : iniciais(f.nome || '?')}</div>
             <div className="pilha cresce">
-              <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => trocar('foto', a)}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</EscolherImagem>
+              <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</EscolherImagem>
               <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : '🖼️ Papel de parede do app'}</EscolherImagem>
             </div>
           </div>
           {imgs.capa && <div style={{ height: 120, borderRadius: 12, backgroundImage: `url(${imgs.capa})`, backgroundSize: 'cover', backgroundPosition: 'center' }} aria-label="Capa atual" />}
           <p className="muted small">A foto aparece redonda no lugar das iniciais e <b>só a família vê</b>.</p>
+          {recortar && <AjustarFoto arquivo={recortar} onCancelar={() => setRecortar(null)} onPronto={(a) => { setRecortar(null); trocar('foto', a); }} />}
         </section>
       ) : (
         <p className="aviso">Depois de cadastrar, você pode colocar a foto do jogador e o fundo do perfil.</p>
@@ -133,8 +136,12 @@ export function EditarJogador() {
             </p>
           </div>
         )}
+        {!id && !maisDetalhes && (
+          <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setMaisDetalhes(true)}>+ Mais detalhes (opcional): linha ou goleiro, perna dominante</button>
+        )}
+        {(id || maisDetalhes) && (<>
         <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="selo" style={{ marginBottom: 8 }}>Joga de (obrigatório)</legend>
+          <legend className="selo" style={{ marginBottom: 8 }}>Joga de</legend>
           <div className="grade-2">
             <button type="button" className="chip" aria-pressed={f.funcao === 'linha'} onClick={() => setF({ ...f, funcao: 'linha' })}>⚽ Jogador de linha</button>
             <button type="button" className="chip" aria-pressed={f.funcao === 'goleiro'} onClick={() => setF({ ...f, funcao: 'goleiro' })}>🧤 Goleiro</button>
@@ -150,6 +157,7 @@ export function EditarJogador() {
             ))}
           </div>
         </fieldset>
+        </>)}
         {!id && menor && f.data_nascimento ? (
           <TermoMenor nome={f.apelido || f.nome} valor={termo} onChange={setTermo} />
         ) : (

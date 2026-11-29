@@ -10,7 +10,9 @@ import { enviarFotoJogador } from '../lib/imagens';
 import { definirPapel } from '../lib/papel';
 import { definirJogadorAtivo } from '../lib/ativo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { ehOficial, iniciais, POSICOES } from '../lib/tipos';
+import { chamarDe, iniciais, POSICOES } from '../lib/tipos';
+import { LinhaJogo } from '../components/LinhaJogo';
+import { AjustarFoto } from '../components/AjustarFoto';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 type Aba = 'resumo' | 'jogos' | 'estatisticas';
@@ -31,6 +33,7 @@ export function PerfilJogador() {
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [enviando, setEnviando] = useState<'' | 'foto' | 'papel'>('');
   const [erroFoto, setErroFoto] = useState<string | null>(null);
+  const [recortar, setRecortar] = useState<File | null>(null);
   useEffect(() => setMostrar(POR_PAGINA), [timeSel, filtro]);
   useEffect(() => { if (id) definirJogadorAtivo(id); }, [id]);
 
@@ -95,7 +98,7 @@ export function PerfilJogador() {
           <label htmlFor="trocar-foto" className="avatar grande editavel" title="Trocar foto">
             {jogador.foto_link ? <img src={jogador.foto_link} alt="" style={{ borderRadius: '50%' }} /> : <span>{iniciais(jogador.nome)}</span>}
             <span className="selo-camera" aria-hidden="true">{enviando === 'foto' ? '…' : '📷'}</span>
-            <input id="trocar-foto" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) trocarFoto(f); }} />
+            <input id="trocar-foto" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setRecortar(f); }} />
           </label>
         ) : <Avatar jogador={jogador} grande />}
         <div className="cresce" style={{ minWidth: 0 }}>
@@ -107,6 +110,12 @@ export function PerfilJogador() {
         </div>
       </div>
       <Erro msg={erroFoto} />
+      {editor && (!jogador.foto_url || !jogador.perna_dominante) && (
+        <Link to={`/jogador/${jogador.id}/editar`} className="aviso" style={{ textDecoration: 'none', display: 'block' }}>
+          ✏️ <b style={{ color: 'var(--text)' }}>Complete o perfil</b> de {chamarDe(jogador)}: {[!jogador.foto_url && 'foto', !jogador.perna_dominante && 'perna dominante e se joga na linha ou no gol'].filter(Boolean).join(', ')}. Toque aqui.
+        </Link>
+      )}
+      {recortar && <AjustarFoto arquivo={recortar} onCancelar={() => setRecortar(null)} onPronto={(f) => { setRecortar(null); trocarFoto(f); }} />}
 
       {editor && <Convites jogadorId={jogador.id} vinculos={vinculos.filter((v) => v.status === 'convidado').map((v) => ({ ...v, time: d.times.find((t) => t.id === v.time_id)?.nome ?? 'Time' }))} onMudou={d.recarregar} />}
 
@@ -225,18 +234,8 @@ export function PerfilJogador() {
                 {ls.map(({ jogo, part }) => {
                   const g = golsDoJogador(jogo, part);
                   return (
-                    <Link key={jogo.id} to={`/jogo/${jogo.id}`} className="jogo-linha">
-                      <Resultado r={jogo.resultado} />
-                      <span className="jogo-linha-data">{dataCurta(jogo.data_hora)}</span>
-                      <Escudo nome={timeDe(jogo.time_id)?.nome ?? '?'} url={timeDe(jogo.time_id)?.escudo_url} cor={timeDe(jogo.time_id)?.cor} tamanho={28} />
-                      <b className="num" style={{ whiteSpace: 'nowrap' }}>{jogo.gols_pro}×{jogo.gols_contra}</b>
-                      <Escudo nome={jogo.adversario} url={escudoDoAdversario(d, jogo.adversario)} tamanho={28} />
-                      <span className="cresce jogo-linha-nome">
-                        {jogo.adversario}{!ehOficial(jogo) && <span className="penaltis-mini"> · {jogo.tipo === 'pelada' ? 'pelada' : 'treino'}</span>}
-                        {jogo.penaltis && jogo.penaltis_pro != null && <span className="penaltis-mini"> ({jogo.penaltis_pro}×{jogo.penaltis_contra} pên.)</span>}
-                      </span>
-                      <span className="jogo-linha-mim">{part.craque_do_jogo && '⭐'}{g > 0 && `⚽${g}`}{part.assistencias > 0 && ` 🅰${part.assistencias}`}</span>
-                    </Link>
+                    <LinhaJogo key={jogo.id} jogo={jogo} time={timeDe(jogo.time_id)} escudoAdversario={escudoDoAdversario(d, jogo.adversario)}
+                      extra={<span className="jogo-linha-mim">{part.craque_do_jogo && '⭐'}{g > 0 && `⚽${g}`}{part.assistencias > 0 && ` 🅰${part.assistencias}`}</span>} />
                   );
                 })}
               </section>

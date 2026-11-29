@@ -36,29 +36,30 @@ export function TermoMenor({ nome, valor, onChange }: { nome: string; valor: Esc
       </ul>
       <Link to="/privacidade" target="_blank" className="link">Ler a Política de Privacidade completa</Link>
 
-      <span className="selo">Obrigatórias</span>
-      <label className="aceite">
-        <input id="t-resp" type="checkbox" checked={valor.responsavel} onChange={(e) => set({ responsavel: e.target.checked })} />
-        <span><b>Declaro que sou pai, mãe ou responsável legal por {n}</b> e que posso autorizar o uso dos dados dele.</span>
-      </label>
-      <label className="aceite">
-        <input id="t-trat" type="checkbox" checked={valor.tratamento} onChange={(e) => set({ tratamento: e.target.checked })} />
-        <span><b>Autorizo o Craque da Vez a tratar os dados de {n}</b> (nome, data de nascimento, times, posições e estatísticas) para registrar a vida esportiva dele, conforme a Política de Privacidade.</span>
-      </label>
-
-      <span className="selo">Opcional</span>
-      <label className="aceite">
-        <input id="t-tec" type="checkbox" checked={valor.tecnico} onChange={(e) => set({ tecnico: e.target.checked })} />
-        <span>Autorizo que <b>técnicos dos times</b> de {n} vejam e lancem as estatísticas dele nos jogos do time.</span>
+      <span className="selo">Obrigatório</span>
+      <label className="aceite aceite-destaque">
+        <input id="t-resp" type="checkbox" checked={valor.responsavel && valor.tratamento} onChange={(e) => set({ responsavel: e.target.checked, tratamento: e.target.checked })} />
+        <span>
+          <b>Sou pai, mãe ou responsável legal por {n}</b> e <b>autorizo o Craque da Vez a tratar os dados dele</b> (nome, apelido, data de nascimento,
+          times, posições e estatísticas) para registrar a vida esportiva dele, conforme a Política de Privacidade.
+        </span>
       </label>
 
-      <span className="selo">Visibilidade do perfil</span>
-      {VIS_OPCOES.map(([k, v]) => (
-        <label key={k} className="aceite">
-          <input type="radio" name="t-vis" checked={valor.visibilidade === k} onChange={() => set({ visibilidade: k })} />
-          <span>{v}</span>
+      <details className="mais-opcoes">
+        <summary>Mais opções (técnico e quem vê o perfil)</summary>
+        <label className="aceite">
+          <input id="t-tec" type="checkbox" checked={valor.tecnico} onChange={(e) => set({ tecnico: e.target.checked })} />
+          <span>Autorizo que <b>técnicos dos times</b> de {n} vejam e lancem as estatísticas dele nos jogos do time.</span>
         </label>
-      ))}
+        <span className="selo">Quem vê o apelido, o time e as estatísticas</span>
+        {VIS_OPCOES.map(([k, v]) => (
+          <label key={k} className="aceite">
+            <input type="radio" name="t-vis" checked={valor.visibilidade === k} onChange={() => set({ visibilidade: k })} />
+            <span>{v}</span>
+          </label>
+        ))}
+        <p className="muted small">Dá para mudar depois em Perfil → Privacidade.</p>
+      </details>
     </section>
   );
 }

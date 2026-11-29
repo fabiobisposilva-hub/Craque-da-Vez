@@ -2,63 +2,15 @@
 
 Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/2026.
 
-## Próxima rodada (anotado em 27/11 — rodar só quando o Fábio pedir)
-
-### 12. Tela do time: caixas de escolha desproporcionais (prints de 27/11)
-- **Elenco → "Categoria neste time"**: a caixa "Automática (pelo ano do jogo)" está grande demais e fica **por cima do texto** ("Categoria neste time" aparece cortado atrás dela). Deixar a caixa menor e colocá-la **abaixo** do texto (ou texto em cima, caixa embaixo), sem sobrepor nada.
-- **Campeonatos → "🏆 Campeão" + "Excluir"**: mesmo problema. A caixa de resultado e o botão Excluir espremem o nome do campeonato ("Copa do Mundo de futsal 2026 · Sub-10" sai quebrado uma palavra por linha e cortado). Nome em cima, ocupando a linha toda; caixa (menor) e Excluir embaixo.
-- Revisar as outras caixas de escolha do app para o mesmo tamanho proporcional.
-
-### 13. "Últimos jogos do time" com os escudos
-- Na tela do time, cada linha de "Últimos jogos do time" hoje mostra só a letra V/E/D e o nome do adversário.
-- Passar a mostrar **os dois escudos** (nosso time × adversário) com o placar, igual à lista de jogos do atleta (item 6), mantendo a cor de V/E/D.
-
-### 14. Foto do atleta no topo da tela do jogador (print de 27/11, atleta Rafinha)
-- A foto redonda não preenche o círculo todo: sobra **borda/espaço sem foto** (aparece um pedaço vazio e um selo cortado no canto de baixo).
-- Fazer a foto **preencher o círculo inteiro** (cortar o excesso, sem esticar) e **centralizar melhor** o rosto.
-- Ao escolher a foto, deixar a pessoa **ajustar o enquadramento** (arrastar e aproximar) antes de salvar, para o rosto ficar no meio.
-- Conferir também a foto da capa e os avatares menores (Início, Elenco, Família) com a mesma regra.
-
-### 15. Cadastro rápido (mais simples) — decidido com o Fábio em 27/11
-**Criar conta (o responsável):**
-- Só **nome, telefone (do responsável), e-mail e senha** + **um toque para aceitar os Termos e a Política** (e confirmar que tem 18 anos ou mais).
-
-**Cadastrar o atleta:**
-- Só **nome, apelido e data de nascimento** — a categoria (sub) sai sozinha pelo ano, na hora, rápido e simples.
-- Logo abaixo, o **termo para o pai/mãe concordar** (autorização do responsável legal para os dados do menor), em linguagem simples, com uma caixa para marcar. Sem marcar, não salva.
-- Foto, perna dominante, linha/goleiro e times ficam **opcionais**, para completar depois em "✏️ Editar" (o app lembra com um aviso "Complete o perfil").
-  - Atenção: hoje "linha ou goleiro" é obrigatório; passa a ser opcional (padrão: linha) até o pai escolher.
-
-**Lei (LGPD art. 14 e ECA Digital) — manter tudo:**
-- Consentimento específico e destacado do responsável para dados de menor, guardado com data, versão do termo e quem aceitou (tabela `consentimentos`).
-- Coletar só o necessário (por isso o cadastro curto); nada de telefone, e-mail ou cidade do menor.
-- Perfil do menor começa privado (só família); foto só para a família; o responsável pode revogar e excluir a qualquer momento.
-- Telefone é **só do responsável** e só o administrador vê (suporte).
-
-### 16. Campeonatos: tocar no campeonato abre os jogos dele (print de 27/11, tela do time)
-- Na lista **Campeonatos** do time (ex.: "Copa Integração 2026 · Sub-10", "Copa do Mundo de futsal 2026 · Sub-10"), **tocar no nome do campeonato** abre o **histórico de jogos só daquele campeonato**, como um filtro.
-  - Mostrar no topo: nome, temporada, sub, situação (Em andamento / 🏆 Campeão…) e o resumo do campeonato (jogos, V/E/D, gols pró e contra, artilheiro do time no campeonato).
-  - Lista dos jogos do campeonato com **os dois escudos** e o placar (igual ao item 13), por fase quando houver.
-  - Botão para voltar a ver todos os jogos.
-- **Escudos não aparecem** nessa tela: aplicar o item 13 também aqui (lista de campeonatos pode ter o escudo do time ao lado do nome).
-- **Ajustar os ícones/botões** do cartão do campeonato: a caixa "Em andamento / 🏆 Campeão" e o botão "🗑️ Excluir" estão grandes e por cima do nome (mesmo problema do item 12). Nome inteiro em cima; embaixo, caixa menor e Excluir como ícone pequeno (🗑️), com confirmação.
-
-### 17. Tela do time: elenco com a posição e o apelido certos (print de 28/11, time Magnus)
-- **Posição:** o Miguel já escolheu **Fixo**, mas no Elenco aparece "Posição não informada". A posição escolhida (no cadastro do atleta, no time ou na escalação do jogo) tem que aparecer no Elenco — um lugar só guarda a posição e todas as telas leem dela. Verificar onde o "Fixo" foi salvo e unificar.
-  - Deixar também trocar a posição direto no Elenco (Goleiro, Fixo, Ala direita, Ala esquerda, Pivô), no lugar do texto "Posições do futsal: …".
-- **Apelido no lugar do nome:** no Elenco e na **Artilharia e garçons** aparece "Miguel Bispo Baldez". Mostrar o **apelido** (ex.: "Bispo") — é o que a família escolheu e o que a regra de privacidade manda mostrar fora da família. Nome completo só dentro do perfil, para a família.
-  - Quando o apelido for trocado em "✏️ Editar", a tela do time tem que **atualizar na hora** (sem precisar sair e voltar).
-- Junto com o item 12 (caixa "Categoria neste time" menor, sem cobrir o texto).
-
-### 18. Jogo "Em andamento" até salvar o resultado final (print de 28/11)
-- Caso real: Magnus × Monumental, 28/11 às 12:50. Passou o horário, o jogo saiu de **Agendados** e foi para **Temporada 2026** como **"E 0×0"** (empate) — mas o jogo ainda estava acontecendo e ninguém tinha lançado o placar.
-- Regra nova: o jogo **continua indo para a Temporada** quando chega o horário (manter assim), mas aparece **"🟡 Em andamento"** (no lugar de V/E/D e do placar 0×0) **até alguém lançar o resultado final e salvar**.
-  - Guardar no jogo a situação: **agendado → em andamento → encerrado** (encerrado só quando quem lança salva o placar final).
-  - Jogo em andamento **não entra nas estatísticas** (nem jogos, nem V/E/D, nem aproveitamento) até ser encerrado.
-  - Tocar no jogo em andamento abre direto o **lançar resultado** (para quem pode editar).
-  - Na tela do jogo e no Início (cartão do atleta): selo "Em andamento".
-  - Jogos antigos que já têm placar lançado ficam como **encerrados**.
-  - A decidir: se ninguém lançar o resultado em X dias, lembrar o pai ("Falta o resultado de Magnus × Monumental").
+## Feito em 29/11/2026 (segunda rodada)
+12. **Tela do time:** caixas de escolha pequenas com o rótulo em cima (Posição e Categoria neste time), sem cobrir o texto.
+13. **Últimos jogos do time** com os dois escudos e o placar no meio.
+14. **Foto do atleta** preenche o círculo inteiro; ao trocar a foto abre "Ajuste a foto" (arrastar, barra ou dois dedos para aproximar). O selo da câmera não fica mais cortado.
+15. **Cadastro rápido:** conta = nome, celular, e-mail, senha e um toque ("tenho 18 anos e aceito os termos"); atleta = nome, apelido e nascimento (sub aparece na hora) + um toque de autorização do responsável. Linha/goleiro e perna em "+ Mais detalhes"; aviso "Complete o perfil".
+16. **Campeonatos:** tocar abre a tela do campeonato (resumo, V-E-D, gols, artilharia, jogos por fase com escudos); cartão com nome inteiro, caixa pequena e lixeira 🗑️.
+17. **Elenco:** mostra o apelido (também na Artilharia); posição escolhida direto no elenco (ou a da última escalação).
+18. **Jogo em andamento:** passou do horário sem resultado salvo → "🟡 em andamento", fora das estatísticas; tocar abre "Lançar resultado final". Sem lembrete automático por enquanto.
+- Correção (28/11): todos os responsáveis do atleta editam os jogos dele; excluir só quem lançou ou o técnico.
 
 ## Ainda falta (depende de serviço pago / e-mail próprio)
 
@@ -69,6 +21,7 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
 - A liberação já funciona **dentro do app** (Painel do administrador → Aguardando). O **aviso por e-mail** para o Fábio e para a pessoa liberada depende do mesmo envio de e-mail do item 10.
 
 ### A decidir
+- Lembrete para o pai quando um jogo fica "em andamento" por dias sem resultado.
 - Notificar o pai/atleta quando chega curtida ou comentário (hoje não notifica).
 - Onde os outros usuários veem o perfil público (ranking do time? busca?).
 

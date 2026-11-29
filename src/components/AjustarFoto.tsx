@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react';
+
+const VISOR = 260; // tamanho do círculo na tela
+const SAIDA = 512; // tamanho da foto salva
+
+/** Tela para enquadrar a foto no círculo: arrastar para mover e aproximar/afastar. Devolve a foto quadrada já recortada. */
+export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; onPronto: (f: File) => void; onCancelar: () => void }) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const arrasto = useRef<{ id: number; x: number; y: number; px: number; py: number } | null>(null);
+  const toques = useRef(new Map<number, { x: number; y: number }>());
+  const pinca = useRef<{ dist: number; zoom: number } | null>(null);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(arquivo);
+    const i = new Image();
+    i.onload = () => setImg(i);
+    i.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [arquivo]);
+
+  // Escala que faz a foto cobrir o círculo inteiro (sem sobrar borda)
+  const base = img ? VISOR / Math.min(img.width, img.height) : 1;
+  const escala = base * zoom;
+  const w = img ? img.width * escala : 0;
+  const h = img ? img.height * escala : 0;
+  const limitar = (p: { x: number; y: number }, e = escala) => {
+    if (!img) return p;
+    const mx = Math.max(0, (img.width * e - VISOR) / 2);
+    const my = Math.max(0, (img.height * e - VISOR) / 2);
+    return { x: Math.min(mx, Math.max(-mx, p.x)), y: Math.min(my, Math.max(-my, p.y)) };
+  };
+  const mudarZoom = (z: number) => {
+    const nz = Math.min(4, Math.max(1, z));
+    setZoom(nz);
+    setPos((p) => limitar(p, base * nz));
+  };
+
+  function salvar() {
+    if (!img) return;
+    const c = document.createElement('canvas');
+    c.width = SAIDA; c.height = SAIDA;
+    const k = SAIDA / VISOR;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#0b2340';
+    ctx.fillRect(0, 0, SAIDA, SAIDA);
+    ctx.drawImage(img, (VISOR / 2 - w / 2 + pos.x) * k, (VISOR / 2 - h / 2 + pos.y) * k, w * k, h * k);
+    c.toBlob((b) => b && onPronto(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9);
+  }
+
+  return (
+    <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Ajustar a foto">
+      <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%' }}>
+        <h3>Ajuste a foto</h3>
+        <p className="muted small" style={{ textAlign: 'center' }}>Arraste para centralizar o rosto e use a barra (ou dois dedos) para aproximar.</p>
+        <div
+          className="ajustar-visor"
+          style={{ width: VISOR, height: VISOR, touchAction: 'none' }}
+          onPointerDown={(e) => {
+            (e.target as Element).setPointerCapture?.(e.pointerId);
+            toques.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (toques.current.size === 2) {
+              const [a, b] = [...toques.current.values()];
+              pinca.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+              arrasto.current = null;
+            } else arrasto.current = { id: e.pointerId, x: e.clientX, y: e.clientY, px: pos.x, py: pos.y };
+          }}
+          onPointerMove={(e) => {
+            if (!toques.current.has(e.pointerId)) return;
+            toques.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinca.current && toques.current.size === 2) {
+              const [a, b] = [...toques.current.values()];
+              mudarZoom(pinca.current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / pinca.current.dist));
+            } else if (arrasto.current?.id === e.pointerId) {
+              const a = arrasto.current;
+              setPos(limitar({ x: a.px + e.clientX - a.x, y: a.py + e.clientY - a.y }));
+            }
+          }}
+          onPointerUp={(e) => { toques.current.delete(e.pointerId); pinca.current = null; arrasto.current = null; }}
+          onPointerCancel={(e) => { toques.current.delete(e.pointerId); pinca.current = null; arrasto.current = null; }}
+        >
+          {img && (
+            <img src={img.src} alt="" draggable={false}
+              style={{ position: 'absolute', width: w, height: h, left: VISOR / 2 - w / 2 + pos.x, top: VISOR / 2 - h / 2 + pos.y, maxWidth: 'none' }} />
+          )}
+        </div>
+        <label className="linha small" style={{ width: '100%', gap: 8 }}>
+          <span aria-hidden="true">➖</span>
+          <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => mudarZoom(Number(e.target.value))} aria-label="Aproximar" style={{ minHeight: 0, padding: 0, border: 0, background: 'none' }} />
+          <span aria-hidden="true">➕</span>
+        </label>
+        <div className="grade-2" style={{ width: '100%' }}>
+          <button type="button" className="btn btn-fantasma" onClick={onCancelar}>Cancelar</button>
+          <button type="button" className="btn btn-primario" disabled={!img} onClick={salvar}>Usar foto</button>
+        </div>
+      </div>
+    </div>
+  );
+}

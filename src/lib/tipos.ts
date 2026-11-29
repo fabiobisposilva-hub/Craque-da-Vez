@@ -63,6 +63,8 @@ export interface Jogo {
   oficial: boolean;
   substituido_por: string | null;
   ao_vivo: boolean;
+  /** false = horário passou mas ninguém salvou o resultado final ainda */
+  encerrado?: boolean;
   resumo: string | null;
   lancado_por: string;
   escalacao?: Escalado[] | null;
@@ -132,6 +134,10 @@ export interface Participacao {
 
 /** Treino e pelada ficam fora das estatísticas oficiais. */
 export const ehOficial = (j: { tipo: string }) => j.tipo !== 'treino' && j.tipo !== 'pelada';
+/** Horário do jogo já passou, mas o resultado final ainda não foi salvo. */
+export const emAndamento = (j: { encerrado?: boolean; data_hora: string }) => j.encerrado === false && new Date(j.data_hora).getTime() <= Date.now();
+/** Jogo que entra nas estatísticas: oficial (não treino/pelada) e já encerrado. */
+export const contaNasEstatisticas = (j: { tipo: string; encerrado?: boolean; data_hora: string }) => ehOficial(j) && !emAndamento(j);
 
 export interface Notificacao {
   id: string;

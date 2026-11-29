@@ -48,6 +48,13 @@ export function EscolherImagem({ id, onArquivo, children, className = 'btn btn-f
   );
 }
 
+/** V/E/D do jogo, ou "Em andamento" quando o resultado final ainda não foi salvo. */
+export function ResultadoDoJogo({ jogo }: { jogo: { resultado: 'V' | 'E' | 'D'; encerrado?: boolean; data_hora: string } }) {
+  if (jogo.encerrado === false && new Date(jogo.data_hora).getTime() <= Date.now())
+    return <span className="res res-andamento" title="Em andamento" aria-label="Em andamento">🟡</span>;
+  return <Resultado r={jogo.resultado} />;
+}
+
 export function Resultado({ r }: { r: 'V' | 'E' | 'D' }) {
   const nome = r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota';
   return (

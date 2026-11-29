@@ -45,7 +45,7 @@ export function Termos() {
         <ul>
           <li>Toda conta nova é conferida e liberada pelo administrador antes de usar o app, para proteger as crianças.</li>
           <li>Mantenha sua senha em segredo. O que for feito com a sua conta é de sua responsabilidade.</li>
-          <li>Informe dados verdadeiros (nome, data de nascimento, telefone).</li>
+          <li>Informe dados verdadeiros (nome, celular e, do atleta, a data de nascimento).</li>
           <li>Você pode convidar outros responsáveis (até 4 por jogador, com permissão para editar) e familiares só para ver. Convide apenas pessoas de confiança.</li>
         </ul>
 
@@ -104,7 +104,7 @@ export function Privacidade() {
         </ul>
 
         <h2>3. Quais dados coletamos</h2>
-        <p><b>3.1 Do usuário adulto (responsável, técnico ou jogador adulto):</b> nome; e-mail; celular; data de nascimento (para confirmar que é maior de 18 anos); senha (guardada de forma criptografada; nem nós conseguimos vê-la); registros de consentimento (o que foi aceito, a versão do documento, data e hora).</p>
+        <p><b>3.1 Do usuário adulto (responsável, técnico ou jogador adulto):</b> nome; e-mail; celular; a declaração de que tem 18 anos ou mais (contas antigas também têm a data de nascimento); senha (guardada de forma criptografada; nem nós conseguimos vê-la); registros de consentimento (o que foi aceito, a versão do documento, data e hora).</p>
         <p><b>3.2 Do jogador (inclusive crianças e adolescentes cadastrados pelo responsável):</b> nome (visível só para a família e para o técnico dos times dele); <b>apelido</b> (o único identificador que outros usuários veem); data de nascimento (usada para calcular a categoria, por exemplo Sub-10); perna dominante, posição e número da camisa; times e categorias em que joga; jogos e estatísticas (placar, gols, assistências, cartões, campeonatos e títulos). <b>Opcionais:</b> foto do jogador, papel de parede e fotos de jogos.</p>
         <p><b>3.3 Dados técnicos:</b> endereço IP, tipo de aparelho e navegador, data e hora de acesso, usados para segurança e para evitar fraudes.</p>
         <p><b>Não coletamos:</b> documentos (RG, CPF) das crianças, localização em tempo real, contatos do celular, dados de saúde nem dados bancários.</p>
@@ -114,8 +114,8 @@ export function Privacidade() {
           <table className="tabela">
             <thead><tr><th>Finalidade</th><th>Dados</th><th>Base legal (LGPD)</th></tr></thead>
             <tbody>
-              <tr><td>Criar e manter a conta do adulto</td><td>Nome, e-mail, nascimento, senha</td><td>Execução de contrato (art. 7º, V)</td></tr>
-              <tr><td>Confirmar que só adultos criam conta</td><td>Data de nascimento do adulto</td><td>Execução de contrato e obrigação legal (art. 7º, II e V)</td></tr>
+              <tr><td>Criar e manter a conta do adulto</td><td>Nome, e-mail, celular, senha</td><td>Execução de contrato (art. 7º, V)</td></tr>
+              <tr><td>Confirmar que só adultos criam conta</td><td>Declaração de maioridade (e, nas contas antigas, a data de nascimento)</td><td>Execução de contrato e obrigação legal (art. 7º, II e V)</td></tr>
               <tr><td>Registrar a carreira do jogador</td><td>Dados do jogador</td><td>Menores: consentimento específico e em destaque do responsável (art. 14, §1º). Adultos: execução de contrato</td></tr>
               <tr><td>Mostrar o perfil público limitado</td><td>Apelido, time e estatísticas</td><td>Consentimento do responsável (menores) ou do próprio adulto</td></tr>
               <tr><td>Avisar sobre jogos lançados pelo técnico</td><td>Dados do jogo</td><td>Execução de contrato</td></tr>

@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Avatar, dataCurta, Erro, Escudo, EscolherImagem, Resultado, Topo } from '../components/Comuns';
+import { Avatar, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { enviarEscudo } from '../lib/imagens';
 import { salvarEscudoTime } from '../lib/escudos';
 import { SalaTrofeus } from '../components/SalaTrofeus';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
-import { podeEditar, useDados } from '../lib/dados';
+import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { ehOficial, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
+import { LinhaJogo } from '../components/LinhaJogo';
 
 const CORES = ['#E8000B', '#FFFFFF', '#1E6BFF', '#2FBF71', '#FFC928', '#111111', '#7A3CFF', '#FF7A00'];
 
@@ -204,17 +205,26 @@ export function TimeDetalhe() {
 
   // Estatística do time (artilharia, garçons, cartões)
   const ranking = new Map<string, { nome: string; gols: number; assist: number; cartoes: number; jogos: number }>();
-  for (const g of jogos.filter(ehOficial)) {
+  for (const g of jogos.filter(contaNasEstatisticas)) {
     for (const p of d.participacoes.filter((p) => p.jogo_id === g.id)) {
       const j = d.jogadores.find((x) => x.id === p.jogador_id);
       if (!j) continue;
-      const r = ranking.get(j.id) ?? { nome: j.nome, gols: 0, assist: 0, cartoes: 0, jogos: 0 };
+      const r = ranking.get(j.id) ?? { nome: chamarDe(j), gols: 0, assist: 0, cartoes: 0, jogos: 0 };
       r.gols += golsDoJogador(g, p); r.assist += p.assistencias; r.cartoes += p.amarelos + (p.vermelho ? 1 : 0); r.jogos++;
       ranking.set(j.id, r);
     }
   }
   const linhasRanking = [...ranking.values()].sort((a, b) => b.gols - a.gols || b.assist - a.assist);
-  const oficiais = jogos.filter(ehOficial);
+  const oficiais = jogos.filter(contaNasEstatisticas);
+  // Posição usada na última escalação deste time (quando a posição do elenco ainda não foi escolhida)
+  const posicaoNaEscalacao = (apelido: string, nome: string) => {
+    const alvo = [apelido, nome, nome.split(' ')[0]].map((x) => x.trim().toLowerCase());
+    for (const g of d.jogos.filter((x) => x.time_id === time.id)) {
+      const e = (g.escalacao ?? []).find((x) => alvo.includes(x.nome.trim().toLowerCase()));
+      if (e?.posicao) return e.posicao;
+    }
+    return null;
+  };
   const v = oficiais.filter((j) => j.resultado === 'V').length, e = oficiais.filter((j) => j.resultado === 'E').length;
   const aproveitamento = oficiais.length ? Math.round(((v * 3 + e) / (oficiais.length * 3)) * 100) : 0;
 
@@ -276,26 +286,40 @@ export function TimeDetalhe() {
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
             <Link to={`/jogador/${j!.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none' }}>
               <Avatar jogador={j!} numero={v.numero_camisa} />
-              <div className="cresce">
-                <h3>{j!.nome}</h3>
-                <p className="muted small">{[v.categoria, v.posicao, v.numero_camisa != null && `camisa ${v.numero_camisa}`].filter(Boolean).join(' · ') || 'Posição não informada'}</p>
+              <div className="cresce" style={{ minWidth: 0 }}>
+                <h3>{chamarDe(j!)}</h3>
+                <p className="muted small">{(() => {
+                  const pos = v.posicao ?? posicaoNaEscalacao(j!.apelido, j!.nome);
+                  return [v.categoria, pos ?? 'Posição não informada', v.numero_camisa != null && `camisa ${v.numero_camisa}`].filter(Boolean).join(' · ');
+                })()}</p>
               </div>
             </Link>
             {podeEditar(d, j!.id) && (
-              <label className="linha small" style={{ gap: 8 }}>
-                <span className="muted cresce">Categoria neste time</span>
-                <select id={`cat-${j!.id}`} style={{ width: 'auto' }} value={v.categoria ?? ''} onChange={async (e) => {
-                  await supabase.from('jogador_times').update({ categoria: e.target.value || null }).match({ jogador_id: j!.id, time_id: time.id });
-                  d.recarregar();
-                }}>
-                  <option value="">Automática (pelo ano do jogo)</option>
-                  {categoriasDaCarreira(j!.data_nascimento).map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </label>
+              <div className="grade-2 campos-elenco">
+                <label className="campo-mini">
+                  <span>Posição</span>
+                  <select id={`pos-${j!.id}`} value={v.posicao ?? ''} onChange={async (e) => {
+                    await supabase.from('jogador_times').update({ posicao: e.target.value || null }).match({ jogador_id: j!.id, time_id: time.id });
+                    d.recarregar();
+                  }}>
+                    <option value="">{posicaoNaEscalacao(j!.apelido, j!.nome) ? `${posicaoNaEscalacao(j!.apelido, j!.nome)} (escalação)` : 'Escolher'}</option>
+                    {POSICOES[time.modalidade].map((x) => <option key={x}>{x}</option>)}
+                  </select>
+                </label>
+                <label className="campo-mini">
+                  <span>Categoria neste time</span>
+                  <select id={`cat-${j!.id}`} value={v.categoria ?? ''} onChange={async (e) => {
+                    await supabase.from('jogador_times').update({ categoria: e.target.value || null }).match({ jogador_id: j!.id, time_id: time.id });
+                    d.recarregar();
+                  }}>
+                    <option value="">Automática</option>
+                    {categoriasDaCarreira(j!.data_nascimento).map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </label>
+              </div>
             )}
           </div>
         ))}
-        {elenco.length > 0 && <p className="muted small">Posições do {time.modalidade}: {POSICOES[time.modalidade].join(', ')}.</p>}
       </section>
 
       <SalaTrofeus campeonatos={camps} />
@@ -303,19 +327,18 @@ export function TimeDetalhe() {
       <ColegasDoTime timeId={time.id} modalidade={time.modalidade} colegas={d.colegas.filter((c) => c.time_id === time.id)}
         podeEditar={souDono || elenco.some(({ j }) => podeEditar(d, j!.id))} onMudou={d.recarregar} />
 
-      <Campeonatos timeId={time.id} categorias={cats.length ? cats : [...new Set(elenco.map(({ j }) => categoriaNatural(j!.data_nascimento)))]} camps={camps} podeEditar={souDono || time.tipo === 'particular'} onMudou={d.recarregar} />
+      <Campeonatos timeId={time.id} categorias={cats.length ? cats : [...new Set(elenco.map(({ j }) => categoriaNatural(j!.data_nascimento)))]} camps={camps} podeEditar={souDono || time.tipo === 'particular'} onMudou={d.recarregar}
+        time={time} jogosPorCamp={(cid) => d.jogos.filter((g) => g.campeonato_id === cid && !g.substituido_por).length} />
 
       {jogos.length > 0 && (
         <section className="cartao">
           <h3 style={{ marginBottom: 12 }}>Últimos jogos do time {jogos.length > 5 && <span className="muted small">(5 de {jogos.length})</span>}</h3>
-          {jogos.slice(0, 5).map((j) => (
-            <div key={j.id} className="lista-jogo">
-              <Resultado r={j.resultado} />
-              <div className="cresce"><b className="num">{j.gols_pro} × {j.gols_contra}</b> {j.adversario}
-                <p className="muted small">{dataCurta(j.data_hora)} · {j.categoria}{j.oficial && time.tipo === 'tecnico' ? ' · oficial' : ''}</p>
-              </div>
-            </div>
-          ))}
+          <div className="pilha" style={{ gap: 8 }}>
+            {jogos.filter((j) => new Date(j.data_hora).getTime() <= Date.now()).slice(0, 5).map((j) => (
+              <LinhaJogo key={j.id} jogo={j} time={time} escudoAdversario={escudoDoAdversario(d, j.adversario)}
+                sub={[j.categoria, d.campeonatos.find((c) => c.id === j.campeonato_id)?.nome, j.oficial && time.tipo === 'tecnico' ? 'oficial' : ''].filter(Boolean).join(' · ')} />
+            ))}
+          </div>
         </section>
       )}
       {souDono && <ExcluirTime timeId={time.id} nome={time.nome} jogos={d.jogos.filter((g) => g.time_id === time.id).length} campeonatos={camps.length} />}
@@ -323,7 +346,10 @@ export function TimeDetalhe() {
   );
 }
 
-function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou }: { timeId: string; categorias: string[]; camps: Campeonato[]; podeEditar: boolean; onMudou: () => void }) {
+function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou, time, jogosPorCamp }: {
+  timeId: string; categorias: string[]; camps: Campeonato[]; podeEditar: boolean; onMudou: () => void;
+  time?: Pick<Time, 'nome' | 'escudo_url' | 'cor'>; jogosPorCamp: (id: string) => number;
+}) {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState({ nome: '', temporada: String(new Date().getFullYear()), categoria: '' });
   const [erro, setErro] = useState<string | null>(null);
@@ -383,20 +409,26 @@ function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou }: { timeI
       )}
       {camps.length === 0 && !aberto && <p className="muted small">Nenhum campeonato ainda. Crie aqui ou na hora de lançar um jogo.</p>}
       {camps.map((c) => (
-        <div key={c.id} className="cartao linha" style={{ flexWrap: 'wrap' }}>
-          <div className="cresce">
-            <h3>{c.nome} {c.temporada}</h3>
-            <p className="muted small">{c.categoria ?? 'Todas as categorias'}</p>
-          </div>
+        <div key={c.id} className="cartao pilha" style={{ gap: 10 }}>
+          <Link to={`/campeonato/${c.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none', gap: 10 }}>
+            {time && <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />}
+            <div className="cresce" style={{ minWidth: 0 }}>
+              <h3>{c.nome} {c.temporada}</h3>
+              <p className="muted small">{c.categoria ?? 'Todas as categorias'} · {jogosPorCamp(c.id)} jogo{jogosPorCamp(c.id) === 1 ? '' : 's'}</p>
+            </div>
+            <span className="seta" aria-hidden="true">›</span>
+          </Link>
           {podeEditar ? (
-            <>
-              <select id={`camp-${c.id}`} value={c.situacao} onChange={(e) => mudar(c, e.target.value as Campeonato['situacao'])} aria-label={`Situação do ${c.nome}`} style={{ width: 'auto' }}>
-                {Object.entries(SITUACOES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-              <button className="btn btn-fantasma btn-pequeno" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}>🗑️ Excluir</button>
-            </>
+            <div className="linha" style={{ gap: 8 }}>
+              <label className="campo-mini cresce">
+                <select id={`camp-${c.id}`} value={c.situacao} onChange={(e) => mudar(c, e.target.value as Campeonato['situacao'])} aria-label={`Situação do ${c.nome}`}>
+                  {Object.entries(SITUACOES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <button className="btn-icone" title="Excluir campeonato" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}>🗑️</button>
+            </div>
           ) : (
-            <span className="etiqueta">{SITUACOES[c.situacao]}</span>
+            <span className="etiqueta" style={{ alignSelf: 'flex-start' }}>{SITUACOES[c.situacao]}</span>
           )}
           {apagando === c.id && (
             <div className="pilha" style={{ flexBasis: '100%' }}>
