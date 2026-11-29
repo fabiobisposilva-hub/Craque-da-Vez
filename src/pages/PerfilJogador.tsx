@@ -13,6 +13,7 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, iniciais, POSICOES } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { AjustarFoto } from '../components/AjustarFoto';
+import { PeriodoNoTime } from '../components/PeriodoNoTime';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 type Aba = 'resumo' | 'jogos' | 'estatisticas';
@@ -390,6 +391,7 @@ function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { joga
   const [meuId, setMeuId] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState({ time: '', posicao: '', numero: '', categoria: '' });
+  const [periodo, setPeriodo] = useState({ inicio: '', fim: '' });
   const [erro, setErro] = useState<string | null>(null);
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null));
@@ -401,6 +403,7 @@ function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { joga
     e.preventDefault();
     const { error } = await supabase.from('jogador_times').insert({
       jogador_id: jogadorId, time_id: f.time, posicao: f.posicao || null, numero_camisa: f.numero === '' ? null : Number(f.numero), categoria: f.categoria || null,
+      inicio: periodo.inicio || null, fim: periodo.fim || null,
     });
     if (error) return setErro(mensagemDeErro(error));
     setAberto(false);
@@ -442,6 +445,7 @@ function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { joga
               {categoriasDaCarreira(nascimento).map((c) => <option key={c} value={c}>Categoria: {c}</option>)}
             </select>
           )}
+          {time && <PeriodoNoTime inicio={periodo.inicio} fim={periodo.fim} onChange={setPeriodo} />}
           <Erro msg={erro} />
           <button className="btn btn-primario" disabled={!f.time}>Salvar</button>
         </>

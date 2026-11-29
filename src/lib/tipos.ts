@@ -34,6 +34,17 @@ export interface JogadorTime {
   status: 'convidado' | 'ativo';
   /** Categoria em que joga neste time (padrão ao lançar jogos). */
   categoria?: string | null;
+  /** Começou a jogar neste time (aaaa-mm-dd). */
+  inicio?: string | null;
+  /** Jogou até (vazio = time atual). */
+  fim?: string | null;
+}
+
+const mesAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', '/');
+/** "Atual · desde mar/2024" ou "Finalizado · mar/2024 – dez/2025". */
+export function periodoNoTime(v: Pick<JogadorTime, 'inicio' | 'fim'>): string {
+  if (v.fim) return `Finalizado · ${v.inicio ? `${mesAno(v.inicio)} – ` : 'até '}${mesAno(v.fim)}`;
+  return v.inicio ? `Atual · desde ${mesAno(v.inicio)}` : 'Atual';
 }
 
 export interface Campeonato {

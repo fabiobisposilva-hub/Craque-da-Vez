@@ -10,8 +10,9 @@ import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, contaNasEstatisticas, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
+import { PeriodoNoTime } from '../components/PeriodoNoTime';
 
 const CORES = ['#E8000B', '#FFFFFF', '#1E6BFF', '#2FBF71', '#FFC928', '#111111', '#7A3CFF', '#FF7A00'];
 
@@ -43,23 +44,39 @@ export function Times() {
           <p className="muted small">Crie o time da família ou, se você é técnico, o time com as categorias. Para entrar no time de um técnico, use o código que ele passar.</p>
         </div>
       )}
-      {!precisaEscolher && times.map((t) => {
-        const elenco = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo').length;
-        const jogos = d.jogos.filter((j) => j.time_id === t.id && !j.substituido_por).length;
-        return (
-          <Link key={t.id} to={`/times/${t.id}`} className="cartao clicavel">
-            <div className="linha">
-              <EscudoTime t={t} />
-              <div className="cresce">
-                <h3>{t.nome}</h3>
-                <p className="muted small">
-                  {t.modalidade[0].toUpperCase() + t.modalidade.slice(1)} · {t.tipo === 'tecnico' ? 'time do técnico' : 'particular'} · {elenco} atleta{elenco === 1 ? '' : 's'} · {jogos} jogo{jogos === 1 ? '' : 's'}
-                </p>
+      {!precisaEscolher && (() => {
+        const vinc = (tid: string) => (ativo ? d.vinculos.find((v) => v.jogador_id === ativo.id && v.time_id === tid) : undefined);
+        const cartao = (t: Time) => {
+          const elenco = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo').length;
+          const jogos = d.jogos.filter((j) => j.time_id === t.id && !j.substituido_por).length;
+          const v = vinc(t.id);
+          return (
+            <Link key={t.id} to={`/times/${t.id}`} className={'cartao clicavel' + (v?.fim ? ' time-finalizado' : '')}>
+              <div className="linha">
+                <EscudoTime t={t} />
+                <div className="cresce" style={{ minWidth: 0 }}>
+                  <h3>{t.nome}</h3>
+                  {v && <p className={'small ' + (v.fim ? 'muted' : 'periodo-atual')}>{periodoNoTime(v)}</p>}
+                  <p className="muted small">
+                    {t.modalidade[0].toUpperCase() + t.modalidade.slice(1)} · {t.tipo === 'tecnico' ? 'time do técnico' : 'particular'} · {elenco} atleta{elenco === 1 ? '' : 's'} · {jogos} jogo{jogos === 1 ? '' : 's'}
+                  </p>
+                </div>
               </div>
-            </div>
-          </Link>
+            </Link>
+          );
+        };
+        const ordem = (a: Time, b: Time) => ((vinc(b.id)?.inicio ?? '') + (vinc(b.id)?.fim ?? '')).localeCompare((vinc(a.id)?.inicio ?? '') + (vinc(a.id)?.fim ?? ''));
+        const atuais = times.filter((t) => !vinc(t.id)?.fim).sort(ordem);
+        const finalizados = times.filter((t) => vinc(t.id)?.fim).sort((a, b) => (vinc(b.id)!.fim!).localeCompare(vinc(a.id)!.fim!));
+        return (
+          <>
+            {atuais.length > 0 && finalizados.length > 0 && <span className="selo">Times atuais</span>}
+            {atuais.map(cartao)}
+            {finalizados.length > 0 && <span className="selo" style={{ marginTop: 8 }}>🏁 Times anteriores</span>}
+            {finalizados.map(cartao)}
+          </>
         );
-      })}
+      })()}
       {entrando ? (
         <EntrarComCodigo jogadores={d.jogadores} onPronto={() => { setEntrando(false); d.recarregar(); }} />
       ) : (
@@ -101,10 +118,15 @@ export function NovoTime() {
   const [erro, setErro] = useState<string | null>(null);
   const [escudo, setEscudo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [periodo, setPeriodo] = useState({ inicio: '', fim: '' });
+  const d = useDados();
+  const ativoId = lerJogadorAtivo();
+  const atleta = d.jogadores.find((j) => j.id === ativoId);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    if (periodo.inicio && periodo.fim && periodo.fim < periodo.inicio) return setErro('A data "Jogou até" não pode ser antes de "Começou a jogar em".');
     if (f.tipo === 'tecnico' && cats.length === 0) return setErro('Escolha pelo menos uma categoria do time.');
     const { data, error } = await supabase.from('times').insert({ ...f, nome: f.nome.trim(), escudo_url: escudo }).select('id').single();
     if (error) return setErro(mensagemDeErro(error));
@@ -113,7 +135,8 @@ export function NovoTime() {
       if (r.error) return setErro(mensagemDeErro(r.error));
     }
     const ativo = lerJogadorAtivo();
-    if (ativo && f.tipo === 'particular') await supabase.from('jogador_times').insert({ jogador_id: ativo, time_id: data.id });
+    if (ativo && f.tipo === 'particular')
+      await supabase.from('jogador_times').insert({ jogador_id: ativo, time_id: data.id, inicio: periodo.inicio || null, fim: periodo.fim || null });
     nav(`/times/${data.id}`, { replace: true });
   }
 
@@ -174,6 +197,12 @@ export function NovoTime() {
                   onClick={() => setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c])}>{c}</button>
               ))}
             </div>
+          </fieldset>
+        )}
+        {f.tipo === 'particular' && atleta && (
+          <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="selo" style={{ marginBottom: 8 }}>Quando {chamarDe(atleta)} jogou neste time</legend>
+            <PeriodoNoTime inicio={periodo.inicio} fim={periodo.fim} onChange={setPeriodo} />
           </fieldset>
         )}
         <Erro msg={erro} />
@@ -292,6 +321,7 @@ export function TimeDetalhe() {
                   const pos = v.posicao ?? posicaoNaEscalacao(j!.apelido, j!.nome);
                   return [v.categoria, pos ?? 'Posição não informada', v.numero_camisa != null && `camisa ${v.numero_camisa}`].filter(Boolean).join(' · ');
                 })()}</p>
+                <p className={'small ' + (v.fim ? 'muted' : 'periodo-atual')}>{periodoNoTime(v)}</p>
               </div>
             </Link>
             {podeEditar(d, j!.id) && (
@@ -317,6 +347,14 @@ export function TimeDetalhe() {
                   </select>
                 </label>
               </div>
+            )}
+            {podeEditar(d, j!.id) && (
+              <PeriodoNoTime inicio={v.inicio ?? ''} fim={v.fim ?? ''} onChange={async (p) => {
+                if (p.inicio && p.fim && p.fim < p.inicio) return alert('A data "Jogou até" não pode ser antes de "Começou a jogar em".');
+                const { error } = await supabase.from('jogador_times').update({ inicio: p.inicio || null, fim: p.fim || null }).match({ jogador_id: j!.id, time_id: time.id });
+                if (error) alert(mensagemDeErro(error));
+                d.recarregar();
+              }} />
             )}
           </div>
         ))}
