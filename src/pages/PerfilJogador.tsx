@@ -95,7 +95,8 @@ export function PerfilJogador() {
       </div>
       <div className="linha" style={{ gap: 14 }}>
         {editor ? (
-          <label htmlFor="trocar-foto" className="avatar grande editavel" title="Trocar foto">
+          <label htmlFor="trocar-foto" className="avatar grande editavel" title="Ajustar ou trocar a foto"
+            onClick={(e) => { if (jogador.foto_link) { e.preventDefault(); arquivoDoLink(jogador.foto_link).then(setRecortar).catch(() => document.getElementById('trocar-foto')?.click()); } }}>
             {jogador.foto_link ? <img src={jogador.foto_link} alt="" style={{ borderRadius: '50%' }} /> : <span>{iniciais(jogador.nome)}</span>}
             <span className="selo-camera" aria-hidden="true">{enviando === 'foto' ? '…' : '📷'}</span>
             <input id="trocar-foto" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setRecortar(f); }} />
@@ -107,9 +108,7 @@ export function PerfilJogador() {
           <p className="muted small">
             {natural} · {jogador.data_nascimento.slice(0, 4)}
           </p>
-          {editor && jogador.foto_link && (
-            <button type="button" className="link small" style={{ marginTop: 4 }} onClick={() => arquivoDoLink(jogador.foto_link!).then(setRecortar).catch((e) => setErroFoto(mensagemDeErro(e)))}>🎯 Centralizar foto</button>
-          )}
+
         </div>
       </div>
       <Erro msg={erroFoto} />

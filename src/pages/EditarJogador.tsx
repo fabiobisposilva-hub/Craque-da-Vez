@@ -97,8 +97,9 @@ export function EditarJogador() {
           <div className="linha">
             <div className="avatar grande">{imgs.foto ? <img src={imgs.foto} alt="" /> : iniciais(f.nome || '?')}</div>
             <div className="pilha cresce">
-              <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</EscolherImagem>
-              {imgs.foto && <button type="button" className="btn btn-fantasma btn-pequeno" disabled={!!enviando} onClick={() => arquivoDoLink(imgs.foto!).then(setRecortar).catch((e) => setErro(mensagemDeErro(e)))}>🎯 Centralizar a foto atual</button>}
+              {imgs.foto
+                ? <button type="button" className="btn btn-fantasma btn-pequeno" disabled={!!enviando} onClick={() => arquivoDoLink(imgs.foto!).then(setRecortar).catch((e) => setErro(mensagemDeErro(e)))}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</button>
+                : <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</EscolherImagem>}
               <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : '🖼️ Papel de parede do app'}</EscolherImagem>
             </div>
           </div>

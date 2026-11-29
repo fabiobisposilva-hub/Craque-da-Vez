@@ -5,7 +5,8 @@ const VISOR = Math.round(QUADRO * 0.8); // o círculo: o que fica dentro dele vi
 const SAIDA = 512; // tamanho da foto salva
 
 /** Tela para enquadrar a foto no círculo: arrastar para mover e aproximar/afastar. Devolve a foto quadrada já recortada. */
-export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; onPronto: (f: File) => void; onCancelar: () => void }) {
+export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquivo: File; onPronto: (f: File) => void; onCancelar: () => void }) {
+  const [arquivo, setArquivo] = useState(inicial);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -16,7 +17,7 @@ export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; 
   useEffect(() => {
     const url = URL.createObjectURL(arquivo);
     const i = new Image();
-    i.onload = () => setImg(i);
+    i.onload = () => { setImg(i); setZoom(1); setPos({ x: 0, y: 0 }); };
     i.src = url;
     return () => URL.revokeObjectURL(url);
   }, [arquivo]);
@@ -54,7 +55,7 @@ export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; 
     <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Ajustar a foto">
       <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%' }}>
         <h3>Ajuste a foto</h3>
-        <p className="muted small" style={{ textAlign: 'center' }}>Arraste a foto até o rosto ficar dentro do círculo. Use a barra (ou dois dedos) para aproximar. O que está fora do círculo não aparece.</p>
+        <p className="muted small" style={{ textAlign: 'center' }}>Arraste a foto até ficar do jeito que você quer dentro do círculo. Use a barra (ou dois dedos) para aproximar. O que está fora do círculo não aparece.</p>
         <div
           className="ajustar-visor"
           style={{ width: QUADRO, height: QUADRO, touchAction: 'none' }}
@@ -92,6 +93,8 @@ export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; 
           <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => mudarZoom(Number(e.target.value))} aria-label="Aproximar" style={{ minHeight: 0, padding: 0, border: 0, background: 'none' }} />
           <span aria-hidden="true">➕</span>
         </label>
+        <label htmlFor="ajustar-outra" className="link small" style={{ cursor: 'pointer' }}>📷 Escolher outra foto</label>
+        <input id="ajustar-outra" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setArquivo(f); }} />
         <div className="grade-2" style={{ width: '100%' }}>
           <button type="button" className="btn btn-fantasma" onClick={onCancelar}>Cancelar</button>
           <button type="button" className="btn btn-primario" disabled={!img} onClick={salvar}>Usar foto</button>
