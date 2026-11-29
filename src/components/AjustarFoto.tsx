@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-const VISOR = 260; // tamanho do círculo na tela
+const QUADRO = Math.min(320, (typeof window !== 'undefined' ? window.innerWidth : 360) - 64); // área com a foto inteira
+const VISOR = Math.round(QUADRO * 0.8); // o círculo: o que fica dentro dele vira a foto
 const SAIDA = 512; // tamanho da foto salva
 
 /** Tela para enquadrar a foto no círculo: arrastar para mover e aproximar/afastar. Devolve a foto quadrada já recortada. */
@@ -53,10 +54,10 @@ export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; 
     <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Ajustar a foto">
       <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%' }}>
         <h3>Ajuste a foto</h3>
-        <p className="muted small" style={{ textAlign: 'center' }}>Arraste para centralizar o rosto e use a barra (ou dois dedos) para aproximar.</p>
+        <p className="muted small" style={{ textAlign: 'center' }}>Arraste a foto até o rosto ficar dentro do círculo. Use a barra (ou dois dedos) para aproximar. O que está fora do círculo não aparece.</p>
         <div
           className="ajustar-visor"
-          style={{ width: VISOR, height: VISOR, touchAction: 'none' }}
+          style={{ width: QUADRO, height: QUADRO, touchAction: 'none' }}
           onPointerDown={(e) => {
             (e.target as Element).setPointerCapture?.(e.pointerId);
             toques.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -82,8 +83,9 @@ export function AjustarFoto({ arquivo, onPronto, onCancelar }: { arquivo: File; 
         >
           {img && (
             <img src={img.src} alt="" draggable={false}
-              style={{ position: 'absolute', width: w, height: h, left: VISOR / 2 - w / 2 + pos.x, top: VISOR / 2 - h / 2 + pos.y, maxWidth: 'none' }} />
+              style={{ position: 'absolute', width: w, height: h, left: QUADRO / 2 - w / 2 + pos.x, top: QUADRO / 2 - h / 2 + pos.y, maxWidth: 'none' }} />
           )}
+          <div className="ajustar-circulo" style={{ width: VISOR, height: VISOR }} aria-hidden="true" />
         </div>
         <label className="linha small" style={{ width: '100%', gap: 8 }}>
           <span aria-hidden="true">➖</span>

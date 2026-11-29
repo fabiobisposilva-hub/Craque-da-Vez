@@ -56,3 +56,10 @@ export async function linksDasFotos(caminhos: string[]): Promise<Record<string, 
   for (const item of data ?? []) if (item.path && item.signedUrl) mapa[item.path] = item.signedUrl;
   return mapa;
 }
+
+/** Baixa a foto atual (link temporário) para poder reenquadrar sem escolher outra. */
+export async function arquivoDoLink(url: string): Promise<File> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Não consegui abrir a foto atual. Tente de novo.');
+  return new File([await r.blob()], 'atual.jpg', { type: 'image/jpeg' });
+}

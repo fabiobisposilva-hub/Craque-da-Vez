@@ -6,7 +6,7 @@ import { SalaTrofeus } from '../components/SalaTrofeus';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
-import { enviarFotoJogador } from '../lib/imagens';
+import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
 import { definirPapel } from '../lib/papel';
 import { definirJogadorAtivo } from '../lib/ativo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
@@ -107,6 +107,9 @@ export function PerfilJogador() {
           <p className="muted small">
             {natural} · {jogador.data_nascimento.slice(0, 4)}
           </p>
+          {editor && jogador.foto_link && (
+            <button type="button" className="link small" style={{ marginTop: 4 }} onClick={() => arquivoDoLink(jogador.foto_link!).then(setRecortar).catch((e) => setErroFoto(mensagemDeErro(e)))}>🎯 Centralizar foto</button>
+          )}
         </div>
       </div>
       <Erro msg={erroFoto} />
