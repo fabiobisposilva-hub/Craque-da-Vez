@@ -1,14 +1,20 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Escudo, Topo } from '../components/Comuns';
+import { mensagemDeErro, supabase } from '../lib/supabase';
+import { usePremios } from '../lib/premios';
+import { Erro, Escudo, Topo } from '../components/Comuns';
 import { LinhaJogo } from '../components/LinhaJogo';
-import { escudoDoAdversario, useDados } from '../lib/dados';
+import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { chamarDe, contaNasEstatisticas, FASES, SITUACOES } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, FASES, iconePremio, nomePremio, PREMIOS, SITUACOES, type TipoPremio } from '../lib/tipos';
 
 /** Um campeonato: resumo e só os jogos dele (como um filtro). */
 export function CampeonatoDetalhe() {
   const { id } = useParams();
   const d = useDados();
+  const { premios, recarregar } = usePremios();
+  const [novo, setNovo] = useState<{ jogador: string; tipo: TipoPremio | ''; descricao: string } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const c = d.campeonatos.find((x) => x.id === id);
   if (!c) return <main className="tela"><Topo titulo="Campeonato" /><p className="muted">Campeonato não encontrado.</p></main>;
@@ -23,10 +29,35 @@ export function CampeonatoDetalhe() {
   const pro = conta.reduce((s, g) => s + g.gols_pro, 0);
   const contra = conta.reduce((s, g) => s + g.gols_contra, 0);
 
-  // Artilheiro do time no campeonato (entre os atletas que você acompanha)
-  const gols = new Map<string, number>();
-  for (const g of conta) for (const p of d.participacoes.filter((x) => x.jogo_id === g.id)) gols.set(p.jogador_id, (gols.get(p.jogador_id) ?? 0) + golsDoJogador(g, p));
-  const art = [...gols].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), n })).filter((x) => x.j);
+  // Números de cada atleta que você acompanha neste campeonato
+  const nums = new Map<string, { gols: number; assist: number; jogos: number }>();
+  for (const g of conta) for (const p of d.participacoes.filter((x) => x.jogo_id === g.id)) {
+    const n = nums.get(p.jogador_id) ?? { gols: 0, assist: 0, jogos: 0 };
+    n.gols += golsDoJogador(g, p); n.assist += p.assistencias; n.jogos++;
+    nums.set(p.jogador_id, n);
+  }
+  const meus = [...nums].map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), ...n })).filter((x) => x.j).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
+  const premiosDaqui = premios.filter((p) => p.campeonato_id === c.id);
+  const editaveis = d.jogadores.filter((j) => podeEditar(d, j.id) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));
+
+  async function darPremio() {
+    if (!novo?.jogador || !novo.tipo) return setErro('Escolha o atleta e o prêmio.');
+    if (novo.tipo === 'outro' && !novo.descricao.trim()) return setErro('Escreva o nome do prêmio.');
+    setErro(null);
+    const { error } = await supabase.from('premios').insert({
+      jogador_id: novo.jogador, campeonato_id: c!.id, tipo: novo.tipo,
+      descricao: novo.tipo === 'outro' ? novo.descricao.trim() : null,
+      gols: novo.tipo === 'artilheiro' ? nums.get(novo.jogador)?.gols ?? null : null,
+    });
+    if (error) return setErro(/duplicate|unique/i.test(error.message) ? 'Esse prêmio já foi registrado.' : mensagemDeErro(error));
+    setNovo(null);
+    recarregar();
+  }
+  async function tirarPremio(pid: string) {
+    if (!confirm('Tirar este prêmio da Sala de troféus?')) return;
+    await supabase.from('premios').delete().eq('id', pid);
+    recarregar();
+  }
 
   // Jogos agrupados por fase (na ordem das fases), sem fase por último
   const ordem = [...FASES.map(([k]) => k as string), ''];
@@ -52,14 +83,63 @@ export function CampeonatoDetalhe() {
         <div className="numero"><b>{contra}</b><span>Contra</span></div>
       </div>
 
-      {art.length > 0 && (
+      {meus.length > 0 && (
         <section className="cartao pilha" style={{ gap: 6 }}>
-          <h3>⚽ Artilharia no campeonato</h3>
-          {art.map(({ j, n }) => (
-            <p key={j!.id} className="linha small"><span className="cresce">{chamarDe(j!)}</span><b className="num">{n} gol{n === 1 ? '' : 's'}</b></p>
+          <h3>⚽ {meus.length === 1 ? `${chamarDe(meus[0].j!)} no campeonato` : 'Seus atletas no campeonato'}</h3>
+          {meus.map(({ j, gols, assist, jogos }) => (
+            <p key={j!.id} className="linha small" style={{ gap: 10 }}>
+              <span className="cresce">{meus.length > 1 && <b>{chamarDe(j!)} · </b>}{jogos} jogo{jogos === 1 ? '' : 's'}</span>
+              <b className="num">{gols} gol{gols === 1 ? '' : 's'}</b>
+              <b className="num">{assist} assist.</b>
+            </p>
           ))}
+          <p className="muted small">São os números lançados para ele nos jogos deste campeonato. Quem foi o artilheiro do campeonato todo só a organização sabe: se ele ganhar, registre o prêmio abaixo.</p>
         </section>
       )}
+
+      <section className="cartao pilha" style={{ gap: 8 }}>
+        <h3>🏅 Prêmios individuais</h3>
+        {premiosDaqui.length === 0 && (
+          <p className="muted small">
+            {c.situacao === 'andamento'
+              ? 'Quando o campeonato acabar, registre aqui se o atleta ganhou algum prêmio (artilheiro, melhor jogador, melhor goleiro...). Ele vai para a Sala de troféus.'
+              : 'Nenhum prêmio registrado. Ganhou artilheiro, melhor jogador ou outro prêmio? Registre aqui e ele vai para a Sala de troféus.'}
+          </p>
+        )}
+        {premiosDaqui.map((p) => {
+          const j = d.jogadores.find((x) => x.id === p.jogador_id);
+          return (
+            <div key={p.id} className="linha" style={{ gap: 10 }}>
+              <span style={{ fontSize: 26 }} aria-hidden="true">{iconePremio(p.tipo)}</span>
+              <div className="cresce" style={{ minWidth: 0 }}>
+                <b>{nomePremio(p)}</b>
+                <p className="muted small">{j ? chamarDe(j) : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gol${p.gols === 1 ? '' : 's'}` : ''}</p>
+              </div>
+              {podeEditar(d, p.jogador_id) && <button className="btn-icone" aria-label="Tirar prêmio" onClick={() => tirarPremio(p.id)}>🗑️</button>}
+            </div>
+          );
+        })}
+        {editaveis.length > 0 && (novo ? (
+          <div className="pilha" style={{ gap: 8 }}>
+            {editaveis.length > 1 && (
+              <div className="chips">
+                {editaveis.map((j) => <button key={j.id} type="button" className="chip" aria-pressed={novo.jogador === j.id} onClick={() => setNovo({ ...novo, jogador: j.id })}>{chamarDe(j)}</button>)}
+              </div>
+            )}
+            <div className="chips">
+              {PREMIOS.map(([k, nome, ic]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}>{ic} {nome}</button>)}
+            </div>
+            {novo.tipo === 'outro' && <input maxLength={60} placeholder="Nome do prêmio (ex.: Craque da final)" value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} />}
+            <Erro msg={erro} />
+            <div className="grade-2">
+              <button type="button" className="btn btn-fantasma" onClick={() => { setNovo(null); setErro(null); }}>Cancelar</button>
+              <button type="button" className="btn btn-primario" onClick={darPremio}>Salvar prêmio</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="btn btn-fantasma" onClick={() => setNovo({ jogador: editaveis.length === 1 ? editaveis[0].id : '', tipo: '', descricao: '' })}>+ Registrar prêmio</button>
+        ))}
+      </section>
 
       {proximos.length > 0 && (
         <section className="pilha" style={{ gap: 8 }}>

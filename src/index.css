@@ -343,3 +343,4 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .mais-opcoes[open] { gap: 10px; }
 .periodo-atual { color: var(--vitoria); font-weight: 700; }
 .time-finalizado { opacity: 0.8; }
+.trofeu-premio { background: linear-gradient(160deg, rgba(232, 0, 11, 0.24), rgba(232, 0, 11, 0.05)); border-color: rgba(255, 120, 120, 0.55); }

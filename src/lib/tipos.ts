@@ -198,3 +198,24 @@ export const nomeParentesco = (p: string | null | undefined) => PARENTESCOS.find
 
 /** Versão dos documentos de privacidade em vigor (gravada em cada consentimento). */
 export const VERSAO_TERMOS = '1.1';
+
+export type TipoPremio = 'artilheiro' | 'melhor_jogador' | 'melhor_goleiro' | 'revelacao' | 'destaque' | 'fair_play' | 'outro';
+export interface Premio {
+  id: string;
+  jogador_id: string;
+  campeonato_id: string;
+  tipo: TipoPremio;
+  descricao: string | null;
+  gols: number | null;
+}
+export const PREMIOS: [TipoPremio, string, string][] = [
+  ['artilheiro', 'Artilheiro', '👟'],
+  ['melhor_jogador', 'Melhor jogador', '⭐'],
+  ['melhor_goleiro', 'Melhor goleiro', '🧤'],
+  ['revelacao', 'Revelação', '🌟'],
+  ['destaque', 'Destaque', '🏅'],
+  ['fair_play', 'Fair play', '🤝'],
+  ['outro', 'Outro prêmio', '🎖️'],
+];
+export const nomePremio = (p: Pick<Premio, 'tipo' | 'descricao'>) => (p.tipo === 'outro' && p.descricao ? p.descricao : PREMIOS.find(([k]) => k === p.tipo)?.[1] ?? 'Prêmio');
+export const iconePremio = (t: TipoPremio) => PREMIOS.find(([k]) => k === t)?.[2] ?? '🏅';

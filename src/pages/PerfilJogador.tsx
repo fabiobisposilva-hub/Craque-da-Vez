@@ -14,6 +14,7 @@ import { chamarDe, iniciais, POSICOES } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { AjustarFoto } from '../components/AjustarFoto';
 import { PeriodoNoTime } from '../components/PeriodoNoTime';
+import { usePremios } from '../lib/premios';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 type Aba = 'resumo' | 'jogos' | 'estatisticas';
@@ -35,6 +36,7 @@ export function PerfilJogador() {
   const [enviando, setEnviando] = useState<'' | 'foto' | 'papel'>('');
   const [erroFoto, setErroFoto] = useState<string | null>(null);
   const [recortar, setRecortar] = useState<File | null>(null);
+  const { premios } = usePremios();
   useEffect(() => setMostrar(POR_PAGINA), [timeSel, filtro]);
   useEffect(() => { if (id) definirJogadorAtivo(id); }, [id]);
 
@@ -194,6 +196,7 @@ export function PerfilJogador() {
           })()}
 
           <SalaTrofeus campeonatos={camps} nomeDoTime={(tid) => d.times.find((t) => t.id === tid)?.nome}
+            premios={premios.filter((p) => p.jogador_id === jogador.id && (!timeSel || d.campeonatos.find((c) => c.id === p.campeonato_id)?.time_id === timeSel))} todosCampeonatos={d.campeonatos}
             vazio={doTime.length ? 'Quando um campeonato terminar com título, marque “🏆 Campeão” na página do time e o troféu aparece aqui.' : undefined} />
 
           {todas.length === 0 && (
