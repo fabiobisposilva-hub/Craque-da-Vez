@@ -10,7 +10,7 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
 - Continua **pessoal**: cada pessoa vê o papel de parede que ela escolheu; o pai vê o dele, a mãe vê o dela. Ninguém vê o papel de parede de outro usuário.
 - Com mais de um atleta: vale o papel de parede do **jogador escolhido** (o mesmo jogador ativo da faixa do topo). Trocou de jogador, troca o fundo.
 - Manter a camada escura por cima para os textos continuarem legíveis.
-- A decidir ao rodar: o **Início** continua com a logo como marca-d'água (item 3, pedido de 27/11) ou passa a mostrar o papel de parede também? Sugestão: Início com a logo; todas as outras telas com o papel de parede.
+- ✅ **Decidido pelo Fábio em 01/12:** o **Início fica com a logo** (marca-d'água). **Depois que toca no jogador**, aparece o papel de parede que a pessoa escolheu para ele — na tela do jogador e nas outras telas (Agenda, Times, jogo, lançar, campeonato, Perfil) enquanto aquele jogador estiver escolhido.
 
 ### 20. Limpeza + Trajetória + Sala de troféus (desenho aprovado em 01/12)
 **Regra: cada assunto tem uma casa só; telas limpas e didáticas, sem repetir.**
