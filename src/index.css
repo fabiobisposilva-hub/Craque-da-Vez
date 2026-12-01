@@ -349,9 +349,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .sumula-item { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
 .sumula-item small { font-size: 12px; color: var(--text-muted); font-weight: 700; min-width: 3.2rem; }
 /* Trajetória e Sala de troféus do atleta */
-:root { --traj-futsal: #A8484E; --traj-campo: #3E9B6B; --traj-society: #C9A43E; }
-.traj-hero { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #6E2A31 0%, #4A1E25 100%); color: #fff; border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,0.08); }
-.traj-hero b { font-size: 54px; font-weight: 900; line-height: 1; }
+:root { --traj-futsal: #4A7BD0; --traj-campo: #3E9B6B; --traj-society: #D4A93C; }
+.traj-hero { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #1F3F6B 0%, #152C4D 100%); color: #fff; border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(212, 169, 60, 0.45); }
+.traj-hero b { font-size: 54px; font-weight: 900; line-height: 1; color: #E9C46A; }
 .traj-hero strong { display: block; font-weight: 800; font-size: 15px; }
 .traj-hero small { display: block; font-weight: 600; font-size: 12px; opacity: 0.85; }
 .traj-legenda { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
