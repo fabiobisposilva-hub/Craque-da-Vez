@@ -2,6 +2,16 @@
 
 Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/2026.
 
+## Próxima rodada (anotado em 01/12 — rodar quando o Fábio pedir)
+
+### 19. Papel de parede em todas as telas (pessoal de cada usuário)
+- Hoje o papel de parede escolhido (ex.: a foto do Bispo chutando) só aparece na **tela do jogador**.
+- Pedido: depois de escolher, ele aparece **nas outras telas do app também** (Agenda, Times, Perfil, tela do jogo, Lançar jogo, Campeonato...).
+- Continua **pessoal**: cada pessoa vê o papel de parede que ela escolheu; o pai vê o dele, a mãe vê o dela. Ninguém vê o papel de parede de outro usuário.
+- Com mais de um atleta: vale o papel de parede do **jogador escolhido** (o mesmo jogador ativo da faixa do topo). Trocou de jogador, troca o fundo.
+- Manter a camada escura por cima para os textos continuarem legíveis.
+- A decidir ao rodar: o **Início** continua com a logo como marca-d'água (item 3, pedido de 27/11) ou passa a mostrar o papel de parede também? Sugestão: Início com a logo; todas as outras telas com o papel de parede.
+
 ## Feito em 29/11/2026 (segunda rodada)
 12. **Tela do time:** caixas de escolha pequenas com o rótulo em cima (Posição e Categoria neste time), sem cobrir o texto.
 13. **Últimos jogos do time** com os dois escudos e o placar no meio.
