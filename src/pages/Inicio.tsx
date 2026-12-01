@@ -5,7 +5,6 @@ import { dataDoJogo, ehFuturo } from '../components/Confronto';
 import { Logo } from '../components/Logo';
 import { categoriaNatural, idadeEmAnos } from '../lib/categorias';
 import { useDados } from '../lib/dados';
-import { linhasDoJogador, resumir } from '../lib/estatisticas';
 import { supabase } from '../lib/supabase';
 import { type Notificacao } from '../lib/tipos';
 
@@ -70,8 +69,6 @@ export function Inicio() {
 
       <div className="pilha" style={{ gap: 14 }}>
         {d.jogadores.map((j) => {
-          const r = resumir(linhasDoJogador(d.jogos, d.participacoes, j.id), j.data_nascimento, [j.apelido, j.nome, j.nome.split(' ')[0]]);
-          const gol = j.funcao === 'goleiro';
           const times = d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => d.times.find((t) => t.id === v.time_id)).filter((t): t is NonNullable<typeof t> => !!t);
           const ids = new Set(times.map((t) => t.id));
           const proximo = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora))[0];
@@ -87,20 +84,6 @@ export function Inicio() {
                   </div>
                 </div>
                 <span className="seta" aria-hidden="true">›</span>
-              </div>
-              <div className="mini-numeros">
-                <span><b className="num">{r.jogos}</b> jogos</span>
-                {gol ? (
-                  <>
-                    <span><b className="num">{r.goleiro.defesas}</b> defesas</span>
-                    <span><b className="num">{r.goleiro.golsSofridos}</b> gols sofridos</span>
-                  </>
-                ) : (
-                  <>
-                    <span><b className="num">{r.gols}</b> gols</span>
-                    <span><b className="num">{r.assistencias}</b> assist.</span>
-                  </>
-                )}
               </div>
               {proximo && <p className="proximo-mini">📅 Próximo: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
