@@ -76,7 +76,7 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
       <div className="numeros numeros-3">
         <div className="numero"><b>{nTit}</b><span>Título{nTit === 1 ? '' : 's'}</span></div>
         <div className="numero"><b style={{ color: '#c8d2e1' }}>{nVice}</b><span>Vice{nVice === 1 ? '' : 's'}</span></div>
-        <div className="numero"><b style={{ color: 'var(--traj-campo)' }}>{nPremios}</b><span>Prêmio{nPremios === 1 ? '' : 's'}</span></div>
+        <div className="numero"><b style={{ color: 'var(--traj-society)' }}>{nPremios}</b><span>Prêmio{nPremios === 1 ? '' : 's'}</span></div>
       </div>
 
       {anos.length > 0 && (
