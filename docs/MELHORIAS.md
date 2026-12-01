@@ -12,6 +12,14 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
 - Manter a camada escura por cima para os textos continuarem legíveis.
 - A decidir ao rodar: o **Início** continua com a logo como marca-d'água (item 3, pedido de 27/11) ou passa a mostrar o papel de parede também? Sugestão: Início com a logo; todas as outras telas com o papel de parede.
 
+### 20. Limpeza + Trajetória + Sala de troféus (desenho aprovado em 01/12)
+**Regra: cada assunto tem uma casa só; telas limpas e didáticas, sem repetir.**
+- **Atleta › Estatísticas = "Trajetória em números":** destaque verde-limão com gols na carreira (jogos · assistências · temporadas); barras de gols por temporada (azul futsal, verde campo) com "▲ +x% em relação ao ano anterior"; quadro da temporada atual (futsal × campo e gols por time); o resto (vitórias, por mês, por categoria, goleiro, treinos e peladas) dentro de **"Ver mais detalhes ›"**.
+- **Temporadas antigas de uma vez:** "+ Ano antigo" no gráfico → lançar o total de um ano num time (ano, time, jogos, gols, assistências, títulos) sem lançar jogo por jogo; entra na carreira e no gráfico, marcado como "resumo".
+- **Atleta › nova aba "Sala de troféus"** (nome mantido, a pedido do Fábio; abas: Resumo · Jogos · Estatísticas · Sala de troféus): 3 números (títulos · vices · prêmios); títulos/vices por ano; títulos do time; prêmios individuais.
+- **Foto da conquista bem leve** (para o app não travar): miniatura pequena no cartão (28 px); a foto só abre grande quando a pessoa toca em "ver foto"; enviada já reduzida no celular (lado máx. ~600 px, ~50 KB); uma foto por troféu; guardada na pasta privada (só a família vê). Nada de carregar fotos grandes na lista.
+- **Tirar repetição:** Sala de troféus sai do Resumo e da tela do time (no time fica só "🏆 1 título"); Resumo só com 4 números, último e próximo jogo; Início só com 3 números; no máximo **um aviso** por vez no topo (o mais importante).
+
 ## Feito em 29/11/2026 (segunda rodada)
 12. **Tela do time:** caixas de escolha pequenas com o rótulo em cima (Posição e Categoria neste time), sem cobrir o texto.
 13. **Últimos jogos do time** com os dois escudos e o placar no meio.
