@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { enviarEscudo } from '../lib/imagens';
 import { salvarEscudoTime } from '../lib/escudos';
@@ -21,7 +21,8 @@ function EscudoTime({ t }: { t: Pick<Time, 'nome' | 'cor' | 'escudo_url'> }) {
 
 export function Times() {
   const d = useDados();
-  const [entrando, setEntrando] = useState(false);
+  const codigoUrl = new URLSearchParams(useLocation().search).get('codigo') ?? '';
+  const [entrando, setEntrando] = useState(!!codigoUrl);
   const meusJogadores = d.jogadores.filter((j) => d.papeis[j.id]);
   const [ativoId, setAtivo] = useJogadorAtivo(meusJogadores.map((j) => j.id));
   const ativo = meusJogadores.find((j) => j.id === ativoId);
@@ -77,7 +78,7 @@ export function Times() {
         );
       })()}
       {entrando ? (
-        <EntrarComCodigo jogadores={d.jogadores} onPronto={() => { setEntrando(false); d.recarregar(); }} />
+        <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl} onPronto={() => { setEntrando(false); d.recarregar(); }} />
       ) : (
         d.jogadores.length > 0 && (
           <button className="btn btn-fantasma" onClick={() => setEntrando(true)}>Entrar no time de um técnico</button>
@@ -87,8 +88,8 @@ export function Times() {
   );
 }
 
-function EntrarComCodigo({ jogadores, onPronto }: { jogadores: { id: string; nome: string }[]; onPronto: () => void }) {
-  const [f, setF] = useState({ codigo: '', jogador: jogadores[0]?.id ?? '' });
+function EntrarComCodigo({ jogadores, onPronto, codigoInicial = '' }: { jogadores: { id: string; nome: string }[]; onPronto: () => void; codigoInicial?: string }) {
+  const [f, setF] = useState({ codigo: codigoInicial, jogador: jogadores[0]?.id ?? '' });
   const [erro, setErro] = useState<string | null>(null);
   async function entrar(e: React.FormEvent) {
     e.preventDefault();

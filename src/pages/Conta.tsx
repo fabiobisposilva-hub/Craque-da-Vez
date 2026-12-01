@@ -34,7 +34,14 @@ export function Conta() {
   async function aceitar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
-    if (!parentesco) return setErro('Escolha o que você é do atleta.');
+    if (!parentesco) {
+      const { data: deTime } = await supabase.rpc('eh_codigo_de_time', { p_codigo: codigo });
+      if (deTime === true) return nav(`/times?codigo=${encodeURIComponent(codigo.trim().toUpperCase())}`);
+      return setErro('Escolha o que você é do atleta.');
+    }
+    // Código de time de técnico digitado aqui? Leva direto para "Entrar no time"
+    const { data: deTime } = await supabase.rpc('eh_codigo_de_time', { p_codigo: codigo });
+    if (deTime === true) return nav(`/times?codigo=${encodeURIComponent(codigo.trim().toUpperCase())}`);
     const { data, error } = await supabase.rpc('aceitar_convite', { p_codigo: codigo, p_parentesco: parentesco });
     if (error) setErro(mensagemDeErro(error));
     else nav(`/jogador/${data}`);
@@ -71,7 +78,7 @@ export function Conta() {
 
       <form id="convite" className="cartao pilha" onSubmit={aceitar}>
         <h3>Código de convite</h3>
-        <p className="muted small">Recebeu um código de convite? Digite aqui para acompanhar o atleta.</p>
+        <p className="muted small">Recebeu um código de convite da família? Digite aqui para acompanhar o atleta. (Código de time de técnico também funciona: o app leva você para entrar no time.)</p>
         <input id="conta-codigo" required placeholder="Ex.: 3FA9C21B" autoCapitalize="characters" value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-label="Código de convite" />
         <span className="selo">O que você é do atleta?</span>
         <div className="chips">
