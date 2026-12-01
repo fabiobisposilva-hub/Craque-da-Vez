@@ -158,8 +158,8 @@ export function LancarJogo() {
   const souTecnico = !!time && time.dono_id === d.meuId && time.tipo === 'tecnico';
   const nomesComConta = elegiveis.flatMap((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase()));
   const ehComConta = (nome: string) => nomesComConta.includes(nome.trim().toLowerCase());
-  const golsSemConta = (lista: Escalado[]) => lista.filter((e) => e.nome.trim() && !ehComConta(e.nome)).reduce((s, e) => s + (e.gols ?? 0), 0);
-  const golsComConta = () => elegiveis.reduce((s, j) => s + (p(j.id).jogou ? p(j.id).gols : 0), 0);
+  const golsSemConta = (lista: Escalado[]) => lista.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((s, e) => s + (e.gols ?? 0), 0);
+  const golsComConta = () => (souTecnico ? 0 : elegiveis.reduce((s, j) => s + (p(j.id).jogou ? p(j.id).gols : 0), 0));
   function mudarEscalacao(lista: Escalado[]) {
     setEscalacao(lista);
     const total = golsSemConta(lista) + golsComConta();
@@ -229,7 +229,8 @@ export function LancarJogo() {
         time_id: timeId, categoria, data_hora: new Date(dataHora).toISOString(), adversario: adversario.trim(), tipo,
         campeonato_id, fase: tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora, gols_pro: golsPro, gols_contra: golsContra, ao_vivo: aoVivo,
       };
-      const participacoes = elegiveis.filter((j) => p(j.id).jogou).map((j) => {
+      // No time do técnico, quem manda é a súmula (o banco lança os números de cada atleta pelo nome)
+      const participacoes = (souTecnico ? [] : elegiveis).filter((j) => p(j.id).jogou).map((j) => {
         const { jogou: _jogou, goleiro: _g, gols_sofridos: _gs, defesas: _d, defesas_dificeis: _dd, penaltis_defendidos: _pd, relato_defesas: _r, ...resto } = p(j.id);
         return { jogador_id: j.id, ...resto };
       });
@@ -245,7 +246,7 @@ export function LancarJogo() {
         if (resumo.trim()) await supabase.from('jogos').update({ resumo: resumo.trim() }).eq('id', idSalvo);
       }
       // Números do goleiro
-      for (const j of elegiveis.filter((x) => p(x.id).jogou && (p(x.id).goleiro || jogoId))) {
+      for (const j of (souTecnico ? [] : elegiveis).filter((x) => p(x.id).jogou && (p(x.id).goleiro || jogoId))) {
         const x = p(j.id);
         const dados: Record<string, unknown> = {};
         for (const c of CAMPOS_GOLEIRO) dados[c] = x[c];
@@ -282,7 +283,7 @@ export function LancarJogo() {
     const { error } = await supabase.from('jogos').update({ escalacao: lista }).eq('id', id);
     if (error && lista.length) throw /escalacao/.test(error.message) ? new Error('O jogo foi salvo, mas a escalação precisa do SQL novo no Supabase (aplicar-escalacao.sql).') : error;
     const conhecidos = new Set(d.colegas.filter((c) => c.time_id === timeId).map((c) => c.nome.trim().toLowerCase()));
-    const novos = lista.filter((e) => !conhecidos.has(e.nome.toLowerCase()));
+    const novos = lista.filter((e) => !conhecidos.has(e.nome.toLowerCase()) && !ehComConta(e.nome));
     if (novos.length) await supabase.from('time_colegas').insert(novos.map((e) => ({ time_id: timeId, nome: e.nome, posicao: e.posicao, numero: e.numero ?? null })));
   }
 
@@ -552,7 +553,8 @@ export function LancarJogo() {
       {elenco.filter((j) => !elegiveis.includes(j)).map((j) => (
         <p key={j.id} className="muted small">{j.nome} não aparece: é {categoriaNatural(j.data_nascimento, temporada)} e não pode jogar abaixo.</p>
       ))}
-      {elegiveis.map((j) => {
+      {souTecnico && <p className="muted small">Marque tudo na <b>súmula</b> abaixo: o app reconhece cada atleta pelo nome ou apelido e lança os números no desempenho dele.</p>}
+      {!souTecnico && elegiveis.map((j) => {
         const x = p(j.id);
         return (
           <section key={j.id} className="cartao pilha">
@@ -607,8 +609,12 @@ export function LancarJogo() {
 
       {(detalhes || souTecnico) && time && (
         <EditorEscalacao modalidade={time.modalidade} valor={escalacao} onChange={mudarEscalacao}
-          colegas={d.colegas.filter((c) => c.time_id === timeId)}
-          sumula={souTecnico} comConta={nomesComConta}
+          colegas={souTecnico
+            ? [...elegiveis.filter((j) => !d.colegas.some((c) => c.time_id === timeId && c.nome.trim().toLowerCase() === chamarDe(j).toLowerCase()))
+                .map((j) => ({ id: 'atleta-' + j.id, time_id: timeId, nome: chamarDe(j), posicao: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.posicao ?? null, numero: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.numero_camisa ?? null })),
+               ...d.colegas.filter((c) => c.time_id === timeId)]
+            : d.colegas.filter((c) => c.time_id === timeId)}
+          sumula={souTecnico} comConta={souTecnico ? [] : nomesComConta}
           onCraque={() => setParts((ps) => Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, { ...v, craque_do_jogo: false }])))} />
       )}
 
