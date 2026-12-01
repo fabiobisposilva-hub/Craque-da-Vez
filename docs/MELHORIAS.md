@@ -14,6 +14,7 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
 
 ### 20. Limpeza + Trajetória + Sala de troféus (desenho aprovado em 01/12)
 **Regra: cada assunto tem uma casa só; telas limpas e didáticas, sem repetir.**
+- ✅ **Aprovado pelo Fábio em 01/12:** "gostei de todos os ajustes das telas" — fazer exatamente como no desenho (Estatísticas/Trajetória e Sala de troféus com foto em miniatura).
 - **Atleta › Estatísticas = "Trajetória em números":** destaque verde-limão com gols na carreira (jogos · assistências · temporadas); barras de gols por temporada (azul futsal, verde campo) com "▲ +x% em relação ao ano anterior"; quadro da temporada atual (futsal × campo e gols por time); o resto (vitórias, por mês, por categoria, goleiro, treinos e peladas) dentro de **"Ver mais detalhes ›"**.
 - **Temporadas antigas de uma vez:** "+ Ano antigo" no gráfico → lançar o total de um ano num time (ano, time, jogos, gols, assistências, títulos) sem lançar jogo por jogo; entra na carreira e no gráfico, marcado como "resumo".
 - **Atleta › nova aba "Sala de troféus"** (nome mantido, a pedido do Fábio; abas: Resumo · Jogos · Estatísticas · Sala de troféus): 3 números (títulos · vices · prêmios); títulos/vices por ano; títulos do time; prêmios individuais.
