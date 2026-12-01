@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Avatar, dataCurta, Erro, Escudo, EscolherImagem, Resultado, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
-import { SalaTrofeus } from '../components/SalaTrofeus';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
@@ -10,18 +9,20 @@ import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
 import { definirPapel } from '../lib/papel';
 import { definirJogadorAtivo } from '../lib/ativo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, iniciais, POSICOES } from '../lib/tipos';
+import { chamarDe, iniciais, POSICOES, type TemporadaAntiga } from '../lib/tipos';
+import { Trajetoria } from '../components/Trajetoria';
+import { SalaDoAtleta } from '../components/SalaDoAtleta';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { AjustarFoto } from '../components/AjustarFoto';
 import { PeriodoNoTime } from '../components/PeriodoNoTime';
 import { usePremios } from '../lib/premios';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-type Aba = 'resumo' | 'jogos' | 'estatisticas';
+type Aba = 'resumo' | 'jogos' | 'estatisticas' | 'trofeus';
 const POR_PAGINA = 10;
 
 function lerAba(): Aba {
-  try { const a = sessionStorage.getItem('craque:aba-jogador'); return a === 'jogos' || a === 'estatisticas' ? a : 'resumo'; } catch { return 'resumo'; }
+  try { const a = sessionStorage.getItem('craque:aba-jogador'); return a === 'jogos' || a === 'estatisticas' || a === 'trofeus' ? a : 'resumo'; } catch { return 'resumo'; }
 }
 
 export function PerfilJogador() {
@@ -37,6 +38,10 @@ export function PerfilJogador() {
   const [erroFoto, setErroFoto] = useState<string | null>(null);
   const [recortar, setRecortar] = useState<File | null>(null);
   const { premios } = usePremios();
+  const [antigas, setAntigas] = useState<TemporadaAntiga[]>([]);
+  const [detalhesStats, setDetalhesStats] = useState(false);
+  const carregarAntigas = () => { if (id) supabase.from('temporadas_antigas').select('*').eq('jogador_id', id).then(({ data }) => setAntigas((data as TemporadaAntiga[]) ?? [])); };
+  useEffect(carregarAntigas, [id]);
   useEffect(() => setMostrar(POR_PAGINA), [timeSel, filtro]);
   useEffect(() => { if (id) definirJogadorAtivo(id); }, [id]);
 
@@ -145,7 +150,7 @@ export function PerfilJogador() {
 
       {/* Abas */}
       <div className="abas" role="tablist">
-        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Estatísticas']] as const).map(([k, v]) => (
+        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Estatísticas'], ['trofeus', 'Sala de troféus']] as const).map(([k, v]) => (
           <button key={k} role="tab" aria-selected={aba === k} className={'aba' + (aba === k ? ' ativa' : '')} onClick={() => setAba(k)}>{v}</button>
         ))}
       </div>
@@ -195,9 +200,6 @@ export function PerfilJogador() {
             );
           })()}
 
-          <SalaTrofeus campeonatos={camps} nomeDoTime={(tid) => d.times.find((t) => t.id === tid)?.nome}
-            premios={premios.filter((p) => p.jogador_id === jogador.id && (!timeSel || d.campeonatos.find((c) => c.id === p.campeonato_id)?.time_id === timeSel))} todosCampeonatos={d.campeonatos}
-            vazio={doTime.length ? 'Quando um campeonato terminar com título, marque “🏆 Campeão” na página do time e o troféu aparece aqui.' : undefined} />
 
           {todas.length === 0 && (
             <div className="vazio">
@@ -253,9 +255,33 @@ export function PerfilJogador() {
         </>
       )}
 
+      {aba === 'trofeus' && (
+        <SalaDoAtleta jogadorId={jogador.id} campeonatos={camps} linhas={doTime}
+          premios={premios.filter((p) => p.jogador_id === jogador.id && (!timeSel || d.campeonatos.find((c) => c.id === p.campeonato_id)?.time_id === timeSel))}
+          antigas={timeSel ? [] : antigas} nomeDoTime={(tid) => d.times.find((t) => t.id === tid)?.nome} podeEditar={editor} />
+      )}
+
       {aba === 'estatisticas' && (
         <>
-          {doTime.length === 0 ? <p className="muted small" style={{ textAlign: 'center' }}>As estatísticas aparecem depois do primeiro jogo.</p> : (
+          <Trajetoria linhas={doTime} times={d.times} antigas={timeSel ? [] : antigas} jogadorId={jogador.id} podeLancar={editor && !timeSel} onMudou={carregarAntigas} />
+          {doTime.length > 0 && (
+            <button type="button" className="mais-detalhes" aria-expanded={detalhesStats} onClick={() => setDetalhesStats(!detalhesStats)}>
+              <b>{detalhesStats ? 'Fechar detalhes ▴' : 'Ver mais detalhes ›'}</b>
+              {!detalhesStats && <small>vitórias · por mês · por categoria · goleiro · treinos e peladas</small>}
+            </button>
+          )}
+          {!timeSel && antigas.length > 0 && detalhesStats && (
+            <section className="cartao pilha" style={{ gap: 6 }}>
+              <h3>📅 Temporadas antigas</h3>
+              {antigas.sort((a, b) => b.ano - a.ano).map((a) => (
+                <div key={a.id} className="linha small" style={{ gap: 8 }}>
+                  <span className="cresce"><b>{a.ano}</b> · {a.time_nome} <span className="muted">({a.modalidade})</span><br /><span className="muted">{a.jogos} jogos · {a.gols} gols · {a.assistencias} assist.{a.titulos ? ` · ${a.titulos} título(s)` : ''}{a.vices ? ` · ${a.vices} vice(s)` : ''}</span></span>
+                  {editor && <button className="btn-icone" aria-label="Apagar temporada antiga" onClick={async () => { if (confirm(`Apagar a temporada ${a.ano} do ${a.time_nome}?`)) { await supabase.from('temporadas_antigas').delete().eq('id', a.id); carregarAntigas(); } }}>🗑️</button>}
+                </div>
+              ))}
+            </section>
+          )}
+          {detalhesStats && doTime.length > 0 && (
             <>
               <div className="grade-2">
                 <select id="f-temp" aria-label="Temporada" value={filtro.temporada} onChange={(e) => setFiltro({ ...filtro, temporada: e.target.value })}>

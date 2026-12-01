@@ -287,7 +287,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .seletor-time { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .seletor-time::-webkit-scrollbar { display: none; }
 .seletor-time .chip { flex: none; }
-.abas { display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(11, 35, 64, 0.85); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+.abas { display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(11, 35, 64, 0.85); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
 .aba { min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
 .aba.ativa { background: var(--accent); color: #fff; }
 .jogo-linha { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(11, 35, 64, 0.85); border: 1px solid var(--border); color: inherit; text-decoration: none; min-width: 0; }
@@ -348,3 +348,39 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .sumula { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0 8px; }
 .sumula-item { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
 .sumula-item small { font-size: 12px; color: var(--text-muted); font-weight: 700; min-width: 3.2rem; }
+/* Trajetória e Sala de troféus do atleta */
+:root { --traj-futsal: #2F5BEA; --traj-campo: #D7F23A; --traj-society: #FF8A00; }
+.traj-hero { display: flex; align-items: center; gap: 14px; background: var(--traj-campo); color: #0b0f14; border-radius: 14px; padding: 14px 16px; }
+.traj-hero b { font-size: 56px; font-weight: 900; font-style: italic; line-height: 1; }
+.traj-hero strong { display: block; font-weight: 800; font-size: 15px; }
+.traj-hero small { display: block; font-weight: 600; font-size: 12px; opacity: 0.75; }
+.traj-legenda { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
+.traj-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.traj-barras { display: flex; align-items: flex-end; gap: 12px; height: 180px; padding-top: 4px; overflow-x: auto; }
+.traj-barra { flex: 1 0 52px; max-width: 110px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+.traj-barra > b { font-weight: 900; font-style: italic; font-size: 20px; margin-bottom: 4px; }
+.traj-barra small { font-weight: 800; font-size: 13px; margin-top: 6px; }
+.traj-pilha { display: flex; flex-direction: column-reverse; border-radius: 6px 6px 0 0; overflow: hidden; min-height: 4px; }
+.traj-pilha i { display: block; min-height: 3px; }
+.traj-nova { opacity: 0.5; cursor: pointer; }
+.traj-nova small { font-size: 11px; }
+.traj-tracejada { border: 2px dashed var(--border); border-bottom: 0; }
+.traj-cresc { align-self: flex-start; background: rgba(47, 191, 113, 0.16); color: var(--vitoria); font-weight: 800; font-size: 12px; border-radius: 999px; padding: 4px 10px; }
+.traj-cresc.baixo { background: rgba(255, 90, 90, 0.14); color: #ff8a8f; }
+.traj-mod { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.numeros-3 { grid-template-columns: repeat(3, 1fr); }
+.trofeus-anos { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; }
+.trofeus-anos div { border-top: 2px solid var(--border); padding-top: 6px; display: flex; flex-direction: column; }
+.trofeus-anos b { font-size: 22px; font-weight: 900; font-style: italic; }
+.trofeu-mini { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted); background: none; border: 0; padding: 0; }
+.trofeu-mini img { width: 28px; height: 28px; object-fit: cover; border-radius: 7px; }
+.trofeu-mini-mais { width: 28px; height: 28px; border-radius: 7px; border: 1px dashed var(--text-muted); display: grid; place-items: center; font-size: 14px; }
+.premio-linha { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 6px 0; width: 100%; }
+.premio-icone { font-size: 26px; }
+.premio-jogo { padding-left: 38px; text-decoration: none; }
+.secao-titulo .selo { margin: 0; }
+.mais-detalhes { display: flex; flex-direction: column; gap: 2px; align-items: center; width: 100%; padding: 12px; border-radius: 12px;
+  border: 1px dashed var(--border); background: transparent; color: #ff8a8f; font: inherit; cursor: pointer; }
+.mais-detalhes small { color: var(--text-muted); font-size: 12px; }
+.abas .aba { font-size: 12.5px; line-height: 1.15; padding: 0 2px; }
+.linha-trofeus { font-weight: 700; }

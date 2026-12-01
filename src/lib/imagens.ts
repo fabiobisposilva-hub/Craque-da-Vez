@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 /** Reduz a foto no próprio celular antes de enviar (fotos de celular têm vários MB). */
-export async function reduzirImagem(arquivo: File, lado = 800, formato: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<Blob> {
+export async function reduzirImagem(arquivo: File, lado = 800, formato: 'image/jpeg' | 'image/png' = 'image/jpeg', qualidade = 0.85): Promise<Blob> {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = await new Promise<HTMLImageElement>((ok, erro) => {
@@ -16,7 +16,7 @@ export async function reduzirImagem(arquivo: File, lado = 800, formato: 'image/j
     c.height = Math.round(img.height * escala);
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
     return await new Promise<Blob>((ok, erro) =>
-      c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui preparar a imagem.'))), formato, 0.85),
+      c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui preparar a imagem.'))), formato, qualidade),
     );
   } finally {
     URL.revokeObjectURL(url);
@@ -62,4 +62,13 @@ export async function arquivoDoLink(url: string): Promise<File> {
   const r = await fetch(url);
   if (!r.ok) throw new Error('Não consegui abrir a foto atual. Tente de novo.');
   return new File([await r.blob()], 'atual.jpg', { type: 'image/jpeg' });
+}
+
+/** Foto de troféu bem leve (lado de 600 px, ~50 KB), na pasta privada do atleta. Devolve o caminho. */
+export async function enviarFotoTrofeu(jogadorId: string, arquivo: File): Promise<string> {
+  const blob = await reduzirImagem(arquivo, 600, 'image/jpeg', 0.7);
+  const caminho = `${jogadorId}/trofeu-${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return caminho;
 }

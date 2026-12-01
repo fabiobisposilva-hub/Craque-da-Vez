@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { enviarEscudo } from '../lib/imagens';
 import { salvarEscudoTime } from '../lib/escudos';
-import { SalaTrofeus } from '../components/SalaTrofeus';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
@@ -13,7 +12,6 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { PeriodoNoTime } from '../components/PeriodoNoTime';
-import { usePremios } from '../lib/premios';
 
 const CORES = ['#E8000B', '#FFFFFF', '#1E6BFF', '#2FBF71', '#FFC928', '#111111', '#7A3CFF', '#FF7A00'];
 
@@ -219,7 +217,6 @@ export function TimeDetalhe() {
   const [meuId, setMeuId] = useState<string | null>(null);
   const [cats, setCats] = useState<string[]>([]);
   const [catSel, setCatSel] = useState('');
-  const { premios } = usePremios();
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null));
     if (id) supabase.from('time_categorias').select('categoria').eq('time_id', id).then(({ data }) => setCats((data ?? []).map((c) => c.categoria)));
@@ -378,7 +375,10 @@ export function TimeDetalhe() {
         ))}
       </section>
 
-      <SalaTrofeus campeonatos={camps} premios={premios.filter((p) => camps.some((c) => c.id === p.campeonato_id))} nomeDoAtleta={(jid) => { const j = d.jogadores.find((x) => x.id === jid); return j ? chamarDe(j) : undefined; }} />
+      {(() => {
+        const t = camps.filter((c) => c.situacao === 'campeao').length, v = camps.filter((c) => c.situacao === 'vice').length;
+        return t + v > 0 ? <p className="linha-trofeus">🏆 {t} título{t === 1 ? '' : 's'}{v ? ` · 🥈 ${v} vice${v === 1 ? '' : 's'}` : ''} <span className="muted small">(veja na Sala de troféus do atleta)</span></p> : null;
+      })()}
 
       <ColegasDoTime timeId={time.id} modalidade={time.modalidade} colegas={d.colegas.filter((c) => c.time_id === time.id)}
         podeEditar={souDono || (time.tipo !== 'tecnico' && elenco.some(({ j }) => podeEditar(d, j!.id)))} onMudou={d.recarregar} />

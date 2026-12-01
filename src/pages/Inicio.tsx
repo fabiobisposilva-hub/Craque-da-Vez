@@ -51,7 +51,7 @@ export function Inicio() {
         </section>
       )}
 
-      {autorizados && d.jogadores.filter((j) => (d.papeis[j.id] === 'titular' || d.papeis[j.id] === 'responsavel') && idadeEmAnos(j.data_nascimento) < 18 && !autorizados.has(j.id)).map((j) => (
+      {autorizados && d.jogadores.filter((j) => (d.papeis[j.id] === 'titular' || d.papeis[j.id] === 'responsavel') && idadeEmAnos(j.data_nascimento) < 18 && !autorizados.has(j.id)).slice(0, 1).map((j) => (
         <Link key={j.id} to={`/conta/privacidade#atleta-${j.id}`} className="aviso" style={{ textDecoration: 'none', display: 'block' }}>
           <b style={{ color: 'var(--text)' }}>🔒 Falta a sua autorização</b> para o uso dos dados de {j.apelido}, como pede a LGPD. Toque aqui para revisar e autorizar.
         </Link>

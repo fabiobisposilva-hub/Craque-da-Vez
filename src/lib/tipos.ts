@@ -214,14 +214,30 @@ export interface Premio {
   descricao: string | null;
   gols: number | null;
 }
+/** Todos os prêmios (para mostrar). Os que podem ser escolhidos hoje estão em PREMIOS_ESCOLHA. */
 export const PREMIOS: [TipoPremio, string, string][] = [
-  ['artilheiro', 'Artilheiro', '👟'],
-  ['melhor_jogador', 'Melhor jogador', '⭐'],
+  ['melhor_jogador', 'Melhor do campeonato', '🏆'],
   ['melhor_goleiro', 'Melhor goleiro', '🧤'],
+  ['destaque', 'Destaque do campeonato', '🏅'],
+  ['artilheiro', 'Artilheiro', '👟'],
   ['revelacao', 'Revelação', '🌟'],
-  ['destaque', 'Destaque', '🏅'],
   ['fair_play', 'Fair play', '🤝'],
   ['outro', 'Outro prêmio', '🎖️'],
 ];
+/** Prêmios que se registram no campeonato (o craque da partida vem sozinho dos jogos). */
+export const PREMIOS_ESCOLHA = PREMIOS.filter(([k]) => k !== 'fair_play' && k !== 'outro');
 export const nomePremio = (p: Pick<Premio, 'tipo' | 'descricao'>) => (p.tipo === 'outro' && p.descricao ? p.descricao : PREMIOS.find(([k]) => k === p.tipo)?.[1] ?? 'Prêmio');
 export const iconePremio = (t: TipoPremio) => PREMIOS.find(([k]) => k === t)?.[2] ?? '🏅';
+
+export interface TemporadaAntiga {
+  id: string;
+  jogador_id: string;
+  ano: number;
+  time_nome: string;
+  modalidade: 'futsal' | 'campo' | 'society';
+  jogos: number;
+  gols: number;
+  assistencias: number;
+  titulos: number;
+  vices: number;
+}

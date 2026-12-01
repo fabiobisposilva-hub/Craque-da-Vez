@@ -2,33 +2,15 @@
 
 Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/2026.
 
-## Próxima rodada (anotado em 01/12 — rodar quando o Fábio pedir)
-
-### 19. Papel de parede em todas as telas (pessoal de cada usuário)
-- Hoje o papel de parede escolhido (ex.: a foto do Bispo chutando) só aparece na **tela do jogador**.
-- Pedido: depois de escolher, ele aparece **nas outras telas do app também** (Agenda, Times, Perfil, tela do jogo, Lançar jogo, Campeonato...).
-- Continua **pessoal**: cada pessoa vê o papel de parede que ela escolheu; o pai vê o dele, a mãe vê o dela. Ninguém vê o papel de parede de outro usuário.
-- Com mais de um atleta: vale o papel de parede do **jogador escolhido** (o mesmo jogador ativo da faixa do topo). Trocou de jogador, troca o fundo.
-- Manter a camada escura por cima para os textos continuarem legíveis.
-- ✅ **Decidido pelo Fábio em 01/12:** o **Início fica com a logo** (marca-d'água). **Depois que toca no jogador**, aparece o papel de parede que a pessoa escolheu para ele — na tela do jogador e nas outras telas (Agenda, Times, jogo, lançar, campeonato, Perfil) enquanto aquele jogador estiver escolhido.
-
-### 20. Limpeza + Trajetória + Sala de troféus (desenho aprovado em 01/12)
-**Regra: cada assunto tem uma casa só; telas limpas e didáticas, sem repetir.**
-- ✅ **Aprovado pelo Fábio em 01/12:** "gostei de todos os ajustes das telas" — fazer exatamente como no desenho (Estatísticas/Trajetória e Sala de troféus com foto em miniatura).
-- **Atleta › Estatísticas = "Trajetória em números":** destaque verde-limão com gols na carreira (jogos · assistências · temporadas); barras de gols por temporada (azul futsal, verde campo) com "▲ +x% em relação ao ano anterior"; quadro da temporada atual (futsal × campo e gols por time); o resto (vitórias, por mês, por categoria, goleiro, treinos e peladas) dentro de **"Ver mais detalhes ›"**.
-- **Temporadas antigas de uma vez:** "+ Ano antigo" no gráfico → lançar o total de um ano num time (ano, time, jogos, gols, assistências, títulos) sem lançar jogo por jogo; entra na carreira e no gráfico, marcado como "resumo".
-- **Atleta › nova aba "Sala de troféus"** (nome mantido, a pedido do Fábio; abas: Resumo · Jogos · Estatísticas · Sala de troféus): 3 números (títulos · vices · prêmios); títulos/vices por ano; títulos do time; prêmios individuais.
-- **Foto da conquista bem leve** (para o app não travar): miniatura pequena no cartão (28 px); a foto só abre grande quando a pessoa toca em "ver foto"; enviada já reduzida no celular (lado máx. ~600 px, ~50 KB); uma foto por troféu; guardada na pasta privada (só a família vê). Nada de carregar fotos grandes na lista.
-- **Prêmios individuais (lista definida pelo Fábio em 01/12):** só estes 6, nesta ordem:
-  1. ⭐ **Craque da partida** — vem sozinho dos jogos (a estrela "craque do jogo" já marcada ao lançar); aparece como contador ("⭐ 3× craque da partida") e, ao tocar, a lista dos jogos; não precisa registrar à mão.
-  2. 🏆 **Melhor do campeonato** (hoje "Melhor jogador").
-  3. 🧤 **Melhor goleiro**.
-  4. 🏅 **Destaque do campeonato** (hoje "Destaque").
-  5. 👟 **Artilheiro**.
-  6. 🌟 **Revelação** (mantida a pedido do Fábio).
-  - Sair da lista: Fair play e Outro prêmio (os já registrados, se houver, continuam aparecendo).
-  - O número "Prêmios" no topo da Sala de troféus soma os prêmios do campeonato + as vezes que foi craque da partida.
-- **Tirar repetição:** Sala de troféus sai do Resumo e da tela do time (no time fica só "🏆 1 título"); Resumo só com 4 números, último e próximo jogo; Início só com 3 números; no máximo **um aviso** por vez no topo (o mais importante).
+## Feito em 01/12/2026 (terceira rodada)
+19. **Papel de parede em todas as telas:** Início com a logo; depois de tocar no jogador, todas as telas mostram o papel de parede que a pessoa escolheu para ele (pessoal de cada usuário, troca junto com o jogador escolhido).
+20. **Limpeza + Trajetória + Sala de troféus** (como no desenho aprovado):
+   - Estatísticas = "Trajetória em números" (gols na carreira, barras por temporada com futsal/campo/society, crescimento, temporada atual por time) + "Ver mais detalhes".
+   - "+ Ano antigo": lançar o total de uma temporada num time (jogos, gols, assistências, títulos, vices).
+   - Nova aba "Sala de troféus": títulos · vices · prêmios; por ano; títulos do time com foto em miniatura (~50 KB, abre grande ao tocar); prêmios individuais (craque da partida automático + melhor do campeonato, melhor goleiro, destaque, artilheiro, revelação).
+   - Sala de troféus saiu do Resumo e do time (no time, uma linha "🏆 N títulos"); um aviso por vez no Início.
+- **Modo técnico:** súmula com gols, assistências, defesas (e difíceis) e craque de todo o elenco; os números vão para o desempenho individual de cada atleta, reconhecido pelo nome ou apelido. No time do técnico só ele altera; famílias e convidados acompanham.
+- Prêmios individuais no campeonato; período no time (atual/anterior).
 
 ## Feito em 29/11/2026 (segunda rodada)
 12. **Tela do time:** caixas de escolha pequenas com o rótulo em cima (Posição e Categoria neste time), sem cobrir o texto.

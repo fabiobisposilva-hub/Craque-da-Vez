@@ -6,7 +6,7 @@ import { Erro, Escudo, Topo } from '../components/Comuns';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { chamarDe, contaNasEstatisticas, FASES, iconePremio, nomePremio, PREMIOS, SITUACOES, type TipoPremio } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, FASES, iconePremio, nomePremio, PREMIOS_ESCOLHA, SITUACOES, type TipoPremio } from '../lib/tipos';
 
 /** Um campeonato: resumo e só os jogos dele (como um filtro). */
 export function CampeonatoDetalhe() {
@@ -105,8 +105,8 @@ export function CampeonatoDetalhe() {
         {premiosDaqui.length === 0 && (
           <p className="muted small">
             {c.situacao === 'andamento'
-              ? 'Quando o campeonato acabar, registre aqui se o atleta ganhou algum prêmio (artilheiro, melhor jogador, melhor goleiro...). Ele vai para a Sala de troféus.'
-              : 'Nenhum prêmio registrado. Ganhou artilheiro, melhor jogador ou outro prêmio? Registre aqui e ele vai para a Sala de troféus.'}
+              ? 'Quando o campeonato acabar, registre aqui se o atleta ganhou algum prêmio (melhor do campeonato, melhor goleiro, destaque, artilheiro, revelação). Ele vai para a Sala de troféus.'
+              : 'Nenhum prêmio registrado. Ganhou algum prêmio? Registre aqui e ele vai para a Sala de troféus.'}
           </p>
         )}
         {premiosDaqui.map((p) => {
@@ -130,9 +130,8 @@ export function CampeonatoDetalhe() {
               </div>
             )}
             <div className="chips">
-              {PREMIOS.map(([k, nome, ic]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}>{ic} {nome}</button>)}
+              {PREMIOS_ESCOLHA.map(([k, nome, ic]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}>{ic} {nome}</button>)}
             </div>
-            {novo.tipo === 'outro' && <input maxLength={60} placeholder="Nome do prêmio (ex.: Craque da final)" value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} />}
             <Erro msg={erro} />
             <div className="grade-2">
               <button type="button" className="btn btn-fantasma" onClick={() => { setNovo(null); setErro(null); }}>Cancelar</button>

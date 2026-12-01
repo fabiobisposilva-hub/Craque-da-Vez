@@ -1,17 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { linkDoPapel } from '../lib/papel';
+import { lerJogadorAtivo } from '../lib/ativo';
 
-/** O papel de parede vale só na tela do jogador (cada pessoa escolhe o seu). O Início tem a logo como marca-d'água. */
+/**
+ * Início: só a logo (marca-d'água). Depois de tocar no jogador, todas as telas mostram o papel de parede
+ * que ESTA pessoa escolheu para ele (o jogador ativo). Cada usuário vê só o seu.
+ */
 function alvoDaRota(caminho: string): string | null {
-  const m = caminho.match(/^\/jogador\/([0-9a-f-]{36})$/);
-  return m ? m[1] : null;
+  if (caminho === '/') return null;
+  const m = caminho.match(/^\/jogador\/([0-9a-f-]{36})/);
+  return m ? m[1] : lerJogadorAtivo();
 }
 
 /** Imagem de fundo atrás da tela inteira, com camada escura para leitura. Cada pessoa escolhe a sua. */
 export function PapelDeParede() {
   const { pathname } = useLocation();
-  const alvo = alvoDaRota(pathname);
+  const [ativo, setAtivo] = useState(lerJogadorAtivo);
+  useEffect(() => {
+    const ouvir = () => setAtivo(lerJogadorAtivo());
+    window.addEventListener('craque:jogador-ativo', ouvir);
+    return () => window.removeEventListener('craque:jogador-ativo', ouvir);
+  }, []);
+  const alvo = ativo === undefined ? null : alvoDaRota(pathname);
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
