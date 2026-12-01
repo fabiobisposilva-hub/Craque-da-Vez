@@ -18,13 +18,14 @@ Lista do que foi pedido: o que falta e o que já foi feito. Atualizada em 27/11/
 - **Temporadas antigas de uma vez:** "+ Ano antigo" no gráfico → lançar o total de um ano num time (ano, time, jogos, gols, assistências, títulos) sem lançar jogo por jogo; entra na carreira e no gráfico, marcado como "resumo".
 - **Atleta › nova aba "Sala de troféus"** (nome mantido, a pedido do Fábio; abas: Resumo · Jogos · Estatísticas · Sala de troféus): 3 números (títulos · vices · prêmios); títulos/vices por ano; títulos do time; prêmios individuais.
 - **Foto da conquista bem leve** (para o app não travar): miniatura pequena no cartão (28 px); a foto só abre grande quando a pessoa toca em "ver foto"; enviada já reduzida no celular (lado máx. ~600 px, ~50 KB); uma foto por troféu; guardada na pasta privada (só a família vê). Nada de carregar fotos grandes na lista.
-- **Prêmios individuais (lista definida pelo Fábio em 01/12):** só estes 5, nesta ordem:
+- **Prêmios individuais (lista definida pelo Fábio em 01/12):** só estes 6, nesta ordem:
   1. ⭐ **Craque da partida** — vem sozinho dos jogos (a estrela "craque do jogo" já marcada ao lançar); aparece como contador ("⭐ 3× craque da partida") e, ao tocar, a lista dos jogos; não precisa registrar à mão.
   2. 🏆 **Melhor do campeonato** (hoje "Melhor jogador").
   3. 🧤 **Melhor goleiro**.
   4. 🏅 **Destaque do campeonato** (hoje "Destaque").
   5. 👟 **Artilheiro**.
-  - Sair da lista: Revelação, Fair play e Outro prêmio (os já registrados, se houver, continuam aparecendo).
+  6. 🌟 **Revelação** (mantida a pedido do Fábio).
+  - Sair da lista: Fair play e Outro prêmio (os já registrados, se houver, continuam aparecendo).
   - O número "Prêmios" no topo da Sala de troféus soma os prêmios do campeonato + as vezes que foi craque da partida.
 - **Tirar repetição:** Sala de troféus sai do Resumo e da tela do time (no time fica só "🏆 1 título"); Resumo só com 4 números, último e próximo jogo; Início só com 3 números; no máximo **um aviso** por vez no topo (o mais importante).
 
