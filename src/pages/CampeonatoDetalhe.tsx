@@ -38,7 +38,10 @@ export function CampeonatoDetalhe() {
   }
   const meus = [...nums].map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), ...n })).filter((x) => x.j).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
   const premiosDaqui = premios.filter((p) => p.campeonato_id === c.id);
-  const editaveis = d.jogadores.filter((j) => podeEditar(d, j.id) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));
+  const doTecnico = time?.tipo === 'tecnico';
+  const souTecnico = doTecnico && time?.dono_id === d.meuId;
+  // Time do técnico: só ele registra prêmios (para o elenco); time da família: os responsáveis
+  const editaveis = d.jogadores.filter((j) => (doTecnico ? souTecnico : podeEditar(d, j.id)) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));
 
   async function darPremio() {
     if (!novo?.jogador || !novo.tipo) return setErro('Escolha o atleta e o prêmio.');
@@ -115,7 +118,7 @@ export function CampeonatoDetalhe() {
                 <b>{nomePremio(p)}</b>
                 <p className="muted small">{j ? chamarDe(j) : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gol${p.gols === 1 ? '' : 's'}` : ''}</p>
               </div>
-              {podeEditar(d, p.jogador_id) && <button className="btn-icone" aria-label="Tirar prêmio" onClick={() => tirarPremio(p.id)}>🗑️</button>}
+              {(doTecnico ? souTecnico : podeEditar(d, p.jogador_id)) && <button className="btn-icone" aria-label="Tirar prêmio" onClick={() => tirarPremio(p.id)}>🗑️</button>}
             </div>
           );
         })}

@@ -59,9 +59,12 @@ insert into jogador_times (jogador_id, time_id, status, posicao) values
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
 update jogador_times set status = 'ativo', aprovado_por_responsavel = auth.uid()
  where time_id = '20000000-0000-0000-0000-000000000002';
--- Fabio lança o jogo de sábado antes do técnico
-select lancar_jogo('{"time_id":"20000000-0000-0000-0000-000000000002","categoria":"Sub-10","data_hora":"2026-11-15T09:00:00-03","adversario":"Tigres","gols_pro":4,"gols_contra":2}',
-  '[{"jogador_id":"10000000-0000-0000-0000-000000000001","gols":3}]') is not null as pai_lancou;
+-- No time do técnico, o pai não lança jogo (só o técnico altera — migração 0020)
+do $$ begin
+  perform lancar_jogo('{"time_id":"20000000-0000-0000-0000-000000000002","categoria":"Sub-10","data_hora":"2026-11-15T09:00:00-03","adversario":"Tigres","gols_pro":4,"gols_contra":2}',
+    '[{"jogador_id":"10000000-0000-0000-0000-000000000001","gols":3}]');
+  raise exception 'FALHOU: pai lançou jogo no time do técnico';
+exception when others then if sqlerrm like 'FALHOU%' then raise; end if; raise notice 'ok: %', sqlerrm; end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 select lancar_jogo('{"time_id":"20000000-0000-0000-0000-000000000002","categoria":"Sub-10","data_hora":"2026-11-15T09:30:00-03","adversario":"Tigres","gols_pro":4,"gols_contra":2}',

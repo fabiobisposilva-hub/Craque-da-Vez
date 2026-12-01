@@ -130,7 +130,7 @@ export function LancarJogo() {
   const [ativoId, setAtivo] = useJogadorAtivo(meusJogadores.map((j) => j.id));
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   const timesDisponiveis = d.times.filter((t) =>
-    (ativo && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || (t.dono_id === d.meuId && t.tipo === 'tecnico'));
+    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || (t.dono_id === d.meuId && t.tipo === 'tecnico'));
   const elenco: Jogador[] = useMemo(() => {
     const ids = new Set(d.vinculos.filter((v) => v.time_id === timeId && v.status === 'ativo').map((v) => v.jogador_id));
     // Só os jogadores que eu posso lançar (família convidada só para ver fica de fora)
@@ -617,9 +617,6 @@ export function LancarJogo() {
         <textarea id="lj-resumo" rows={4} placeholder="Conte como foi: o clima, os lances, como saíram os gols, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
       </label>}
 
-      {time?.tipo === 'tecnico' && (
-        <p className="aviso">Se o técnico lançar este mesmo jogo, a versão dele passa a valer como oficial e você recebe um aviso das diferenças.</p>
-      )}
       <Erro msg={erro} />
       <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : 'Salvar jogo'}</button>
     </main>

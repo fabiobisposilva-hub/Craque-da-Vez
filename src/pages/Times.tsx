@@ -327,6 +327,7 @@ export function TimeDetalhe() {
 
       <section className="pilha">
         <div className="secao-titulo"><h2>Elenco</h2></div>
+        {time.tipo === 'tecnico' && !souDono && <p className="aviso">🔒 Time do técnico: só ele lança jogos e altera o time. Você acompanha tudo por aqui.</p>}
         {elenco.length === 0 && <p className="muted small">Ninguém no elenco ainda. Abra o perfil de um jogador e toque em “Colocar num time”.</p>}
         {elenco.map(({ v, j }) => (
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
@@ -341,7 +342,7 @@ export function TimeDetalhe() {
                 <p className={'small ' + (v.fim ? 'muted' : 'periodo-atual')}>{periodoNoTime(v)}</p>
               </div>
             </Link>
-            {podeEditar(d, j!.id) && (
+            {(time.tipo === 'tecnico' ? souDono : podeEditar(d, j!.id)) && (
               <div className="grade-2 campos-elenco">
                 <label className="campo-mini">
                   <span>Posição</span>
@@ -365,7 +366,7 @@ export function TimeDetalhe() {
                 </label>
               </div>
             )}
-            {podeEditar(d, j!.id) && (
+            {(time.tipo === 'tecnico' ? souDono : podeEditar(d, j!.id)) && (
               <PeriodoNoTime inicio={v.inicio ?? ''} fim={v.fim ?? ''} onChange={async (p) => {
                 if (p.inicio && p.fim && p.fim < p.inicio) return alert('A data "Jogou até" não pode ser antes de "Começou a jogar em".');
                 const { error } = await supabase.from('jogador_times').update({ inicio: p.inicio || null, fim: p.fim || null }).match({ jogador_id: j!.id, time_id: time.id });
@@ -380,7 +381,7 @@ export function TimeDetalhe() {
       <SalaTrofeus campeonatos={camps} premios={premios.filter((p) => camps.some((c) => c.id === p.campeonato_id))} nomeDoAtleta={(jid) => { const j = d.jogadores.find((x) => x.id === jid); return j ? chamarDe(j) : undefined; }} />
 
       <ColegasDoTime timeId={time.id} modalidade={time.modalidade} colegas={d.colegas.filter((c) => c.time_id === time.id)}
-        podeEditar={souDono || elenco.some(({ j }) => podeEditar(d, j!.id))} onMudou={d.recarregar} />
+        podeEditar={souDono || (time.tipo !== 'tecnico' && elenco.some(({ j }) => podeEditar(d, j!.id)))} onMudou={d.recarregar} />
 
       <Campeonatos timeId={time.id} categorias={cats.length ? cats : [...new Set(elenco.map(({ j }) => categoriaNatural(j!.data_nascimento)))]} camps={camps} podeEditar={souDono || time.tipo === 'particular'} onMudou={d.recarregar}
         time={time} jogosPorCamp={(cid) => d.jogos.filter((g) => g.campeonato_id === cid && !g.substituido_por).length} />
