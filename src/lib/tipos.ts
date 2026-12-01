@@ -105,6 +105,12 @@ export interface Escalado {
   posicao: string;
   numero?: number | null;
   titular: boolean;
+  /** Súmula do técnico (jogadores sem conta no app) */
+  gols?: number;
+  assistencias?: number;
+  defesas?: number;
+  defesas_dificeis?: number;
+  craque?: boolean;
 }
 
 export interface Colega {

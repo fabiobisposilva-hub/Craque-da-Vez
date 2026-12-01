@@ -245,7 +245,22 @@ export function TimeDetalhe() {
       ranking.set(j.id, r);
     }
   }
-  const linhasRanking = [...ranking.values()].sort((a, b) => b.gols - a.gols || b.assist - a.assist);
+  // Jogadores sem conta no app: números da súmula do técnico (escalação)
+  for (const g of jogos.filter(contaNasEstatisticas)) {
+    const comConta = new Set(d.participacoes.filter((p) => p.jogo_id === g.id).flatMap((p) => {
+      const j = d.jogadores.find((x) => x.id === p.jogador_id);
+      return j ? [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase()) : [];
+    }));
+    for (const e of g.escalacao ?? []) {
+      const nome = e.nome.trim();
+      if (!nome || comConta.has(nome.toLowerCase())) continue;
+      const k = 'sumula:' + nome.toLowerCase();
+      const r = ranking.get(k) ?? { nome, gols: 0, assist: 0, cartoes: 0, jogos: 0 };
+      r.gols += e.gols ?? 0; r.assist += e.assistencias ?? 0; r.jogos++;
+      ranking.set(k, r);
+    }
+  }
+  const linhasRanking = [...ranking].filter(([k, r]) => !k.startsWith('sumula:') || r.gols > 0 || r.assist > 0).map(([, r]) => r).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
   const oficiais = jogos.filter(contaNasEstatisticas);
   // Posição usada na última escalação deste time (quando a posição do elenco ainda não foi escolhida)
   const posicaoNaEscalacao = (apelido: string, nome: string) => {

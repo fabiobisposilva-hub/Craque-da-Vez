@@ -154,6 +154,27 @@ export function LancarJogo() {
 
   // Na escalação só aparecem os elegíveis para a categoria do jogo
   const elegiveis = elenco.filter((j) => podeJogar(j.data_nascimento, categoria, temporada));
+  // Modo técnico: súmula completa (todos do elenco, com e sem conta no app)
+  const souTecnico = !!time && time.dono_id === d.meuId && time.tipo === 'tecnico';
+  const nomesComConta = elegiveis.flatMap((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase()));
+  const ehComConta = (nome: string) => nomesComConta.includes(nome.trim().toLowerCase());
+  const golsSemConta = (lista: Escalado[]) => lista.filter((e) => e.nome.trim() && !ehComConta(e.nome)).reduce((s, e) => s + (e.gols ?? 0), 0);
+  const golsComConta = () => elegiveis.reduce((s, j) => s + (p(j.id).jogou ? p(j.id).gols : 0), 0);
+  function mudarEscalacao(lista: Escalado[]) {
+    setEscalacao(lista);
+    const total = golsSemConta(lista) + golsComConta();
+    if (total > golsPro) setGolsPro(total);
+  }
+  // Craque da partida: só um (com conta no app ou da súmula)
+  function marcarCraque(id: string) {
+    const vira = !p(id).craque_do_jogo;
+    setParts((ps) => {
+      const novo: typeof ps = {};
+      for (const j of elegiveis) novo[j.id] = { ...(ps[j.id] ?? padrao(j.id)), craque_do_jogo: j.id === id ? vira : false };
+      return { ...ps, ...novo };
+    });
+    if (vira) setEscalacao((l) => l.map((e) => ({ ...e, craque: false })));
+  }
   const campsDoTime = d.campeonatos.filter((c) => c.time_id === timeId);
   const padrao = (id: string): Part => ({ ...partVazia(), goleiro: d.jogadores.find((j) => j.id === id)?.funcao === 'goleiro' });
   const p = (id: string) => parts[id] ?? padrao(id);
@@ -186,7 +207,7 @@ export function LancarJogo() {
     if (!categoria) return 'Escolha a categoria.';
     if (!adversario.trim()) return 'Informe o adversário.';
     if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return 'Escolha o campeonato ou crie um novo.';
-    const golsDosMeus = elegiveis.reduce((s, j) => s + (p(j.id).jogou ? p(j.id).gols : 0), 0);
+    const golsDosMeus = golsComConta() + golsSemConta(escalacao);
     if (golsDosMeus > golsPro) return `Os gols dos jogadores (${golsDosMeus}) passam do placar do time (${golsPro}).`;
     return null;
   }
@@ -541,7 +562,7 @@ export function LancarJogo() {
             </label>
             {x.jogou && (
               <>
-                <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); const outros = elegiveis.reduce((t, o) => t + (o.id !== j.id && p(o.id).jogou ? p(o.id).gols : 0), 0); if (outros + n > golsPro) setGolsPro(outros + n); }} rotulo={`gols de ${j.nome}`} /></div>
+                <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); const outros = elegiveis.reduce((t, o) => t + (o.id !== j.id && p(o.id).jogou ? p(o.id).gols : 0), 0) + golsSemConta(escalacao); if (outros + n > golsPro) setGolsPro(outros + n); }} rotulo={`gols de ${j.nome}`} /></div>
                 <label className="toggle" style={{ minHeight: 40 }}>
                   <span>🧤 Jogou no gol</span>
                   <input type="checkbox" id={`lj-gol-${j.id}`} checked={x.goleiro} onChange={(e) => setP(j.id, { goleiro: e.target.checked })} />
@@ -556,6 +577,9 @@ export function LancarJogo() {
                   </div>
                 )}
                 <div className="linha"><span className="cresce">Assistências</span><Contador valor={x.assistencias} onChange={(n) => setP(j.id, { assistencias: n })} rotulo={`assistências de ${j.nome}`} /></div>
+                {souTecnico && !detalhes && (
+                  <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}>⭐ Craque da partida</button>
+                )}
                 {detalhes && <>
                 <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n })} rotulo={`amarelos de ${j.nome}`} /></div>
                 <div className="chips">
@@ -566,7 +590,7 @@ export function LancarJogo() {
                     <button type="button" className="chip" aria-pressed={x.suspenso_proximo} onClick={() => setP(j.id, { suspenso_proximo: !x.suspenso_proximo })}>Suspenso no próximo</button>
                   )}
                   <button type="button" className="chip" aria-pressed={x.titular} onClick={() => setP(j.id, { titular: !x.titular })}>{x.titular ? 'Titular' : 'Reserva'}</button>
-                  <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => setP(j.id, { craque_do_jogo: !x.craque_do_jogo })}>⭐ Craque do jogo</button>
+                  <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}>⭐ Craque do jogo</button>
                 </div>
                 <input id={`lj-obs-${j.id}`} placeholder="Como foi o gol / observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
                 </>}
@@ -581,9 +605,11 @@ export function LancarJogo() {
         {detalhes ? '− Menos detalhes' : '+ Mais detalhes (cartões, craque, escalação, resenha, local, escudos)'}
       </button>
 
-      {detalhes && time && (
-        <EditorEscalacao modalidade={time.modalidade} valor={escalacao} onChange={setEscalacao}
-          colegas={d.colegas.filter((c) => c.time_id === timeId)} />
+      {(detalhes || souTecnico) && time && (
+        <EditorEscalacao modalidade={time.modalidade} valor={escalacao} onChange={mudarEscalacao}
+          colegas={d.colegas.filter((c) => c.time_id === timeId)}
+          sumula={souTecnico} comConta={nomesComConta}
+          onCraque={() => setParts((ps) => Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, { ...v, craque_do_jogo: false }])))} />
       )}
 
       {detalhes && <label className="campo">

@@ -1,3 +1,4 @@
+import { Contador } from './Comuns';
 import { POSICOES, type Colega, type Escalado } from '../lib/tipos';
 
 type Modalidade = keyof typeof POSICOES;
@@ -8,11 +9,17 @@ export function escalacaoInicial(modalidade: Modalidade): Escalado[] {
 }
 
 /** Editor da escalação do jogo (opcional): posição, nome e número de quem jogou. */
-export function EditorEscalacao({ modalidade, valor, onChange, colegas }: {
+export function EditorEscalacao({ modalidade, valor, onChange, colegas, sumula, comConta = [], onCraque }: {
   modalidade: Modalidade;
   valor: Escalado[];
   onChange: (v: Escalado[]) => void;
   colegas: Colega[];
+  /** Modo técnico: gols, assistências, defesas e craque de cada jogador escalado */
+  sumula?: boolean;
+  /** Nomes (minúsculos) dos atletas com conta: os números deles ficam no quadro próprio */
+  comConta?: string[];
+  /** Avisa quando um escalado vira o craque (para desmarcar os outros) */
+  onCraque?: () => void;
 }) {
   const posicoes = POSICOES[modalidade];
   const usados = new Set(valor.map((e) => e.nome.trim().toLowerCase()).filter(Boolean));
@@ -30,9 +37,9 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas }: {
   if (!valor.length)
     return (
       <section className="cartao pilha">
-        <h3>Escalação do jogo <span className="muted small">(opcional)</span></h3>
+        <h3>{sumula ? 'Súmula do jogo' : <>Escalação do jogo <span className="muted small">(opcional)</span></>}</h3>
         <p className="muted small">Coloque quem jogou em cada posição ({posicoes.join(', ').toLowerCase()}), inclusive os colegas que não têm conta no app.</p>
-        <button type="button" className="btn btn-fantasma" onClick={() => onChange(escalacaoInicial(modalidade))}>+ Montar escalação</button>
+        <button type="button" className="btn btn-fantasma" onClick={() => onChange(escalacaoInicial(modalidade))}>{sumula ? '+ Montar súmula (quem jogou, gols, defesas, craque)' : '+ Montar escalação'}</button>
       </section>
     );
 
@@ -50,6 +57,23 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas }: {
       <input id={`esc-num-${i}`} aria-label="Número da camisa" placeholder="Nº" type="number" inputMode="numeric" min={0} max={99}
         value={e.numero ?? ''} onChange={(ev) => muda(i, { numero: ev.target.value === '' ? null : Number(ev.target.value) })} />
       <button type="button" className="remover" aria-label={`Remover ${e.nome || e.posicao}`} onClick={() => onChange(valor.filter((_, k) => k !== i))}>✕</button>
+      {sumula && e.nome.trim() && (comConta.includes(e.nome.trim().toLowerCase())
+        ? <p className="muted small sumula">Números no quadro de {e.nome.trim()} acima.</p>
+        : (
+          <div className="sumula">
+            <span className="sumula-item"><small>Gols</small><Contador valor={e.gols ?? 0} onChange={(n) => muda(i, { gols: n })} rotulo={`gols de ${e.nome}`} /></span>
+            <span className="sumula-item"><small>Assist.</small><Contador valor={e.assistencias ?? 0} onChange={(n) => muda(i, { assistencias: n })} rotulo={`assistências de ${e.nome}`} /></span>
+            {e.posicao === 'Goleiro' && <>
+              <span className="sumula-item"><small>🧤 Defesas</small><Contador valor={e.defesas ?? 0} onChange={(n) => muda(i, { defesas: n })} rotulo={`defesas de ${e.nome}`} /></span>
+              <span className="sumula-item"><small>⭐ Difíceis</small><Contador valor={e.defesas_dificeis ?? 0} onChange={(n) => muda(i, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${e.nome}`} /></span>
+            </>}
+            <button type="button" className="chip" aria-pressed={!!e.craque} onClick={() => {
+              const vira = !e.craque;
+              onChange(valor.map((x, k) => ({ ...x, craque: k === i ? vira : false })));
+              if (vira) onCraque?.();
+            }}>⭐ Craque</button>
+          </div>
+        ))}
     </div>
   );
 
@@ -59,7 +83,7 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas }: {
   return (
     <section className="cartao pilha">
       <div className="secao-titulo">
-        <h3>Escalação do jogo</h3>
+        <h3>{sumula ? 'Súmula do jogo' : 'Escalação do jogo'}</h3>
         <button type="button" className="link" onClick={() => onChange([])}>Limpar</button>
       </div>
       <datalist id="lista-colegas">
@@ -85,7 +109,9 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas }: {
       {reservas.map(({ e, i }) => linha(e, i))}
       <button type="button" className="link" style={{ alignSelf: 'flex-start' }}
         onClick={() => onChange([...valor, { nome: '', posicao: posicoes[0], numero: null, titular: false }])}>+ Reserva</button>
-      <p className="muted small">Os nomes novos ficam guardados no elenco do time para os próximos jogos. Os números do Miguel (gols, assistências) continuam no quadro de cada jogador acima.</p>
+      <p className="muted small">{sumula
+        ? 'Marque quem fez os gols, as assistências, as defesas do goleiro (⭐ difíceis = defesas difíceis) e o craque da partida (só um). Os nomes novos ficam guardados no elenco do time.'
+        : 'Os nomes novos ficam guardados no elenco do time para os próximos jogos. Os números de quem tem conta no app continuam no quadro de cada jogador acima.'}</p>
     </section>
   );
 }
@@ -101,7 +127,11 @@ export function VerEscalacao({ escalacao }: { escalacao: Escalado[] }) {
         {itens.map((e, i) => (
           <div key={i} className="linha" style={{ gap: 10 }}>
             <span className="num camisa">{e.numero ?? '–'}</span>
-            <b className="cresce">{e.nome}</b>
+            <b className="cresce">{e.nome}{e.craque && <span className="estrela"> ★ craque</span>}</b>
+            <span className="small" style={{ whiteSpace: 'nowrap' }}>
+              {(e.gols ?? 0) > 0 && `⚽${e.gols} `}{(e.assistencias ?? 0) > 0 && `🅰${e.assistencias} `}
+              {(e.defesas ?? 0) > 0 && `🧤${e.defesas}${(e.defesas_dificeis ?? 0) > 0 ? ` (⭐${e.defesas_dificeis})` : ''} `}
+            </span>
             <span className="muted small">{e.posicao}</span>
           </div>
         ))}

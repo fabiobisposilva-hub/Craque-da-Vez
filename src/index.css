@@ -344,3 +344,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .periodo-atual { color: var(--vitoria); font-weight: 700; }
 .time-finalizado { opacity: 0.8; }
 .trofeu-premio { background: linear-gradient(160deg, rgba(232, 0, 11, 0.24), rgba(232, 0, 11, 0.05)); border-color: rgba(255, 120, 120, 0.55); }
+/* Súmula do técnico */
+.sumula { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0 8px; }
+.sumula-item { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.sumula-item small { font-size: 12px; color: var(--text-muted); font-weight: 700; min-width: 3.2rem; }
