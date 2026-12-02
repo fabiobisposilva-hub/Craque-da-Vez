@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Avatar, Erro, Escudo, EscolherImagem, Resultado, TipoJogo, Topo } from '../components/Comuns';
+import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
@@ -73,6 +73,7 @@ export function JogoDetalhe() {
     <main className="tela">
       <Topo titulo="Jogo" />
 
+      <SeloDecisivo fase={jogo.fase} />
       {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
       {emAndamento(jogo) && (
         <div className="aviso pilha" style={{ gap: 8 }}>

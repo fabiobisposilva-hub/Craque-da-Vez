@@ -53,7 +53,7 @@ export interface Campeonato {
   nome: string;
   temporada: number;
   categoria: string | null;
-  situacao: 'andamento' | 'campeao' | 'vice' | 'eliminado';
+  situacao: 'andamento' | 'campeao' | 'vice' | 'terceiro' | 'eliminado';
 }
 
 export interface Jogo {
@@ -175,6 +175,7 @@ export const FASES = [
   ['oitavas', 'Oitavas'],
   ['quartas', 'Quartas'],
   ['semifinal', 'Semifinal'],
+  ['terceiro', 'Disputa de 3º lugar'],
   ['final', 'Final'],
 ] as const;
 
@@ -182,6 +183,7 @@ export const SITUACOES: Record<Campeonato['situacao'], string> = {
   andamento: 'Em andamento',
   campeao: '🏆 Campeão',
   vice: '🥈 Vice',
+  terceiro: '🥉 3º lugar',
   eliminado: 'Eliminado',
 };
 

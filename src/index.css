@@ -385,3 +385,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .abas .aba { font-size: 12.5px; line-height: 1.15; padding: 0 2px; }
 .linha-trofeus { font-weight: 700; }
 .lista-stats b { white-space: nowrap; }
+/* Jogos decisivos */
+.selo-decisivo { text-align: center; font-weight: 900; letter-spacing: 0.08em; font-size: 16px; padding: 10px; border-radius: 12px; }
+.selo-decisivo.final { color: #1a1300; background: linear-gradient(135deg, #F6D77A, #D4A93C 55%, #B8862A); box-shadow: 0 6px 18px rgba(212, 169, 60, 0.3); }
+.selo-decisivo.terceiro { color: #fff; background: linear-gradient(135deg, #C98B5A, #9A5F35); }
+.cartao.jogo-final { border: 2px solid #D4A93C; background: linear-gradient(180deg, rgba(212, 169, 60, 0.14), rgba(11, 35, 64, 0.9) 45%); }
+.cartao.jogo-terceiro { border: 2px solid #B07445; }
+.trofeu-terceiro { background: linear-gradient(160deg, rgba(201, 139, 90, 0.26), rgba(201, 139, 90, 0.05)); border-color: rgba(201, 139, 90, 0.6); }

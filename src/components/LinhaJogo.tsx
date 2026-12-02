@@ -18,7 +18,7 @@ export function LinhaJogo({ jogo, time, escudoAdversario, extra, sub }: {
         : <b className="num" style={{ whiteSpace: 'nowrap' }}>{jogo.gols_pro}×{jogo.gols_contra}</b>}
       <Escudo nome={jogo.adversario} url={escudoAdversario} tamanho={28} />
       <span className="cresce jogo-linha-nome">
-        {jogo.adversario}
+        {jogo.fase === 'final' && <span aria-label="Final">🏆 </span>}{jogo.fase === 'terceiro' && <span aria-label="Disputa de 3º lugar">🥉 </span>}{jogo.adversario}
         {andamento && <span className="penaltis-mini" style={{ color: '#ffd54f' }}> · em andamento</span>}
         {!ehOficial(jogo) && <span className="penaltis-mini"> · {jogo.tipo === 'pelada' ? 'pelada' : 'treino'}</span>}
         {jogo.penaltis && jogo.penaltis_pro != null && <span className="penaltis-mini"> ({jogo.penaltis_pro}×{jogo.penaltis_contra} pên.)</span>}

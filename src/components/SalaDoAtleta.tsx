@@ -44,8 +44,9 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
     carregar();
   }
 
-  const titulos = campeonatos.filter((c) => c.situacao === 'campeao' || c.situacao === 'vice')
-    .sort((a, b) => b.temporada - a.temporada || (a.situacao === 'campeao' ? -1 : 1));
+  const ordem = { campeao: 0, vice: 1, terceiro: 2 } as Record<string, number>;
+  const titulos = campeonatos.filter((c) => c.situacao in ordem)
+    .sort((a, b) => b.temporada - a.temporada || ordem[a.situacao] - ordem[b.situacao]);
   const craques = linhas.filter((l) => l.part.craque_do_jogo).sort((a, b) => b.jogo.data_hora.localeCompare(a.jogo.data_hora));
   const nTit = titulos.filter((c) => c.situacao === 'campeao').length + antigas.reduce((s, a) => s + a.titulos, 0);
   const nVice = titulos.filter((c) => c.situacao === 'vice').length + antigas.reduce((s, a) => s + a.vices, 0);
@@ -93,10 +94,10 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
         {titulos.length ? (
           <div className="trofeus">
             {titulos.map((c) => (
-              <div key={c.id} className={'trofeu ' + (c.situacao === 'campeao' ? 'trofeu-campeao' : 'trofeu-vice')}>
-                <span className="trofeu-icone" aria-hidden="true">{c.situacao === 'campeao' ? '🏆' : '🥈'}</span>
+              <div key={c.id} className={'trofeu ' + (c.situacao === 'campeao' ? 'trofeu-campeao' : c.situacao === 'vice' ? 'trofeu-vice' : 'trofeu-terceiro')}>
+                <span className="trofeu-icone" aria-hidden="true">{c.situacao === 'campeao' ? '🏆' : c.situacao === 'vice' ? '🥈' : '🥉'}</span>
                 <Link to={`/campeonato/${c.id}`} className="trofeu-titulo" style={{ color: 'inherit' }}>{c.nome}</Link>
-                <small>{c.situacao === 'campeao' ? 'Campeão' : 'Vice'} · {c.temporada}</small>
+                <small>{c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice' : '3º lugar'} · {c.temporada}</small>
                 <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
                 {miniatura('camp:' + c.id)}
               </div>

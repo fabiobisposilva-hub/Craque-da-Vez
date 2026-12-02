@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Avatar, dataCurta, Erro, Escudo, EscolherImagem, Resultado, Topo } from '../components/Comuns';
+import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
@@ -175,8 +175,9 @@ export function PerfilJogador() {
           {rTime.extras.jogos > 0 && <p className="muted small" style={{ textAlign: 'center', marginTop: -6 }}>+ {rTime.extras.jogos} treino{rTime.extras.jogos > 1 ? 's' : ''}/pelada{rTime.extras.jogos > 1 ? 's' : ''} (fora das estatísticas)</p>}
 
           {proximos[0] && (
-            <Link to={`/jogo/${proximos[0].id}`} className="cartao clicavel pilha" style={{ gap: 10 }}>
+            <Link to={`/jogo/${proximos[0].id}`} className={'cartao clicavel pilha' + classeDecisivo(proximos[0].fase)} style={{ gap: 10 }}>
               <span className="selo">Próximo jogo</span>
+              <SeloDecisivo fase={proximos[0].fase} />
               <SeloAgendado data={proximos[0].data_hora} />
               <Confronto jogo={proximos[0]} time={d.times.find((t) => t.id === proximos[0].time_id)} escudoAdversario={escudoDoAdversario(d, proximos[0].adversario)} />
             </Link>

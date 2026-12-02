@@ -85,7 +85,7 @@ export function Inicio() {
                 </div>
                 <span className="seta" aria-hidden="true">›</span>
               </div>
-              {proximo && <p className="proximo-mini">📅 Próximo: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
+              {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? '🏆 FINAL' : proximo.fase === 'terceiro' ? '🥉 Disputa de 3º' : '📅 Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
           );
         })}

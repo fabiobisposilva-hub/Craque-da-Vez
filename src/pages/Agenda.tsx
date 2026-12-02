@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TipoJogo, Topo } from '../components/Comuns';
+import { classeDecisivo, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
@@ -32,7 +32,8 @@ export function Agenda() {
             </div>
           )}
           {jogos.map((g) => (
-            <Link key={g.id} to={`/jogo/${g.id}`} className="cartao clicavel pilha" style={{ gap: 10 }}>
+            <Link key={g.id} to={`/jogo/${g.id}`} className={'cartao clicavel pilha' + classeDecisivo(g.fase)} style={{ gap: 10 }}>
+              <SeloDecisivo fase={g.fase} />
               <SeloAgendado data={g.data_hora} />
               <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
               <div className="chips" style={{ gap: 6, justifyContent: 'center' }}>

@@ -95,7 +95,7 @@ export function TipoJogo({ jogo, campeonato }: {
   jogo: { tipo: 'amistoso' | 'treino' | 'pelada' | 'campeonato'; fase: string | null };
   campeonato?: { nome: string } | null;
 }) {
-  const fases: Record<string, string> = { grupos: 'Grupos', oitavas: 'Oitavas', quartas: 'Quartas', semifinal: 'Semifinal', final: 'Final' };
+  const fases: Record<string, string> = { grupos: 'Grupos', oitavas: 'Oitavas', quartas: 'Quartas', semifinal: 'Semifinal', terceiro: 'Disputa de 3º', final: 'Final' };
   if (jogo.tipo === 'campeonato')
     return (
       <span className="tipo-jogo tipo-campeonato">
@@ -127,3 +127,11 @@ export function Rodape() {
     </footer>
   );
 }
+
+/** Destaque grande para jogo decisivo: Final (dourado) e Disputa de 3º lugar (bronze). */
+export function SeloDecisivo({ fase }: { fase: string | null | undefined }) {
+  if (fase === 'final') return <div className="selo-decisivo final">🏆 GRANDE FINAL 🏆</div>;
+  if (fase === 'terceiro') return <div className="selo-decisivo terceiro">🥉 DISPUTA DE 3º LUGAR</div>;
+  return null;
+}
+export const classeDecisivo = (fase: string | null | undefined) => (fase === 'final' ? ' jogo-final' : fase === 'terceiro' ? ' jogo-terceiro' : '');
