@@ -43,7 +43,7 @@ export function Termos() {
 
         <h2>2. Sua conta</h2>
         <ul>
-          <li>Toda conta nova é conferida e liberada pelo administrador antes de usar o app, para proteger as crianças.</li>
+          <li>O administrador pode bloquear contas que usem o app de forma indevida.</li>
           <li>Mantenha sua senha em segredo. O que for feito com a sua conta é de sua responsabilidade.</li>
           <li>Informe dados verdadeiros (nome, celular e, do atleta, a data de nascimento).</li>
           <li>Você pode convidar outros responsáveis (até 4 por jogador, com permissão para editar) e familiares só para ver. Convide apenas pessoas de confiança.</li>

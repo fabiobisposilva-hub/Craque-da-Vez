@@ -21,3 +21,30 @@ export function mensagemDeErro(e: unknown): string {
     return 'Não foi possível criar a conta. Só maiores de 18 anos criam conta.';
   return msg;
 }
+
+/** "Entrar com Google" só aparece quando o Google estiver ligado no Supabase. */
+export async function googleAtivo(): Promise<boolean> {
+  if (!url || !chave) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: chave } });
+    const j = await r.json();
+    return j?.external?.google === true;
+  } catch { return false; }
+}
+export function entrarComGoogle() {
+  return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
+}
+
+/** Código de convite que veio no link (…/?convite=ABC123): guardado até a pessoa entrar. */
+export function guardarConviteDoLink() {
+  try {
+    const c = new URLSearchParams(location.search).get('convite');
+    if (c) localStorage.setItem('craque:convite', c.trim().toUpperCase());
+  } catch { /* sem armazenamento */ }
+}
+export function conviteGuardado(): string | null {
+  try { return localStorage.getItem('craque:convite'); } catch { return null; }
+}
+export function esquecerConvite() {
+  try { localStorage.removeItem('craque:convite'); } catch { /* */ }
+}

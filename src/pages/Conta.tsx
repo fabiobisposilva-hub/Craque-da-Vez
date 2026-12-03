@@ -1,9 +1,9 @@
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Erro, Rodape, Topo } from '../components/Comuns';
 import { useAuth } from '../lib/auth';
-import { mensagemDeErro, supabase } from '../lib/supabase';
+import { esquecerConvite, mensagemDeErro, supabase } from '../lib/supabase';
 import { PARENTESCOS } from '../lib/tipos';
 import { Familia } from '../components/Familia';
 import { podeEditar, useDados } from '../lib/dados';
@@ -12,7 +12,10 @@ export function Conta() {
   const { sessao } = useAuth();
   const nav = useNavigate();
   const [nome, setNome] = useState('');
-  const [codigo, setCodigo] = useState('');
+  const loc = useLocation();
+  const [codigo, setCodigo] = useState(() => new URLSearchParams(loc.search).get('convite') ?? '');
+  const [celular, setCelular] = useState('');
+  const [salvoCel, setSalvoCel] = useState(false);
   const [parentesco, setParentesco] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [admin, setAdmin] = useState(false);
@@ -29,7 +32,7 @@ export function Conta() {
 
   useEffect(() => {
     if (!sessao) return;
-    supabase.from('usuarios').select('nome').eq('id', sessao.user.id).single().then(({ data }) => setNome(data?.nome ?? ''));
+    supabase.from('usuarios').select('nome, telefone').eq('id', sessao.user.id).single().then(({ data }) => { setNome(data?.nome ?? ''); setCelular(data?.telefone ?? ''); });
   }, [sessao]);
 
   async function aceitar(e: React.FormEvent) {
@@ -45,7 +48,7 @@ export function Conta() {
     if (deTime === true) return nav(`/times?codigo=${encodeURIComponent(codigo.trim().toUpperCase())}`);
     const { data, error } = await supabase.rpc('aceitar_convite', { p_codigo: codigo, p_parentesco: parentesco });
     if (error) setErro(mensagemDeErro(error));
-    else nav(`/jogador/${data}`);
+    else { esquecerConvite(); nav(`/jogador/${data}`); }
   }
 
   return (
@@ -54,6 +57,10 @@ export function Conta() {
       <section className="cartao">
         <h2>{nome || 'Responsável'}</h2>
         <p className="muted small">{sessao?.user.email}</p>
+        <form className="linha" style={{ gap: 8, marginTop: 10 }} onSubmit={async (e) => { e.preventDefault(); await supabase.rpc('atualizar_meu_celular', { p_telefone: celular }); setSalvoCel(true); }}>
+          <input id="conta-celular" type="tel" inputMode="tel" placeholder="Seu celular (opcional)" value={celular} onChange={(e) => { setCelular(e.target.value); setSalvoCel(false); }} aria-label="Celular (opcional)" />
+          <button className="btn btn-fantasma btn-pequeno">{salvoCel ? 'Salvo' : 'Salvar'}</button>
+        </form>
       </section>
 
       {admin && (

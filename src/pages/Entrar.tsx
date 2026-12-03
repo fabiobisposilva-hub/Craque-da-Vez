@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Erro, Rodape } from '../components/Comuns';
 import { Logo } from '../components/Logo';
+import { BotaoGoogle } from '../components/BotaoGoogle';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 
 export function Entrar() {
@@ -31,7 +32,10 @@ export function Entrar() {
   return (
     <main className="tela sem-menu" style={{ paddingTop: 40 }}>
       <Logo compacto />
-      <form className="pilha" onSubmit={entrar} style={{ marginTop: 16 }}>
+      <Link to="/criar-conta" className="btn btn-primario" style={{ marginTop: 8 }}>Criar conta grátis</Link>
+      <BotaoGoogle />
+      <form className="pilha" onSubmit={entrar}>
+        <p className="selo">Já tenho conta</p>
         <label className="campo">
           E-mail
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -47,13 +51,9 @@ export function Entrar() {
         </div>
         <Erro msg={erro} />
         {info && <div className="aviso">{info}</div>}
-        <button className="btn btn-primario" disabled={enviando}>
+        <button className="btn btn-contorno" disabled={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
-        <Link to="/criar-conta" className="btn btn-contorno">
-          Criar conta
-        </Link>
-        <p className="aviso">Só maiores de 18 anos criam conta. Atletas menores são cadastrados pelo responsável.</p>
       </form>
       <Rodape />
     </main>

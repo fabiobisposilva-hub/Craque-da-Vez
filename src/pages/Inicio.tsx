@@ -1,6 +1,6 @@
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Escudo, Rodape } from '../components/Comuns';
 import { dataDoJogo, ehFuturo } from '../components/Confronto';
 import { Logo } from '../components/Logo';
@@ -20,6 +20,13 @@ function textoNotificacao(n: Notificacao): string {
 
 export function Inicio() {
   const d = useDados();
+  const nav = useNavigate();
+  // Conta nova sem atleta: vai direto para "Cadastre seu craque" (uma vez)
+  useEffect(() => {
+    if (d.carregando || d.jogadores.length) return;
+    try { if (sessionStorage.getItem('craque:boas-vindas')) return; sessionStorage.setItem('craque:boas-vindas', '1'); } catch { return; }
+    nav('/jogador/novo');
+  }, [d.carregando, d.jogadores.length, nav]);
   const [notas, setNotas] = useState<Notificacao[]>([]);
   const [autorizados, setAutorizados] = useState<Set<string> | null>(null);
   useEffect(() => {

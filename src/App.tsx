@@ -1,9 +1,12 @@
 import { Ic } from './components/Icone';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
-import { supabase } from './lib/supabase';
+import { conviteGuardado, guardarConviteDoLink, supabase } from './lib/supabase';
+import { VERSAO_TERMOS } from './lib/tipos';
+
+guardarConviteDoLink();
 import { Admin } from './pages/Admin';
 import { CONTATO_WHATSAPP_LINK, Privacidade, Termos } from './pages/Legal';
 import { Instalar } from './pages/Instalar';
@@ -46,7 +49,7 @@ function MarcarAcesso() {
 }
 
 /** Conta nova espera o administrador liberar. */
-function useAprovacao(usuario: string | undefined) {
+function useAprovacao(usuario: string | undefined): [string | null, (s: string) => void] {
   const [s, setS] = useState<string | null>(null);
   useEffect(() => {
     if (!usuario) return setS(null);
@@ -56,7 +59,43 @@ function useAprovacao(usuario: string | undefined) {
     const t = setInterval(ver, 60000);
     return () => { vivo = false; clearInterval(t); };
   }, [usuario]);
-  return s;
+  return [s, setS];
+}
+
+/** Quem entrou com Google aceita os termos aqui, num toque. */
+function AceiteTermos({ onPronto }: { onPronto: () => void }) {
+  const [ok, setOk] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  async function aceitar() {
+    if (!ok) return setErro('Marque a caixinha para continuar.');
+    const { error } = await supabase.rpc('aceitar_termos_conta', { p_versao: VERSAO_TERMOS, p_user_agent: navigator.userAgent.slice(0, 300) });
+    if (error) return setErro(error.message);
+    onPronto();
+  }
+  return (
+    <main className="tela sem-menu pilha" style={{ paddingTop: 40 }}>
+      <Logo compacto />
+      <h1>Bem-vindo!</h1>
+      <p className="muted">Só falta um toque para começar.</p>
+      <label className="aceite">
+        <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+        <span>Tenho <b>18 anos ou mais</b> e aceito os <a href="/termos" target="_blank">Termos</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</span>
+      </label>
+      {erro && <div className="erro">{erro}</div>}
+      <button className="btn btn-primario" onClick={aceitar}>Começar</button>
+      <button className="btn btn-contorno" onClick={() => supabase.auth.signOut()}>Sair</button>
+    </main>
+  );
+}
+
+/** Chegou por um link de convite? Leva para aceitar o convite assim que entrar. */
+function ConvitePendente() {
+  const nav = useNavigate();
+  useEffect(() => {
+    const c = conviteGuardado();
+    if (c) nav(`/conta?convite=${encodeURIComponent(c)}#convite`, { replace: true });
+  }, [nav]);
+  return null;
 }
 
 function EmAnalise({ recusado }: { recusado: boolean }) {
@@ -83,7 +122,7 @@ function EmAnalise({ recusado }: { recusado: boolean }) {
 
 function Rotas() {
   const { sessao, carregando } = useAuth();
-  const aprovacao = useAprovacao(sessao?.user.id);
+  const [aprovacao, setAprovacao] = useAprovacao(sessao?.user.id);
   if (carregando) return <Abertura />;
   if (!sessao)
     return (
@@ -96,6 +135,7 @@ function Rotas() {
       </Routes>
     );
   if (!aprovacao) return <Abertura />;
+  if (aprovacao === 'termos') return <AceiteTermos onPronto={() => setAprovacao('liberado')} />;
   if (aprovacao !== 'liberado')
     return (
       <Routes>
@@ -107,6 +147,7 @@ function Rotas() {
   return (
     <>
     <MarcarAcesso />
+    <ConvitePendente />
     <PapelDeParede />
     <Routes>
       <Route element={<ComMenu />}>

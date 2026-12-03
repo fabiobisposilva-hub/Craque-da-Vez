@@ -398,9 +398,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
    menos bordas, vermelho só na ação principal.
    ===================================================================== */
 :root {
-  --bg: #07111F;
-  --surface: #0E1A2B;
-  --surface-2: #142339;
+  --bg: #01162C;          /* mesmo azul do fundo da logo */
+  --surface: #0B2038;
+  --surface-2: #122A47;
   --border: rgba(255, 255, 255, 0.08);
   --text: #EEF2F7;
   --text-muted: #8797AC;
@@ -502,7 +502,7 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .cartao-jogador h2 { font-size: 30px; }
 .cartao-jogador .seta { color: var(--text-muted); }
 .proximo-mini { color: var(--text-muted); font-weight: 600; }
-.menu { background: rgba(7, 17, 31, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
+.menu { background: rgba(1, 22, 44, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
 .menu a.active svg { color: var(--text); }
 .menu .mais { box-shadow: 0 6px 16px rgba(229, 32, 46, 0.28); }
 .menu svg { stroke-width: 1.75; }
@@ -524,3 +524,9 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .selo-decisivo.final, .selo-decisivo.terceiro { box-shadow: none; }
 .faixa-jogador { border-color: transparent; }
 .trofeu-titulo { text-decoration: none; }
+.btn-google { background: #fff; color: #1f1f1f; border-color: #fff; }
+.ou { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; }
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.campo-senha { position: relative; display: block; }
+.campo-senha input { padding-right: 84px; }
+.campo-senha .link { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; }

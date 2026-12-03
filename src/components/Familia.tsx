@@ -69,7 +69,7 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
   }
   const mensagem = (c: Convite) =>
     `Oi! Te convidei para ${c.papel === 'leitor' ? `acompanhar o ${nome}` : `cuidar junto comigo do ${nome}`} no Craque da Vez \n\n` +
-    `1. Abra ${location.origin}/instalar e instale o app\n2. Toque em "Criar conta" (só maiores de 18)\n3. Em Perfil → Código de convite, digite: ${c.codigo}\n4. Escolha o que você é do ${nome} (tio, avó, mãe…)`;
+    `Toque no link, crie sua conta em 1 minuto e você já entra acompanhando:\n${location.origin}/?convite=${c.codigo}\n\n(Se pedir, o código é ${c.codigo})`;
   async function compartilhar(c: Convite) {
     try {
       if (navigator.share) { await navigator.share({ title: 'Craque da Vez', text: mensagem(c) }); return; }
