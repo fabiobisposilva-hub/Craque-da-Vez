@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { Link } from 'react-router-dom';
 import { classeDecisivo, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
@@ -25,7 +26,7 @@ export function Agenda() {
           <FaixaJogador jogador={j} jogadores={d.jogadores} onTrocar={setAtivo} />
           {!d.carregando && jogos.length === 0 && (
             <div className="vazio">
-              <div className="bola" aria-hidden="true">📅</div>
+              <div className="bola"><Ic n="agenda" t={40} /></div>
               <h3>Nenhum jogo agendado</h3>
               <p className="muted small">Lance um jogo com data futura e ele aparece aqui.</p>
               <Link to="/lancar" className="btn btn-primario">Agendar jogo</Link>
@@ -39,7 +40,7 @@ export function Agenda() {
               <div className="chips" style={{ gap: 6, justifyContent: 'center' }}>
                 <TipoJogo jogo={g} campeonato={d.campeonatos.find((c) => c.id === g.campeonato_id)} />
                 <span className="tipo-jogo tipo-amistoso">{g.categoria}</span>
-                {g.local && <span className="tipo-jogo tipo-amistoso">📍 {g.local}</span>}
+                {g.local && <span className="tipo-jogo tipo-amistoso"><Ic n="local" t={14} /> {g.local}</span>}
               </div>
             </Link>
           ))}

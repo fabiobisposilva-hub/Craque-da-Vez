@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
@@ -39,7 +40,7 @@ export function Times() {
       {precisaEscolher && <EscolherJogador jogadores={meusJogadores} onEscolher={setAtivo} titulo="os times" />}
       {!d.carregando && !precisaEscolher && times.length === 0 && (
         <div className="vazio">
-          <div className="bola" aria-hidden="true">🛡️</div>
+          <div className="bola"><Ic n="escudo" t={40} /></div>
           <h3>Nenhum time ainda</h3>
           <p className="muted small">Crie o time da família ou, se você é técnico, o time com as categorias. Para entrar no time de um técnico, use o código que ele passar.</p>
         </div>
@@ -72,7 +73,7 @@ export function Times() {
           <>
             {atuais.length > 0 && finalizados.length > 0 && <span className="selo">Times atuais</span>}
             {atuais.map(cartao)}
-            {finalizados.length > 0 && <span className="selo" style={{ marginTop: 8 }}>🏁 Times anteriores</span>}
+            {finalizados.length > 0 && <span className="selo" style={{ marginTop: 8 }}>Times anteriores</span>}
             {finalizados.map(cartao)}
           </>
         );
@@ -325,7 +326,7 @@ export function TimeDetalhe() {
 
       <section className="pilha">
         <div className="secao-titulo"><h2>Elenco</h2></div>
-        {time.tipo === 'tecnico' && !souDono && <p className="aviso">🔒 Time do técnico: só ele lança jogos e altera o time. Você acompanha tudo por aqui.</p>}
+        {time.tipo === 'tecnico' && !souDono && <p className="aviso">Time do técnico: só ele lança jogos e altera o time. Você acompanha tudo por aqui.</p>}
         {elenco.length === 0 && <p className="muted small">Ninguém no elenco ainda. Abra o perfil de um jogador e toque em “Colocar num time”.</p>}
         {elenco.map(({ v, j }) => (
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
@@ -378,7 +379,7 @@ export function TimeDetalhe() {
 
       {(() => {
         const t = camps.filter((c) => c.situacao === 'campeao').length, v = camps.filter((c) => c.situacao === 'vice').length;
-        return t + v > 0 ? <p className="linha-trofeus">🏆 {t} título{t === 1 ? '' : 's'}{v ? ` · 🥈 ${v} vice${v === 1 ? '' : 's'}` : ''} <span className="muted small">(veja na Sala de troféus do atleta)</span></p> : null;
+        return t + v > 0 ? <p className="linha-trofeus"><Ic n="trofeu" t={16} className="ic-ouro" /> {t} título{t === 1 ? '' : 's'}{v ? ` · ${v} vice${v === 1 ? '' : 's'}` : ''} <span className="muted small">(veja na Sala de troféus do atleta)</span></p> : null;
       })()}
 
       <ColegasDoTime timeId={time.id} modalidade={time.modalidade} colegas={d.colegas.filter((c) => c.time_id === time.id)}
@@ -482,7 +483,7 @@ function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou, time, jog
                   {Object.entries(SITUACOES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </label>
-              <button className="btn-icone" title="Excluir campeonato" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}>🗑️</button>
+              <button className="btn-icone" title="Excluir campeonato" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}><Ic n="lixeira" t={18} /></button>
             </div>
           ) : (
             <span className="etiqueta" style={{ alignSelf: 'flex-start' }}>{SITUACOES[c.situacao]}</span>
@@ -532,7 +533,7 @@ function ColegasDoTime({ timeId, modalidade, colegas, podeEditar, onMudou }: {
           <span className="num camisa">{c.numero ?? '–'}</span>
           <b className="cresce">{c.nome}</b>
           <span className="muted small">{c.posicao ?? ''}</span>
-          {podeEditar && <button className="link" aria-label={`Remover ${c.nome}`} onClick={() => remover(c.id)}>✕</button>}
+          {podeEditar && <button className="link" aria-label={`Remover ${c.nome}`} onClick={() => remover(c.id)}><Ic n="x" t={16} /></button>}
         </div>
       ))}
       {podeEditar && (
@@ -574,7 +575,7 @@ function ExcluirTime({ timeId, nome, jogos, campeonatos }: { timeId: string; nom
 
   if (!aberto)
     return (
-      <button className="btn btn-contorno" style={{ marginTop: 8 }} onClick={() => setAberto(true)}>🗑️ Excluir time</button>
+      <button className="btn btn-contorno" style={{ marginTop: 8 }} onClick={() => setAberto(true)}><Ic n="lixeira" /> Excluir time</button>
     );
   return (
     <section className="cartao pilha" style={{ borderColor: 'var(--accent)' }}>

@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
@@ -77,7 +78,7 @@ export function JogoDetalhe() {
       {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
       {emAndamento(jogo) && (
         <div className="aviso pilha" style={{ gap: 8 }}>
-          <span><b style={{ color: 'var(--text)' }}>🟡 Jogo em andamento.</b> Ele só entra nas estatísticas depois que alguém salvar o resultado final.</span>
+          <span><b style={{ color: 'var(--text)' }}>Jogo em andamento.</b> Ele só entra nas estatísticas depois que alguém salvar o resultado final.</span>
           {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar resultado final</Link>}
         </div>
       )}
@@ -96,7 +97,7 @@ export function JogoDetalhe() {
             {ehFuturo(jogo) ? (
               <b className="confronto-vs" style={{ fontSize: 26 }}>vs</b>
             ) : emAndamento(jogo) ? (
-              <span className="selo-andamento">🟡 Em andamento</span>
+              <span className="selo-andamento"><Ic n="relogio" t={14} /> Em andamento</span>
             ) : (
               <>
                 <div className="gols num" style={{ fontSize: 36 }}>{jogo.gols_pro} × {jogo.gols_contra}</div>
@@ -125,7 +126,7 @@ export function JogoDetalhe() {
 
       {jogo.local && (
         <section className="cartao linha">
-          <span aria-hidden="true" style={{ fontSize: 22 }}>📍</span>
+          <Ic n="local" t={22} />
           <div className="cresce" style={{ minWidth: 0 }}>
             <p className="selo">Local da partida</p>
             <b>{jogo.local}</b>
@@ -140,7 +141,7 @@ export function JogoDetalhe() {
 
       {jogo.resumo && (
         <section className="cartao pilha">
-          <h3>📝 Resenha do jogo</h3>
+          <h3>Resenha do jogo</h3>
           <p style={{ whiteSpace: 'pre-wrap' }}>{jogo.resumo}</p>
         </section>
       )}
@@ -155,16 +156,16 @@ export function JogoDetalhe() {
               <div key={p.jogador_id} className="lista-jogo">
                 <Avatar jogador={j} />
                 <div className="cresce" style={{ minWidth: 0 }}>
-                  <b>{chamarDe(j)}</b> {p.craque_do_jogo && <span className="estrela">★ craque do jogo</span>}
+                  <b>{chamarDe(j)}</b> {p.craque_do_jogo && <span className="estrela"><Ic n="estrela" t={13} /> craque do jogo</span>}
                   <p className="muted small">
                     {p.gols} gol{p.gols === 1 ? '' : 's'}{golsNaDisputa(jogo, p.jogador_id) > 0 && ` + ${golsNaDisputa(jogo, p.jogador_id)} na disputa de pênaltis`} · {p.assistencias} assist. · {p.titular ? 'titular' : 'reserva'}
                     {p.amarelos > 0 && <> · <i className="cartao-ico am" /> {p.amarelos}</>}
                     {p.vermelho && <> · <i className="cartao-ico vm" /> vermelho{p.suspenso_proximo ? ' (suspenso no próximo)' : ''}</>}
                   </p>
                   {p.goleiro && (
-                    <p className="muted small">🧤 No gol: {p.defesas ?? 0} defesa{p.defesas === 1 ? '' : 's'}{(p.defesas_dificeis ?? 0) > 0 && ` (${p.defesas_dificeis} difíce${p.defesas_dificeis === 1 ? 'il' : 'is'})`} · {p.gols_sofridos ?? jogo.gols_contra} gol{(p.gols_sofridos ?? jogo.gols_contra) === 1 ? '' : 's'} sofrido{(p.gols_sofridos ?? jogo.gols_contra) === 1 ? '' : 's'}{(p.penaltis_defendidos ?? 0) > 0 && ` · ${p.penaltis_defendidos} pênalti${p.penaltis_defendidos === 1 ? '' : 's'} defendido${p.penaltis_defendidos === 1 ? '' : 's'}`}</p>
+                    <p className="muted small">No gol: {p.defesas ?? 0} defesa{p.defesas === 1 ? '' : 's'}{(p.defesas_dificeis ?? 0) > 0 && ` (${p.defesas_dificeis} difíce${p.defesas_dificeis === 1 ? 'il' : 'is'})`} · {p.gols_sofridos ?? jogo.gols_contra} gol{(p.gols_sofridos ?? jogo.gols_contra) === 1 ? '' : 's'} sofrido{(p.gols_sofridos ?? jogo.gols_contra) === 1 ? '' : 's'}{(p.penaltis_defendidos ?? 0) > 0 && ` · ${p.penaltis_defendidos} pênalti${p.penaltis_defendidos === 1 ? '' : 's'} defendido${p.penaltis_defendidos === 1 ? '' : 's'}`}</p>
                   )}
-                  {p.relato_defesas && <p className="small" style={{ marginTop: 4 }}>🧤 “{p.relato_defesas}”</p>}
+                  {p.relato_defesas && <p className="small" style={{ marginTop: 4 }}>“{p.relato_defesas}”</p>}
                   {p.observacao && <p className="small" style={{ marginTop: 4 }}>“{p.observacao}”</p>}
                   {d.papeis[p.jogador_id] && !ehFuturo(jogo) && !emAndamento(jogo) && (
                     <>
@@ -172,7 +173,7 @@ export function JogoDetalhe() {
                       <Interacoes jogoId={jogo.id} jogadorId={p.jogador_id} alvo="partida" meuId={d.meuId} podeApagarTodos={d.papeis[p.jogador_id] === 'titular'} dados={inter.dados} recarregar={inter.recarregar} />
                       {p.gols > 0 && (
                         <>
-                          <p className="selo" style={{ marginTop: 8 }}>⚽ {p.gols === 1 ? 'O gol' : `Os ${p.gols} gols`} de {chamarDe(j)}</p>
+                          <p className="selo" style={{ marginTop: 8 }}>{p.gols === 1 ? 'O gol' : `Os ${p.gols} gols`} de {chamarDe(j)}</p>
                           <Interacoes jogoId={jogo.id} jogadorId={p.jogador_id} alvo="gols" meuId={d.meuId} podeApagarTodos={d.papeis[p.jogador_id] === 'titular'} dados={inter.dados} recarregar={inter.recarregar} />
                         </>
                       )}
@@ -187,7 +188,7 @@ export function JogoDetalhe() {
 
       {podeAlterar && (
         <div className="pilha">
-          <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">✏️ Editar jogo</Link>
+          <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario"><Ic n="editar" /> Editar jogo</Link>
           {!podeExcluir ? null : confirmando ? (
             <div className="cartao pilha" style={{ borderColor: 'var(--accent)' }}>
               <p><b>Excluir este jogo?</b> Os gols, assistências e cartões dele saem das estatísticas. Não dá para desfazer.</p>
@@ -197,7 +198,7 @@ export function JogoDetalhe() {
               </div>
             </div>
           ) : (
-            <button className="btn btn-contorno" onClick={() => setConfirmando(true)}>🗑️ Excluir jogo</button>
+            <button className="btn btn-contorno" onClick={() => setConfirmando(true)}><Ic n="lixeira" /> Excluir jogo</button>
           )}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import type { Cobranca } from '../lib/tipos';
 
 export interface DadosPenaltis {
@@ -10,7 +11,7 @@ export interface DadosPenaltis {
 
 export const penaltisVazio = (): DadosPenaltis => ({ penaltis: false, penaltis_pro: null, penaltis_contra: null, cobrancas: [], goleiro_penaltis: '' });
 
-const RESULTADOS: [Cobranca['resultado'], string][] = [['gol', '⚽ Gol'], ['defendido', '🧤 Defendido'], ['fora', '❌ Fora']];
+const RESULTADOS: [Cobranca['resultado'], string][] = [['gol', 'Gol'], ['defendido', 'Defendido'], ['fora', 'Fora']];
 
 /** Placar da disputa a partir das cobranças. */
 export function placarDasCobrancas(c: Cobranca[]) {
@@ -44,7 +45,7 @@ export function EditorPenaltis({ valor, onChange, nomeTime, adversario, batedore
         <h3>Empate no tempo normal</h3>
         <p className="muted small">Teve disputa de pênaltis? Registre quem bateu, as defesas do goleiro e quem venceu.</p>
         <button type="button" className="btn btn-fantasma" onClick={() => set({ penaltis: true, goleiro_penaltis: valor.goleiro_penaltis || goleiroSugerido || '' })}>
-          🥅 Foi para os pênaltis
+          Foi para os pênaltis
         </button>
       </section>
     );
@@ -58,7 +59,7 @@ export function EditorPenaltis({ valor, onChange, nomeTime, adversario, batedore
   return (
     <section className="cartao pilha">
       <div className="secao-titulo">
-        <h3>🥅 Disputa de pênaltis</h3>
+        <h3>Disputa de pênaltis</h3>
         <button type="button" className="link" onClick={() => onChange(penaltisVazio())}>Tirar pênaltis</button>
       </div>
 
@@ -74,7 +75,7 @@ export function EditorPenaltis({ valor, onChange, nomeTime, adversario, batedore
         </div>
       )}
       <p className={'vencedor-penaltis' + (vencedor === nomeTime ? ' ganhou' : vencedor ? ' perdeu' : '')}>
-        {vencedor ? `🏅 ${vencedor} venceu nos pênaltis` : 'Empate nas cobranças: registre as alternadas até alguém vencer'}
+        {vencedor ? `${vencedor} venceu nos pênaltis` : 'Empate nas cobranças: registre as alternadas até alguém vencer'}
       </p>
 
       <datalist id="lista-batedores">
@@ -87,8 +88,8 @@ export function EditorPenaltis({ valor, onChange, nomeTime, adversario, batedore
           <span className="num cobranca-n">{n + 1}º</span>
           <input id={`cob-nome-${i}`} aria-label="Quem bateu" placeholder="Quem bateu" list="lista-batedores" autoComplete="off" value={c.nome}
             onChange={(e) => { const b = batedores.find((x) => x.nome === e.target.value); mudaCobranca(i, { nome: e.target.value, jogador_id: b?.jogador_id ?? null }); }} />
-          <Resultados valor={c.resultado} onChange={(r) => mudaCobranca(i, { resultado: r })} rotulos={['⚽', '🧤', '❌']} />
-          <button type="button" className="remover" aria-label="Remover cobrança" onClick={() => set({ cobrancas: valor.cobrancas.filter((_, k) => k !== i) })}>✕</button>
+          <Resultados valor={c.resultado} onChange={(r) => mudaCobranca(i, { resultado: r })} rotulos={['Gol', 'Def.', 'Fora']} />
+          <button type="button" className="remover" aria-label="Remover cobrança" onClick={() => set({ cobrancas: valor.cobrancas.filter((_, k) => k !== i) })}><Ic n="x" t={16} /></button>
         </div>
       ))}
       <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => adicionar('nos')}>+ Cobrança nossa</button>
@@ -102,12 +103,12 @@ export function EditorPenaltis({ valor, onChange, nomeTime, adversario, batedore
         <div key={i} className="cobranca">
           <span className="num cobranca-n">{n + 1}º</span>
           <input id={`cob-adv-${i}`} aria-label="Batedor adversário (opcional)" placeholder="Batedor (opcional)" value={c.nome} onChange={(e) => mudaCobranca(i, { nome: e.target.value })} />
-          <Resultados valor={c.resultado} onChange={(r) => mudaCobranca(i, { resultado: r })} rotulos={['⚽', '🧤', '❌']} />
-          <button type="button" className="remover" aria-label="Remover cobrança" onClick={() => set({ cobrancas: valor.cobrancas.filter((_, k) => k !== i) })}>✕</button>
+          <Resultados valor={c.resultado} onChange={(r) => mudaCobranca(i, { resultado: r })} rotulos={['Gol', 'Def.', 'Fora']} />
+          <button type="button" className="remover" aria-label="Remover cobrança" onClick={() => set({ cobrancas: valor.cobrancas.filter((_, k) => k !== i) })}><Ic n="x" t={16} /></button>
         </div>
       ))}
       <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => adicionar('eles')}>+ Cobrança deles</button>
-      <p className="muted small">⚽ gol · 🧤 o goleiro defendeu · ❌ para fora ou na trave. O placar da disputa soma sozinho.</p>
+      <p className="muted small">Gol · Def. = o goleiro defendeu · Fora = para fora ou na trave. O placar da disputa soma sozinho.</p>
     </section>
   );
 }
@@ -131,19 +132,19 @@ export function VerPenaltis({ jogo, nomeTime }: {
   const pro = jogo.penaltis_pro ?? 0;
   const contra = jogo.penaltis_contra ?? 0;
   const c = jogo.cobrancas ?? [];
-  const simbolo = { gol: '⚽', defendido: '🧤', fora: '❌' } as const;
+  const simbolo = { gol: 'gol', defendido: 'defendeu', fora: 'fora' } as const;
   const lista = (lado: Cobranca['lado']) => c.filter((x) => x.lado === lado);
   const defesas = lista('eles').filter((x) => x.resultado === 'defendido').length;
   return (
     <section className="cartao pilha">
-      <h3>🥅 Disputa de pênaltis</h3>
+      <h3>Disputa de pênaltis</h3>
       <div className="placar-penaltis">
         <span>{nomeTime}</span>
         <b className="num">{pro} × {contra}</b>
         <span>{jogo.adversario}</span>
       </div>
       {pro !== contra && (
-        <p className={'vencedor-penaltis ' + (pro > contra ? 'ganhou' : 'perdeu')}>🏅 {pro > contra ? nomeTime : jogo.adversario} venceu nos pênaltis</p>
+        <p className={'vencedor-penaltis ' + (pro > contra ? 'ganhou' : 'perdeu')}>{pro > contra ? nomeTime : jogo.adversario} venceu nos pênaltis</p>
       )}
       {lista('nos').length > 0 && (
         <div className="pilha" style={{ gap: 4 }}>
@@ -162,7 +163,7 @@ export function VerPenaltis({ jogo, nomeTime }: {
         </div>
       )}
       {jogo.goleiro_penaltis && (
-        <p className="small">🧤 <b>{jogo.goleiro_penaltis}</b> no gol{defesas ? `: ${defesas} defesa${defesas > 1 ? 's' : ''}` : ''}</p>
+        <p className="small"><b>{jogo.goleiro_penaltis}</b> no gol{defesas ? `: ${defesas} defesa${defesas > 1 ? 's' : ''}` : ''}</p>
       )}
     </section>
   );

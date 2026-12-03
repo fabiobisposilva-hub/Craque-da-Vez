@@ -59,13 +59,13 @@ export function PrivacidadeConfig() {
       ))}
 
       <section className="cartao pilha">
-        <h3>📥 Baixar meus dados</h3>
+        <h3>Baixar meus dados</h3>
         <p className="muted small">Um arquivo (JSON) com o seu cadastro, os atletas, times, jogos e consentimentos que você pode ver.</p>
         <button className="btn btn-fantasma" onClick={baixarDados}>Baixar meus dados</button>
       </section>
 
       <section className="cartao pilha">
-        <h3>📜 Seus consentimentos</h3>
+        <h3>Seus consentimentos</h3>
         {cons.length === 0 && <p className="muted small">Nenhum registro ainda.</p>}
         <ul className="lista-stats">
           {cons.slice(0, 30).map((c) => (
@@ -193,7 +193,7 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
           </div>
         </div>
       ) : (
-        <button className="link" style={{ alignSelf: 'flex-start', color: 'var(--derrota)' }} onClick={() => setExcluindo(true)}>🗑️ Excluir este atleta</button>
+        <button className="link" style={{ alignSelf: 'flex-start', color: 'var(--derrota)' }} onClick={() => setExcluindo(true)}>Excluir este atleta</button>
       ))}
     </section>
   );
@@ -226,7 +226,7 @@ function ExcluirConta({ d, setErro }: { d: ReturnType<typeof useDados>; setErro:
 
   return (
     <section className="cartao pilha" style={{ borderColor: 'var(--accent)' }}>
-      <h3>⚠️ Excluir minha conta</h3>
+      <h3>Excluir minha conta</h3>
       {!aberto ? (
         <button className="btn btn-contorno" onClick={() => setAberto(true)}>Excluir minha conta</button>
       ) : (

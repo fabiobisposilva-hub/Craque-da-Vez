@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { Contador } from './Comuns';
 import { POSICOES, type Colega, type Escalado } from '../lib/tipos';
 
@@ -56,7 +57,7 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas, sumula, 
         }} />
       <input id={`esc-num-${i}`} aria-label="Número da camisa" placeholder="Nº" type="number" inputMode="numeric" min={0} max={99}
         value={e.numero ?? ''} onChange={(ev) => muda(i, { numero: ev.target.value === '' ? null : Number(ev.target.value) })} />
-      <button type="button" className="remover" aria-label={`Remover ${e.nome || e.posicao}`} onClick={() => onChange(valor.filter((_, k) => k !== i))}>✕</button>
+      <button type="button" className="remover" aria-label={`Remover ${e.nome || e.posicao}`} onClick={() => onChange(valor.filter((_, k) => k !== i))}><Ic n="x" t={16} /></button>
       {sumula && e.nome.trim() && (comConta.includes(e.nome.trim().toLowerCase())
         ? <p className="muted small sumula">Números no quadro de {e.nome.trim()} acima.</p>
         : (
@@ -64,14 +65,14 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas, sumula, 
             <span className="sumula-item"><small>Gols</small><Contador valor={e.gols ?? 0} onChange={(n) => muda(i, { gols: n })} rotulo={`gols de ${e.nome}`} /></span>
             <span className="sumula-item"><small>Assist.</small><Contador valor={e.assistencias ?? 0} onChange={(n) => muda(i, { assistencias: n })} rotulo={`assistências de ${e.nome}`} /></span>
             {e.posicao === 'Goleiro' && <>
-              <span className="sumula-item"><small>🧤 Defesas</small><Contador valor={e.defesas ?? 0} onChange={(n) => muda(i, { defesas: n })} rotulo={`defesas de ${e.nome}`} /></span>
-              <span className="sumula-item"><small>⭐ Difíceis</small><Contador valor={e.defesas_dificeis ?? 0} onChange={(n) => muda(i, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${e.nome}`} /></span>
+              <span className="sumula-item"><small>Defesas</small><Contador valor={e.defesas ?? 0} onChange={(n) => muda(i, { defesas: n })} rotulo={`defesas de ${e.nome}`} /></span>
+              <span className="sumula-item"><small>Difíceis</small><Contador valor={e.defesas_dificeis ?? 0} onChange={(n) => muda(i, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${e.nome}`} /></span>
             </>}
             <button type="button" className="chip" aria-pressed={!!e.craque} onClick={() => {
               const vira = !e.craque;
               onChange(valor.map((x, k) => ({ ...x, craque: k === i ? vira : false })));
               if (vira) onCraque?.();
-            }}>⭐ Craque</button>
+            }}><Ic n="estrela" t={14} /> Craque</button>
           </div>
         ))}
     </div>
@@ -110,7 +111,7 @@ export function EditorEscalacao({ modalidade, valor, onChange, colegas, sumula, 
       <button type="button" className="link" style={{ alignSelf: 'flex-start' }}
         onClick={() => onChange([...valor, { nome: '', posicao: posicoes[0], numero: null, titular: false }])}>+ Reserva</button>
       <p className="muted small">{sumula
-        ? 'Marque quem fez os gols, as assistências, as defesas do goleiro (⭐ difíceis = defesas difíceis) e o craque da partida (só um). Os nomes novos ficam guardados no elenco do time.'
+        ? 'Marque quem fez os gols, as assistências, as defesas do goleiro (e quantas foram difíceis) e o craque da partida (só um). Os nomes novos ficam guardados no elenco do time.'
         : 'Os nomes novos ficam guardados no elenco do time para os próximos jogos. Os números de quem tem conta no app continuam no quadro de cada jogador acima.'}</p>
     </section>
   );
@@ -127,10 +128,10 @@ export function VerEscalacao({ escalacao }: { escalacao: Escalado[] }) {
         {itens.map((e, i) => (
           <div key={i} className="linha" style={{ gap: 10 }}>
             <span className="num camisa">{e.numero ?? '–'}</span>
-            <b className="cresce">{e.nome}{e.craque && <span className="estrela"> ★ craque</span>}</b>
+            <b className="cresce">{e.nome}{e.craque && <span className="estrela"> <Ic n="estrela" t={13} /> craque</span>}</b>
             <span className="small" style={{ whiteSpace: 'nowrap' }}>
-              {(e.gols ?? 0) > 0 && `⚽${e.gols} `}{(e.assistencias ?? 0) > 0 && `🅰${e.assistencias} `}
-              {(e.defesas ?? 0) > 0 && `🧤${e.defesas}${(e.defesas_dificeis ?? 0) > 0 ? ` (⭐${e.defesas_dificeis})` : ''} `}
+              {(e.gols ?? 0) > 0 && `${e.gols} gol${e.gols === 1 ? '' : 's'} · `}{(e.assistencias ?? 0) > 0 && `${e.assistencias} assist. · `}
+              {(e.defesas ?? 0) > 0 && `${e.defesas} def.${(e.defesas_dificeis ?? 0) > 0 ? ` (${e.defesas_dificeis} difíceis)` : ''} `}
             </span>
             <span className="muted small">{e.posicao}</span>
           </div>

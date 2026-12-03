@@ -1,10 +1,11 @@
+import { Ic } from './Icone';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dataCurta, Erro } from './Comuns';
 import { enviarFotoTrofeu, linksDasFotos } from '../lib/imagens';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { type Linha } from '../lib/estatisticas';
-import { iconePremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
+import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
 type Foto = { chave: string; caminho: string };
 
@@ -90,12 +91,12 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
       )}
 
       <section className="cartao pilha">
-        <span className="selo">🏆 Títulos do time</span>
+        <span className="selo">Títulos do time</span>
         {titulos.length ? (
           <div className="trofeus">
             {titulos.map((c) => (
               <div key={c.id} className={'trofeu ' + (c.situacao === 'campeao' ? 'trofeu-campeao' : c.situacao === 'vice' ? 'trofeu-vice' : 'trofeu-terceiro')}>
-                <span className="trofeu-icone" aria-hidden="true">{c.situacao === 'campeao' ? '🏆' : c.situacao === 'vice' ? '🥈' : '🥉'}</span>
+                <span className="trofeu-icone"><Ic n={c.situacao === 'campeao' ? 'trofeu' : 'medalha'} t={40} /></span>
                 <Link to={`/campeonato/${c.id}`} className="trofeu-titulo" style={{ color: 'inherit' }}>{c.nome}</Link>
                 <small>{c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice' : '3º lugar'} · {c.temporada}</small>
                 <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
@@ -103,14 +104,14 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
               </div>
             ))}
           </div>
-        ) : <p className="muted small">Quando um campeonato terminar com título, marque “🏆 Campeão” na tela do campeonato e o troféu aparece aqui.</p>}
+        ) : <p className="muted small">Quando um campeonato terminar com título, marque “Campeão” na tela do campeonato e o troféu aparece aqui.</p>}
       </section>
 
       <section className="cartao pilha">
-        <span className="selo">🏅 Prêmios individuais</span>
+        <span className="selo">Prêmios individuais</span>
         {craques.length > 0 && (
           <button type="button" className="premio-linha" onClick={() => setVerCraque(!verCraque)}>
-            <span className="premio-icone">⭐</span>
+            <span className="premio-icone"><Ic n="estrela" t={22} /></span>
             <span className="cresce"><b>Craque da partida</b><small className="muted"> · {craques.length}×</small></span>
             <span className="muted small">{verCraque ? 'fechar' : 'ver jogos ›'}</span>
           </button>
@@ -122,7 +123,7 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
           const c = campeonatos.find((x) => x.id === p.campeonato_id);
           return (
             <div key={p.id} className="premio-linha">
-              <span className="premio-icone">{iconePremio(p.tipo)}</span>
+              <span className="premio-icone"><Ic n={iconeDoPremio(p.tipo)} t={22} /></span>
               <span className="cresce"><b>{nomePremio(p)}</b><small className="muted"> · {c ? `${c.nome} ${c.temporada}` : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gols` : ''}</small></span>
               {miniatura('premio:' + p.id)}
             </div>
@@ -141,7 +142,7 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
             <div className="pilha" style={{ alignItems: 'center', gap: 10 }} onClick={(e) => e.stopPropagation()}>
               <img src={links[f.caminho]} alt="Foto da conquista" style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 14 }} />
               <div className="grade-2" style={{ width: '100%' }}>
-                {podeEditar ? <button className="btn btn-fantasma" onClick={() => tirarFoto(aberta)}>🗑️ Tirar foto</button> : <span />}
+                {podeEditar ? <button className="btn btn-fantasma" onClick={() => tirarFoto(aberta)}><Ic n="lixeira" t={16} /> Tirar foto</button> : <span />}
                 <button className="btn btn-primario" onClick={() => setAberta(null)}>Fechar</button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { useEffect, useRef, useState } from 'react';
 
 const QUADRO = Math.min(320, (typeof window !== 'undefined' ? window.innerWidth : 360) - 64); // área com a foto inteira
@@ -89,11 +90,11 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquiv
           <div className="ajustar-circulo" style={{ width: VISOR, height: VISOR }} aria-hidden="true" />
         </div>
         <label className="linha small" style={{ width: '100%', gap: 8 }}>
-          <span aria-hidden="true">➖</span>
+          <Ic n="menos" />
           <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => mudarZoom(Number(e.target.value))} aria-label="Aproximar" style={{ minHeight: 0, padding: 0, border: 0, background: 'none' }} />
-          <span aria-hidden="true">➕</span>
+          <Ic n="mais" />
         </label>
-        <label htmlFor="ajustar-outra" className="link small" style={{ cursor: 'pointer' }}>📷 Escolher outra foto</label>
+        <label htmlFor="ajustar-outra" className="link small" style={{ cursor: 'pointer' }}><Ic n="camera" t={16} /> Escolher outra foto</label>
         <input id="ajustar-outra" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setArquivo(f); }} />
         <div className="grade-2" style={{ width: '100%' }}>
           <button type="button" className="btn btn-fantasma" onClick={onCancelar}>Cancelar</button>

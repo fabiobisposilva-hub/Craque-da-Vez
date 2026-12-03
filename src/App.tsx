@@ -1,3 +1,4 @@
+import { Ic } from './components/Icone';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Logo } from './components/Logo';
@@ -74,7 +75,7 @@ function EmAnalise({ recusado }: { recusado: boolean }) {
           <p className="muted">Para proteger as crianças, cada conta nova é conferida antes de entrar. Assim que o administrador liberar, o app abre sozinho aqui.</p>
         </>
       )}
-      <a className="btn btn-fantasma" href={CONTATO_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">💬 Fale conosco no WhatsApp</a>
+      <a className="btn btn-fantasma" href={CONTATO_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer"><Ic n="whatsapp" /> Fale conosco no WhatsApp</a>
       <button className="btn btn-contorno" onClick={() => supabase.auth.signOut()}>Sair</button>
     </main>
   );

@@ -51,15 +51,15 @@ export function Instalar() {
 
       {instalado ? (
         <div className="cartao" style={{ textAlign: 'center', borderColor: 'var(--vitoria)' }}>
-          <b>✅ O app já está instalado neste aparelho.</b>
+          <b>O app já está instalado neste aparelho.</b>
           <p className="muted small">Abra pelo ícone do Craque da Vez na tela inicial.</p>
         </div>
       ) : evento ? (
-        <button className="btn btn-primario ao-vivo-btn" onClick={instalarAgora}>📲 Instalar agora</button>
+        <button className="btn btn-primario ao-vivo-btn" onClick={instalarAgora}>Instalar agora</button>
       ) : null}
 
       <div className="chips" role="tablist" aria-label="Seu aparelho" style={{ justifyContent: 'center' }}>
-        {([['android', '🤖 Android'], ['iphone', '🍎 iPhone'], ['computador', '💻 Computador']] as const).map(([k, v]) => (
+        {([['android', 'Android'], ['iphone', 'iPhone'], ['computador', 'Computador']] as const).map(([k, v]) => (
           <button key={k} className="chip" role="tab" aria-pressed={sistema === k} onClick={() => setSistema(k)}>{v}</button>
         ))}
       </div>
@@ -101,7 +101,7 @@ export function Instalar() {
           <li>Preencha nome, data de nascimento, celular, e-mail e senha, aceite os termos e pronto: você já entra.</li>
           <li>Toque em <b>+ Cadastrar</b> e cadastre o seu atleta. A categoria (Sub-10, Sub-11…) sai sozinha pelo ano de nascimento.</li>
           <li>Em <b>Times</b>, crie o time (ou use o código que o técnico passar) e coloque o atleta nele.</li>
-          <li>Toque no <b>+ vermelho</b> e lance o primeiro jogo. ⚽</li>
+          <li>Toque no <b>+ vermelho</b> e lance o primeiro jogo. </li>
         </ol>
         <p className="muted small">Recebeu um código de convite de outro responsável? Depois de criar a conta, vá em <b>Perfil → Código de convite</b>.</p>
       </section>

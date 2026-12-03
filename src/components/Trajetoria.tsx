@@ -132,7 +132,7 @@ function NovaTemporada({ jogadorId, onFechar, onSalvo }: { jogadorId: string; on
   return (
     <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Temporada antiga">
       <form className="cartao pilha" style={{ maxWidth: 360, width: '100%', gap: 10 }} onSubmit={salvar}>
-        <h3>📅 Temporada antiga</h3>
+        <h3>Temporada antiga</h3>
         <p className="muted small">Coloque só o total do ano num time (não precisa lançar jogo por jogo). Para dois times no mesmo ano, lance um de cada vez.</p>
         <div className="grade-2 campos-elenco">
           <label className="campo-mini"><span>Ano</span>

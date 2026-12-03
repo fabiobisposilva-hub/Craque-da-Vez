@@ -13,7 +13,7 @@ export function PeriodoNoTime({ inicio, fim, onChange }: { inicio: string; fim: 
           <input type="date" min={inicio || undefined} max={hoje} value={fim} onChange={(e) => onChange({ inicio, fim: e.target.value })} />
         </label>
       </div>
-      <p className="muted small">{fim ? '🏁 Time finalizado: aparece abaixo dos times atuais.' : '✅ Deixe "Jogou até" em branco se ele ainda joga neste time (time atual).'}</p>
+      <p className="muted small">{fim ? 'Time finalizado: aparece abaixo dos times atuais.' : 'Deixe "Jogou até" em branco se ele ainda joga neste time (time atual).'}</p>
     </div>
   );
 }

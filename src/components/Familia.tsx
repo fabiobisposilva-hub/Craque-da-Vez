@@ -68,7 +68,7 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
     carregar();
   }
   const mensagem = (c: Convite) =>
-    `Oi! Te convidei para ${c.papel === 'leitor' ? `acompanhar o ${nome}` : `cuidar junto comigo do ${nome}`} no Craque da Vez ⚽\n\n` +
+    `Oi! Te convidei para ${c.papel === 'leitor' ? `acompanhar o ${nome}` : `cuidar junto comigo do ${nome}`} no Craque da Vez \n\n` +
     `1. Abra ${location.origin}/instalar e instale o app\n2. Toque em "Criar conta" (só maiores de 18)\n3. Em Perfil → Código de convite, digite: ${c.codigo}\n4. Escolha o que você é do ${nome} (tio, avó, mãe…)`;
   async function compartilhar(c: Convite) {
     try {
@@ -81,7 +81,7 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
   return (
     <section className="cartao pilha">
       <div className="secao-titulo">
-        <h3>👨‍👩‍👦 Família de {nome}</h3>
+        <h3>Família de {nome}</h3>
         <span className="muted small num">{ativos.length} com acesso</span>
       </div>
 
@@ -102,8 +102,8 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
             <div className="cresce" style={{ minWidth: 0 }}>
               <b>{m.nome}{m.sou_eu && ' (você)'}</b>
               <p className="muted small">
-                {nomeParentesco(m.parentesco)} · {m.papel === 'titular' ? '⭐ cadastrou' : m.papel === 'leitor' ? '👀 só vê' : '✏️ edita'} ·{' '}
-                {m.status === 'bloqueado' ? <span style={{ color: 'var(--derrota)', fontWeight: 700 }}>🚫 bloqueado</span> : ultimoUso(m.visto_em)}
+                {nomeParentesco(m.parentesco)} · {m.papel === 'titular' ? 'cadastrou' : m.papel === 'leitor' ? 'só vê' : 'edita'} ·{' '}
+                {m.status === 'bloqueado' ? <span style={{ color: 'var(--derrota)', fontWeight: 700 }}>bloqueado</span> : ultimoUso(m.visto_em)}
               </p>
               {souTitular && !m.sou_eu && (
                 removendo === m.usuario_id ? (
@@ -115,12 +115,12 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
                 ) : (
                   <div className="chips" style={{ marginTop: 6 }}>
                     {m.status === 'bloqueado'
-                      ? <button className="chip" onClick={() => acao(m.usuario_id, 'liberar')}>✅ Liberar</button>
-                      : <button className="chip" onClick={() => acao(m.usuario_id, 'bloquear')}>🚫 Bloquear</button>}
+                      ? <button className="chip" onClick={() => acao(m.usuario_id, 'liberar')}>Liberar</button>
+                      : <button className="chip" onClick={() => acao(m.usuario_id, 'bloquear')}>Bloquear</button>}
                     {m.papel === 'leitor'
-                      ? <button className="chip" disabled={editores >= 4} onClick={() => acao(m.usuario_id, 'pode_editar')}>✏️ Deixar editar</button>
-                      : <button className="chip" onClick={() => acao(m.usuario_id, 'so_ver')}>👀 Só ver</button>}
-                    <button className="chip" onClick={() => setRemovendo(m.usuario_id)}>🗑️ Remover</button>
+                      ? <button className="chip" disabled={editores >= 4} onClick={() => acao(m.usuario_id, 'pode_editar')}>Deixar editar</button>
+                      : <button className="chip" onClick={() => acao(m.usuario_id, 'so_ver')}>Só ver</button>}
+                    <button className="chip" onClick={() => setRemovendo(m.usuario_id)}>Remover</button>
                   </div>
                 )
               )}
@@ -135,7 +135,7 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
           {convites.map((c) => (
             <div key={c.codigo} className="linha small" style={{ gap: 8 }}>
               <b className="num cresce" style={{ letterSpacing: '0.1em' }}>{c.codigo}</b>
-              <span className="muted">{c.papel === 'leitor' ? '👀 só ver' : '✏️ editar'}</span>
+              <span className="muted">{c.papel === 'leitor' ? 'só ver' : 'editar'}</span>
               <button className="chip" onClick={() => compartilhar(c)}>Enviar</button>
               <button className="chip" onClick={() => cancelar(c.codigo)}>Cancelar</button>
             </div>
@@ -157,8 +157,8 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
         </div>
       ) : (
         <div className="grade-2">
-          <button className="btn btn-fantasma" onClick={() => convidar('leitor')}>👀 Convidar só para ver</button>
-          <button className="btn btn-fantasma" onClick={() => convidar('responsavel')} disabled={editores >= 4}>✏️ Convidar responsável</button>
+          <button className="btn btn-fantasma" onClick={() => convidar('leitor')}>Convidar só para ver</button>
+          <button className="btn btn-fantasma" onClick={() => convidar('responsavel')} disabled={editores >= 4}>Convidar responsável</button>
         </div>
       )}
       <p className="muted small">

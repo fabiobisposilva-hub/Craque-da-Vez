@@ -392,3 +392,135 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .cartao.jogo-final { border: 2px solid #D4A93C; background: linear-gradient(180deg, rgba(212, 169, 60, 0.14), rgba(11, 35, 64, 0.9) 45%); }
 .cartao.jogo-terceiro { border: 2px solid #B07445; }
 .trofeu-terceiro { background: linear-gradient(160deg, rgba(201, 139, 90, 0.26), rgba(201, 139, 90, 0.05)); border-color: rgba(201, 139, 90, 0.6); }
+
+/* =====================================================================
+   VISUAL 2.0 (rodada 1): cores com papel definido, duas fontes, ícones,
+   menos bordas, vermelho só na ação principal.
+   ===================================================================== */
+:root {
+  --bg: #07111F;
+  --surface: #0E1A2B;
+  --surface-2: #142339;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #EEF2F7;
+  --text-muted: #8797AC;
+  --accent: #E5202E;
+  --accent-hover: #F0303D;
+  --accent-text: #F2F5F9;
+  --ouro: #D4A93C;
+  --prata: #B9C3D0;
+  --bronze: #C08457;
+  --vitoria: #33B36B;
+  --empate: #7E8DA3;
+  --derrota: #E26B6B;
+  --raio: 14px;
+  --fonte: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+}
+body { font-weight: 400; background: var(--bg); }
+h1, h2 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.02; }
+h1 { font-size: 30px; }
+h2 { font-size: 22px; }
+h3 { font-weight: 600; font-size: 16px; letter-spacing: 0; }
+.topo h1 { font-size: 26px; }
+a, .link { color: var(--text); }
+.link { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
+.ic { flex: none; vertical-align: -3px; }
+.ic-ouro { color: var(--ouro); }
+.ic-bronze { color: var(--bronze); }
+.ic-curtido { color: var(--accent); fill: var(--accent); }
+
+/* Superfícies: caixa só para objeto; sem borda forte */
+.cartao { border-color: transparent; }
+.cartao.clicavel:active { background: var(--surface-2); }
+.aviso { background: var(--surface); border-left: 3px solid var(--text-muted); border-radius: 10px; color: var(--text-muted); }
+.vazio { border: 0; background: var(--surface); color: var(--text-muted); }
+.vazio .bola { color: var(--text-muted); }
+.vazio h3 { color: var(--text); }
+
+/* Botões */
+.btn { font-weight: 600; border-radius: 12px; }
+.btn-fantasma { background: var(--surface-2); border-color: transparent; }
+.btn-contorno { border-color: rgba(255, 255, 255, 0.22); border-width: 1px; }
+.btn-primario { box-shadow: none; }
+.btn-icone { border-color: transparent; background: var(--surface-2); color: var(--text-muted); }
+
+/* Seleção em branco (vermelho fica para a ação principal) */
+.chip { background: var(--surface-2); border-color: transparent; font-weight: 500; }
+.chip[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.abas { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; gap: 0; }
+.aba { border-radius: 0; font-weight: 600; min-height: 44px; }
+.aba.ativa { background: transparent; color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+input, select, textarea { background: var(--surface); border-color: var(--border); border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.5); }
+:focus-visible { outline-color: rgba(255, 255, 255, 0.7); }
+
+/* Números soltos, grandes, alinhados */
+.numeros { gap: 0; padding: 4px 0; }
+.numero { background: transparent; border: 0; border-radius: 0; padding: 4px 6px; text-align: left; }
+.numero + .numero { border-left: 1px solid var(--border); padding-left: 12px; }
+.numero b { font-family: var(--display); font-size: 40px; font-weight: 800; line-height: 0.95; }
+.numero span { font-size: 11px; letter-spacing: 0.08em; }
+.numero-extra { color: var(--text-muted); }
+.num { font-variant-numeric: tabular-nums; }
+.gols, .confronto-placar, .placar .gols, .placar-penaltis b { font-family: var(--display); font-weight: 800; }
+.confronto-placar { font-size: 34px; }
+.confronto-vs { font-family: var(--display); font-size: 20px; }
+.selo { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; }
+
+/* Resultado, escudo, avatar */
+.res { border-radius: 6px; font-family: var(--display); font-size: 15px; color: #06101C; }
+.escudo { border-radius: 10px; border-color: var(--border); }
+.avatar { border: 2px solid rgba(255, 255, 255, 0.16); }
+.avatar.grande { border-width: 2px; }
+.selo-camera { background: var(--surface-2); border-color: var(--bg); color: var(--text); }
+.estrela { color: var(--ouro); }
+
+/* Agendado: informação, não alarme */
+.selo-agendado { background: var(--surface-2); border: 0; }
+.selo-agendado-palavra { background: transparent; color: var(--text-muted); padding: 0; font-weight: 600; font-size: 11px; letter-spacing: 0.12em; display: inline-flex; align-items: center; gap: 6px; }
+.selo-agendado-data { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }
+.selo-agendado-falta { color: var(--text-muted); font-weight: 600; }
+.tipo-jogo { font-weight: 600; border-radius: 6px; }
+
+/* Jogos decisivos: faixa fina dourada / bronze */
+.selo-decisivo { display: flex; align-items: center; gap: 8px; text-align: left; font: 700 11px/1 var(--fonte); letter-spacing: 0.14em; text-transform: uppercase; padding: 9px 12px; border-radius: 10px; box-shadow: none; }
+.selo-decisivo.final { color: var(--ouro); background: linear-gradient(90deg, rgba(212, 169, 60, 0.2), rgba(212, 169, 60, 0.02)); }
+.selo-decisivo.terceiro { color: var(--bronze); background: linear-gradient(90deg, rgba(192, 132, 87, 0.2), rgba(192, 132, 87, 0.02)); }
+.cartao.jogo-final { border: 1px solid rgba(212, 169, 60, 0.45); background: var(--surface); }
+.cartao.jogo-terceiro { border: 1px solid rgba(192, 132, 87, 0.45); }
+
+/* Listas de jogos */
+.jogo-linha { background: var(--surface); border-color: transparent; border-radius: 12px; }
+.jogo-linha-data { font-weight: 600; }
+.jogo-linha-mim { display: inline-flex; gap: 8px; align-items: center; color: var(--text-muted); font-weight: 600; }
+.mim-n { display: inline-flex; gap: 3px; align-items: center; color: var(--text); }
+.mim-a { font: 800 11px/1 var(--display); border: 1px solid var(--text-muted); border-radius: 3px; padding: 1px 3px; color: var(--text-muted); }
+
+/* Início e menu */
+.cartao-jogador { background: var(--surface); border-color: transparent; border-radius: 18px; }
+.cartao-jogador h2 { font-size: 30px; }
+.cartao-jogador .seta { color: var(--text-muted); }
+.proximo-mini { color: var(--text-muted); font-weight: 600; }
+.menu { background: rgba(7, 17, 31, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
+.menu a.active svg { color: var(--text); }
+.menu .mais { box-shadow: 0 6px 16px rgba(229, 32, 46, 0.28); }
+.menu svg { stroke-width: 1.75; }
+.badge { background: var(--accent); }
+.mais-detalhes { color: var(--text); border-color: var(--border); }
+.mais-opcoes summary { color: var(--text); }
+
+/* Troféus: ícones em ouro, prata e bronze */
+.trofeu { border-width: 1px; }
+.trofeu-campeao .trofeu-icone { color: var(--ouro); }
+.trofeu-vice .trofeu-icone { color: var(--prata); }
+.trofeu-terceiro .trofeu-icone { color: var(--bronze); }
+.trofeu-icone { font-size: 0; line-height: 1; }
+.premio-icone { color: var(--ouro); display: inline-grid; place-items: center; }
+.linha-trofeus { display: flex; gap: 6px; align-items: center; }
+.traj-hero b, .trofeus-anos b { font-family: var(--display); }
+.traj-hero b { font-size: 64px; }
+.traj-barra > b { font-family: var(--display); font-size: 22px; }
+.selo-decisivo.final, .selo-decisivo.terceiro { box-shadow: none; }
+.faixa-jogador { border-color: transparent; }
+.trofeu-titulo { text-decoration: none; }

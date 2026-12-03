@@ -181,9 +181,9 @@ export const FASES = [
 
 export const SITUACOES: Record<Campeonato['situacao'], string> = {
   andamento: 'Em andamento',
-  campeao: '🏆 Campeão',
-  vice: '🥈 Vice',
-  terceiro: '🥉 3º lugar',
+  campeao: 'Campeão',
+  vice: 'Vice',
+  terceiro: '3º lugar',
   eliminado: 'Eliminado',
 };
 
@@ -243,3 +243,7 @@ export interface TemporadaAntiga {
   titulos: number;
   vices: number;
 }
+
+/** Nome do ícone (componente Ic) de cada prêmio. */
+export const iconeDoPremio = (t: TipoPremio): string =>
+  ({ melhor_jogador: 'trofeu', melhor_goleiro: 'luva', destaque: 'medalha', artilheiro: 'bola', revelacao: 'estrela', fair_play: 'usuarios', outro: 'medalha' })[t] ?? 'medalha';

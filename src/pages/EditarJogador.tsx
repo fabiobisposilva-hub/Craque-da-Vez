@@ -98,9 +98,9 @@ export function EditarJogador() {
             <div className="avatar grande">{imgs.foto ? <img src={imgs.foto} alt="" /> : iniciais(f.nome || '?')}</div>
             <div className="pilha cresce">
               {imgs.foto
-                ? <button type="button" className="btn btn-fantasma btn-pequeno" disabled={!!enviando} onClick={() => arquivoDoLink(imgs.foto!).then(setRecortar).catch((e) => setErro(mensagemDeErro(e)))}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</button>
-                : <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : '📷 Foto do jogador'}</EscolherImagem>}
-              <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : '🖼️ Papel de parede do app'}</EscolherImagem>
+                ? <button type="button" className="btn btn-fantasma btn-pequeno" disabled={!!enviando} onClick={() => arquivoDoLink(imgs.foto!).then(setRecortar).catch((e) => setErro(mensagemDeErro(e)))}>{enviando === 'foto' ? 'Enviando…' : 'Foto do jogador'}</button>
+                : <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : 'Foto do jogador'}</EscolherImagem>}
+              <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : 'Papel de parede do app'}</EscolherImagem>
             </div>
           </div>
           {imgs.capa && <div style={{ height: 120, borderRadius: 12, backgroundImage: `url(${imgs.capa})`, backgroundSize: 'cover', backgroundPosition: 'center' }} aria-label="Capa atual" />}
@@ -145,8 +145,8 @@ export function EditarJogador() {
         <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="selo" style={{ marginBottom: 8 }}>Joga de</legend>
           <div className="grade-2">
-            <button type="button" className="chip" aria-pressed={f.funcao === 'linha'} onClick={() => setF({ ...f, funcao: 'linha' })}>⚽ Jogador de linha</button>
-            <button type="button" className="chip" aria-pressed={f.funcao === 'goleiro'} onClick={() => setF({ ...f, funcao: 'goleiro' })}>🧤 Goleiro</button>
+            <button type="button" className="chip" aria-pressed={f.funcao === 'linha'} onClick={() => setF({ ...f, funcao: 'linha' })}>Jogador de linha</button>
+            <button type="button" className="chip" aria-pressed={f.funcao === 'goleiro'} onClick={() => setF({ ...f, funcao: 'goleiro' })}>Goleiro</button>
           </div>
         </fieldset>
         <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>

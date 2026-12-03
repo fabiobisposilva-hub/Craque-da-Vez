@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, Topo } from '../components/Comuns';
@@ -97,8 +98,8 @@ export function PerfilJogador() {
       <div className="cabeca-jogador">
         <Link to="/" className="voltar" aria-label="Voltar ao início" style={{ textDecoration: 'none' }}>←</Link>
         <div className="chips" style={{ justifyContent: 'flex-end' }}>
-          <EscolherImagem id="trocar-papel" desativado={!!enviando} onArquivo={trocarPapel}>{enviando === 'papel' ? 'Enviando…' : '🖼️ Papel de parede'}</EscolherImagem>
-          {editor && <Link to={`/jogador/${jogador.id}/editar`} className="btn btn-fantasma btn-pequeno" aria-label="Alterar dados do jogador">✏️</Link>}
+          <EscolherImagem id="trocar-papel" desativado={!!enviando} onArquivo={trocarPapel}>{enviando === 'papel' ? 'Enviando…' : <><Ic n="imagem" t={16} /> Papel de parede</>}</EscolherImagem>
+          {editor && <Link to={`/jogador/${jogador.id}/editar`} className="btn btn-fantasma btn-pequeno" aria-label="Alterar dados do jogador"><Ic n="editar" /></Link>}
         </div>
       </div>
       <div className="linha" style={{ gap: 14 }}>
@@ -106,7 +107,7 @@ export function PerfilJogador() {
           <label htmlFor="trocar-foto" className="avatar grande editavel" title="Ajustar ou trocar a foto"
             onClick={(e) => { if (jogador.foto_link) { e.preventDefault(); arquivoDoLink(jogador.foto_link).then(setRecortar).catch(() => document.getElementById('trocar-foto')?.click()); } }}>
             {jogador.foto_link ? <img src={jogador.foto_link} alt="" style={{ borderRadius: '50%' }} /> : <span>{iniciais(jogador.nome)}</span>}
-            <span className="selo-camera" aria-hidden="true">{enviando === 'foto' ? '…' : '📷'}</span>
+            <span className="selo-camera" aria-hidden="true">{enviando === 'foto' ? '…' : <Ic n="camera" t={15} />}</span>
             <input id="trocar-foto" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setRecortar(f); }} />
           </label>
         ) : <Avatar jogador={jogador} grande />}
@@ -122,7 +123,7 @@ export function PerfilJogador() {
       <Erro msg={erroFoto} />
       {editor && (!jogador.foto_url || !jogador.perna_dominante) && (
         <Link to={`/jogador/${jogador.id}/editar`} className="aviso" style={{ textDecoration: 'none', display: 'block' }}>
-          ✏️ <b style={{ color: 'var(--text)' }}>Complete o perfil</b> de {chamarDe(jogador)}: {[!jogador.foto_url && 'foto', !jogador.perna_dominante && 'perna dominante e se joga na linha ou no gol'].filter(Boolean).join(', ')}. Toque aqui.
+          <b style={{ color: 'var(--text)' }}>Complete o perfil</b> de {chamarDe(jogador)}: {[!jogador.foto_url && 'foto', !jogador.perna_dominante && 'perna dominante e se joga na linha ou no gol'].filter(Boolean).join(', ')}. Toque aqui.
         </Link>
       )}
       {recortar && <AjustarFoto arquivo={recortar} onCancelar={() => setRecortar(null)} onPronto={(f) => { setRecortar(null); trocarFoto(f); }} />}
@@ -192,9 +193,9 @@ export function PerfilJogador() {
                 <Confronto jogo={ultimo.jogo} time={d.times.find((t) => t.id === ultimo.jogo.time_id)} escudoAdversario={escudoDoAdversario(d, ultimo.jogo.adversario)} />
                 {(golsDoJogador(ultimo.jogo, ultimo.part) > 0 || ultimo.part.assistencias > 0 || ultimo.part.craque_do_jogo) && (
                   <p className="small" style={{ textAlign: 'center' }}>
-                    {ultimo.part.craque_do_jogo && '⭐ Craque do jogo · '}
-                    {golsDoJogador(ultimo.jogo, ultimo.part) > 0 && `⚽ ${golsDoJogador(ultimo.jogo, ultimo.part)} gol${golsDoJogador(ultimo.jogo, ultimo.part) > 1 ? 's' : ''} `}
-                    {ultimo.part.assistencias > 0 && `· 🅰 ${ultimo.part.assistencias} assist.`}
+                    {ultimo.part.craque_do_jogo && 'Craque do jogo · '}
+                    {golsDoJogador(ultimo.jogo, ultimo.part) > 0 && `${golsDoJogador(ultimo.jogo, ultimo.part)} gol${golsDoJogador(ultimo.jogo, ultimo.part) > 1 ? 's' : ''} `}
+                    {ultimo.part.assistencias > 0 && `· ${ultimo.part.assistencias} assist.`}
                   </p>
                 )}
               </Link>
@@ -204,7 +205,7 @@ export function PerfilJogador() {
 
           {todas.length === 0 && (
             <div className="vazio">
-              <div className="bola" aria-hidden="true">⚽</div>
+              <div className="bola"><Ic n="bola" t={40} /></div>
               <h3>Nenhum jogo ainda</h3>
               {editor && (timesDoJogador.length
                 ? <Link className="btn btn-primario" to="/lancar">Lançar o primeiro jogo</Link>
@@ -244,7 +245,7 @@ export function PerfilJogador() {
                   const g = golsDoJogador(jogo, part);
                   return (
                     <LinhaJogo key={jogo.id} jogo={jogo} time={timeDe(jogo.time_id)} escudoAdversario={escudoDoAdversario(d, jogo.adversario)}
-                      extra={<span className="jogo-linha-mim">{part.craque_do_jogo && '⭐'}{g > 0 && `⚽${g}`}{part.assistencias > 0 && ` 🅰${part.assistencias}`}</span>} />
+                      extra={<span className="jogo-linha-mim">{part.craque_do_jogo && <Ic n="estrela" t={13} className="ic-ouro" rotulo="Craque" />}{g > 0 && <span className="mim-n"><Ic n="bola" t={13} />{g}</span>}{part.assistencias > 0 && <span className="mim-n"><b className="mim-a">A</b>{part.assistencias}</span>}</span>} />
                   );
                 })}
               </section>
@@ -273,11 +274,11 @@ export function PerfilJogador() {
           )}
           {!timeSel && antigas.length > 0 && detalhesStats && (
             <section className="cartao pilha" style={{ gap: 6 }}>
-              <h3>📅 Temporadas antigas</h3>
+              <h3>Temporadas antigas</h3>
               {antigas.sort((a, b) => b.ano - a.ano).map((a) => (
                 <div key={a.id} className="linha small" style={{ gap: 8 }}>
                   <span className="cresce"><b>{a.ano}</b> · {a.time_nome} <span className="muted">({a.modalidade})</span><br /><span className="muted">{a.jogos} jogos · {a.gols} gols · {a.assistencias} assist.{a.titulos ? ` · ${a.titulos} título(s)` : ''}{a.vices ? ` · ${a.vices} vice(s)` : ''}</span></span>
-                  {editor && <button className="btn-icone" aria-label="Apagar temporada antiga" onClick={async () => { if (confirm(`Apagar a temporada ${a.ano} do ${a.time_nome}?`)) { await supabase.from('temporadas_antigas').delete().eq('id', a.id); carregarAntigas(); } }}>🗑️</button>}
+                  {editor && <button className="btn-icone" aria-label="Apagar temporada antiga" onClick={async () => { if (confirm(`Apagar a temporada ${a.ano} do ${a.time_nome}?`)) { await supabase.from('temporadas_antigas').delete().eq('id', a.id); carregarAntigas(); } }}><Ic n="lixeira" t={18} /></button>}
                 </div>
               ))}
             </section>
@@ -318,30 +319,30 @@ export function PerfilJogador() {
                 <ul className="lista-stats">
                   <li><span>Média de gols por jogo</span><b className="num">{r.media.toFixed(2).replace('.', ',')}</b></li>
                   <li><span>Maior sequência marcando</span><b className="num">{r.maiorSequencia} jogo{r.maiorSequencia === 1 ? '' : 's'}</b></li>
-                  {r.craque > 0 && <li><span>⭐ Craque do jogo</span><b className="num">{r.craque}×</b></li>}
-                  {r.golsPenaltis > 0 && <li><span>🥅 Gols em disputa de pênaltis</span><b className="num">{r.golsPenaltis}</b></li>}
+                  {r.craque > 0 && <li><span>Craque do jogo</span><b className="num">{r.craque}×</b></li>}
+                  {r.golsPenaltis > 0 && <li><span>Gols em disputa de pênaltis</span><b className="num">{r.golsPenaltis}</b></li>}
                   {r.acima.jogos > 0 && <li><span>Jogando acima da categoria ({r.acima.categorias.join(', ')})</span><b className="num">{r.acima.gols} gols em {r.acima.jogos}</b></li>}
                 </ul>
               </section>
 
               {r.goleiro.jogos > 0 && (
                 <section className="cartao pilha quadro-goleiro">
-                  <h3>🧤 Como goleiro</h3>
+                  <h3>Como goleiro</h3>
                   <ul className="lista-stats">
                     <li><span>Jogos no gol</span><b className="num">{r.goleiro.jogos}</b></li>
                     <li><span>Vitórias</span><b className="num">{r.goleiro.vitorias}</b></li>
                     <li><span>Gols sofridos</span><b className="num">{r.goleiro.golsSofridos} ({r.goleiro.media.toFixed(1).replace('.', ',')} por jogo)</b></li>
                     <li><span>Jogos sem sofrer gol</span><b className="num">{r.goleiro.semSofrer}</b></li>
                     <li><span>Defesas</span><b className="num">{r.goleiro.defesas} ({r.goleiro.mediaDefesas.toFixed(1).replace('.', ',')} por jogo)</b></li>
-                    <li><span>⭐ Defesas difíceis</span><b className="num">{r.goleiro.dificeis}</b></li>
-                    <li><span>🥅 Pênaltis defendidos</span><b className="num">{r.goleiro.penaltisDefendidos}</b></li>
+                    <li><span>Defesas difíceis</span><b className="num">{r.goleiro.dificeis}</b></li>
+                    <li><span>Pênaltis defendidos</span><b className="num">{r.goleiro.penaltisDefendidos}</b></li>
                   </ul>
                 </section>
               )}
 
               {r.extras.jogos > 0 && (
                 <section className="cartao pilha">
-                  <h3>⚽ Treinos e peladas <span className="muted small">(à parte)</span></h3>
+                  <h3>Treinos e peladas <span className="muted small">(à parte)</span></h3>
                   <p className="small">{r.extras.jogos} jogo{r.extras.jogos > 1 ? 's' : ''} · {r.extras.gols} gol{r.extras.gols === 1 ? '' : 's'} · {r.extras.assistencias} assist.</p>
                 </section>
               )}

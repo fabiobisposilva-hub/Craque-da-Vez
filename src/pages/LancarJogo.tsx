@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Contador, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
@@ -315,7 +316,7 @@ export function LancarJogo() {
       <main className="tela">
         <Topo titulo="Lançar jogo" voltar={false} />
         <div className="vazio">
-          <div className="bola" aria-hidden="true">🛡️</div>
+          <div className="bola"><Ic n="escudo" t={40} /></div>
           <h3>Primeiro, crie um time</h3>
           <p className="muted small">O jogo é lançado para um time. Crie o time e coloque o jogador nele.</p>
           <Link className="btn btn-primario" to="/times/novo">Criar time</Link>
@@ -342,7 +343,7 @@ export function LancarJogo() {
           return (
             <section key={j.id} className="pilha">
               <button className="btn btn-primario ao-vivo-btn" onClick={() => registrar({ tipo: 'gol', jogador: j.id })}>
-                ⚽ Gol do {primeiro} <span className="num">({p(j.id).gols})</span>
+                <Ic n="bola" /> Gol do {primeiro} <span className="num">({p(j.id).gols})</span>
               </button>
               <div className="grade-2">
                 <button className="btn btn-fantasma" onClick={() => registrar({ tipo: 'assist', jogador: j.id })}>Assistência ({p(j.id).assistencias})</button>
@@ -472,7 +473,7 @@ export function LancarJogo() {
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setApagandoCamp(true)}>🗑️ Excluir este campeonato</button>
+                  <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setApagandoCamp(true)}>Excluir este campeonato</button>
                 )
               )}
             </>
@@ -515,7 +516,7 @@ export function LancarJogo() {
           <button type="button" className="chip" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}>Fora</button>
         </div>}
         {detalhes && <label className="campo" style={{ gridColumn: '1 / -1' }}>
-          📍 Local da partida (opcional)
+          Local da partida (opcional)
           <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
           <datalist id="lista-locais">
             {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
@@ -536,7 +537,7 @@ export function LancarJogo() {
       </section>
 
       {time && golsPro !== golsContra && tipo === 'campeonato' && (
-        <p className="muted small" style={{ textAlign: 'center' }}>🥅 Foi para os pênaltis? Coloque o placar do <b>tempo normal</b> (empatado) e o quadro da disputa aparece aqui.</p>
+        <p className="muted small" style={{ textAlign: 'center' }}>Foi para os pênaltis? Coloque o placar do <b>tempo normal</b> (empatado) e o quadro da disputa aparece aqui.</p>
       )}
       {time && golsPro === golsContra && (
         <EditorPenaltis valor={pen} onChange={setPen} nomeTime={time.nome} adversario={adversario.trim()}
@@ -566,21 +567,21 @@ export function LancarJogo() {
               <>
                 <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); const outros = elegiveis.reduce((t, o) => t + (o.id !== j.id && p(o.id).jogou ? p(o.id).gols : 0), 0) + golsSemConta(escalacao); if (outros + n > golsPro) setGolsPro(outros + n); }} rotulo={`gols de ${j.nome}`} /></div>
                 <label className="toggle" style={{ minHeight: 40 }}>
-                  <span>🧤 Jogou no gol</span>
+                  <span>Jogou no gol</span>
                   <input type="checkbox" id={`lj-gol-${j.id}`} checked={x.goleiro} onChange={(e) => setP(j.id, { goleiro: e.target.checked })} />
                 </label>
                 {x.goleiro && (
                   <div className="quadro-goleiro pilha">
                     <div className="linha"><span className="cresce">Gols sofridos</span><Contador valor={x.gols_sofridos ?? golsContra} onChange={(n) => setP(j.id, { gols_sofridos: n })} rotulo={`gols sofridos por ${j.nome}`} /></div>
                     <div className="linha"><span className="cresce">Defesas</span><Contador valor={x.defesas} onChange={(n) => setP(j.id, { defesas: n })} rotulo={`defesas de ${j.nome}`} /></div>
-                    <div className="linha"><span className="cresce">⭐ Defesas difíceis</span><Contador valor={x.defesas_dificeis} onChange={(n) => setP(j.id, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${j.nome}`} /></div>
-                    <div className="linha"><span className="cresce">🥅 Pênaltis defendidos (no jogo)</span><Contador valor={x.penaltis_defendidos} onChange={(n) => setP(j.id, { penaltis_defendidos: n })} rotulo={`pênaltis defendidos por ${j.nome}`} /></div>
+                    <div className="linha"><span className="cresce">Defesas difíceis</span><Contador valor={x.defesas_dificeis} onChange={(n) => setP(j.id, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${j.nome}`} /></div>
+                    <div className="linha"><span className="cresce">Pênaltis defendidos (no jogo)</span><Contador valor={x.penaltis_defendidos} onChange={(n) => setP(j.id, { penaltis_defendidos: n })} rotulo={`pênaltis defendidos por ${j.nome}`} /></div>
                     <textarea id={`lj-relato-${j.id}`} rows={2} placeholder="Conte as defesas difíceis (opcional)" value={x.relato_defesas} onChange={(e) => setP(j.id, { relato_defesas: e.target.value })} aria-label="Relato das defesas" />
                   </div>
                 )}
                 <div className="linha"><span className="cresce">Assistências</span><Contador valor={x.assistencias} onChange={(n) => setP(j.id, { assistencias: n })} rotulo={`assistências de ${j.nome}`} /></div>
                 {souTecnico && !detalhes && (
-                  <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}>⭐ Craque da partida</button>
+                  <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque da partida</button>
                 )}
                 {detalhes && <>
                 <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n })} rotulo={`amarelos de ${j.nome}`} /></div>
@@ -592,7 +593,7 @@ export function LancarJogo() {
                     <button type="button" className="chip" aria-pressed={x.suspenso_proximo} onClick={() => setP(j.id, { suspenso_proximo: !x.suspenso_proximo })}>Suspenso no próximo</button>
                   )}
                   <button type="button" className="chip" aria-pressed={x.titular} onClick={() => setP(j.id, { titular: !x.titular })}>{x.titular ? 'Titular' : 'Reserva'}</button>
-                  <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}>⭐ Craque do jogo</button>
+                  <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque do jogo</button>
                 </div>
                 <input id={`lj-obs-${j.id}`} placeholder="Como foi o gol / observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
                 </>}
@@ -619,7 +620,7 @@ export function LancarJogo() {
       )}
 
       {detalhes && <label className="campo">
-        📝 Resenha do jogo (opcional)
+        Resenha do jogo (opcional)
         <textarea id="lj-resumo" rows={4} placeholder="Conte como foi: o clima, os lances, como saíram os gols, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
       </label>}
 

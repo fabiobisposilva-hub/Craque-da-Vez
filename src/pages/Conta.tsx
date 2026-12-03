@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Erro, Rodape, Topo } from '../components/Comuns';
@@ -56,12 +57,12 @@ export function Conta() {
       </section>
 
       {admin && (
-        <Link to="/admin" className="btn btn-primario">📊 Painel do administrador{pendentes > 0 && <span className="bolinha" aria-label={`${pendentes} aguardando liberação`}>{pendentes}</span>}</Link>
+        <Link to="/admin" className="btn btn-primario"><Ic n="grafico" /> Painel do administrador{pendentes > 0 && <span className="bolinha" aria-label={`${pendentes} aguardando liberação`}>{pendentes}</span>}</Link>
       )}
 
       {meus.length > 0 && (
         <section className="pilha">
-          <h2>👨‍👩‍👦 Família e acessos</h2>
+          <h2>Família e acessos</h2>
           <p className="muted small">Convide a família, veja quem está usando e bloqueie ou libere cada pessoa.</p>
           {meus.map((j) => (
             aberto === j.id || meus.length === 1 ? (
@@ -91,7 +92,7 @@ export function Conta() {
       </form>
 
       <section className="cartao pilha">
-        <h3>🔒 Privacidade</h3>
+        <h3>Privacidade</h3>
         <Link to="/conta/privacidade" className="btn btn-primario">Abrir Privacidade</Link>
         <p className="muted small">
           Fotos dos atletas só aparecem para a família. Para outras pessoas, aparecem só o apelido, o time, a categoria e as estatísticas. Nome, data de nascimento e local e horário de jogos futuros nunca aparecem.

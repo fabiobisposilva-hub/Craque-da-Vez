@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { useNavigate } from 'react-router-dom';
 import { iniciais, type Jogador } from '../lib/tipos';
 
@@ -51,7 +52,7 @@ export function EscolherImagem({ id, onArquivo, children, className = 'btn btn-f
 /** V/E/D do jogo, ou "Em andamento" quando o resultado final ainda não foi salvo. */
 export function ResultadoDoJogo({ jogo }: { jogo: { resultado: 'V' | 'E' | 'D'; encerrado?: boolean; data_hora: string } }) {
   if (jogo.encerrado === false && new Date(jogo.data_hora).getTime() <= Date.now())
-    return <span className="res res-andamento" title="Em andamento" aria-label="Em andamento">🟡</span>;
+    return <span className="res res-andamento" title="Em andamento" aria-label="Em andamento"><Ic n="relogio" t={16} /></span>;
   return <Resultado r={jogo.resultado} />;
 }
 
@@ -99,12 +100,12 @@ export function TipoJogo({ jogo, campeonato }: {
   if (jogo.tipo === 'campeonato')
     return (
       <span className="tipo-jogo tipo-campeonato">
-        🏆 {campeonato?.nome ?? 'Campeonato'}{jogo.fase ? ` · ${fases[jogo.fase] ?? jogo.fase}` : ''}
+        <Ic n="trofeu" t={14} /> {campeonato?.nome ?? 'Campeonato'}{jogo.fase ? ` · ${fases[jogo.fase] ?? jogo.fase}` : ''}
       </span>
     );
-  if (jogo.tipo === 'treino') return <span className="tipo-jogo tipo-treino">⚽ Treino</span>;
-  if (jogo.tipo === 'pelada') return <span className="tipo-jogo tipo-treino">🏃 Pelada</span>;
-  return <span className="tipo-jogo tipo-amistoso">🤝 Amistoso</span>;
+  if (jogo.tipo === 'treino') return <span className="tipo-jogo tipo-treino"><Ic n="apito" t={14} /> Treino</span>;
+  if (jogo.tipo === 'pelada') return <span className="tipo-jogo tipo-treino"><Ic n="bola" t={14} /> Pelada</span>;
+  return <span className="tipo-jogo tipo-amistoso"><Ic n="usuarios" t={14} /> Amistoso</span>;
 }
 
 /** Rodapé com créditos e links legais. */
@@ -114,7 +115,7 @@ export function Rodape() {
     <footer className="rodape">
       <p className="rodape-marca">Craque da Vez <span>· Hoje o destaque é você</span></p>
       <p>Desenvolvido por <b>Miguel</b> e <b>Fábio Bispo</b></p>
-      <p><a className="rodape-zap" href="https://wa.me/5561992195242" target="_blank" rel="noopener noreferrer">💬 Fale conosco no WhatsApp</a></p>
+      <p><a className="rodape-zap" href="https://wa.me/5561992195242" target="_blank" rel="noopener noreferrer"><Ic n="whatsapp" t={16} /> Fale conosco no WhatsApp</a></p>
       <p>© {ano === 2026 ? '2026' : `2026–${ano}`} Craque da Vez. Todos os direitos reservados.</p>
       <p className="rodape-links">
         <a href="/termos">Termos de Uso</a>
@@ -130,8 +131,8 @@ export function Rodape() {
 
 /** Destaque grande para jogo decisivo: Final (dourado) e Disputa de 3º lugar (bronze). */
 export function SeloDecisivo({ fase }: { fase: string | null | undefined }) {
-  if (fase === 'final') return <div className="selo-decisivo final">🏆 GRANDE FINAL 🏆</div>;
-  if (fase === 'terceiro') return <div className="selo-decisivo terceiro">🥉 DISPUTA DE 3º LUGAR</div>;
+  if (fase === 'final') return <div className="selo-decisivo final"><Ic n="trofeu" t={16} /> Grande final</div>;
+  if (fase === 'terceiro') return <div className="selo-decisivo terceiro"><Ic n="medalha" t={16} /> Disputa de 3º lugar</div>;
   return null;
 }
 export const classeDecisivo = (fase: string | null | undefined) => (fase === 'final' ? ' jogo-final' : fase === 'terceiro' ? ' jogo-terceiro' : '');

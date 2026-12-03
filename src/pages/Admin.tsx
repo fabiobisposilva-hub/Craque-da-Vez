@@ -46,16 +46,16 @@ function CartaoPessoa({ p, novo, onDefinir, ocupado }: { p: Pessoa; novo: boolea
         <b className="cresce">{p.nome || '(sem nome)'}</b>
         {novo && <span className="selo">🆕 novo</span>}
         {p.aprovacao === 'pendente' && <span className="selo">⏳ aguardando</span>}
-        {p.aprovacao === 'recusado' && <span className="selo">⛔ recusado</span>}
+        {p.aprovacao === 'recusado' && <span className="selo">recusado</span>}
       </div>
-      <p className="small">✉️ {p.email} {p.email_confirmado ? '✅' : <span className="muted">(e-mail não confirmado)</span>}</p>
-      {p.telefone && <p className="small">📱 <a className="link" href={`https://wa.me/55${p.telefone.replace(/\D/g, '').replace(/^55/, '')}`} target="_blank" rel="noopener noreferrer">{p.telefone}</a></p>}
+      <p className="small">{p.email} {p.email_confirmado ? '' : <span className="muted">(e-mail não confirmado)</span>}</p>
+      {p.telefone && <p className="small"><a className="link" href={`https://wa.me/55${p.telefone.replace(/\D/g, '').replace(/^55/, '')}`} target="_blank" rel="noopener noreferrer">{p.telefone}</a></p>}
       <p className="muted small">Entrou em {dia(p.criado_em)} · último uso: {quando(p.visto_em)}</p>
-      {p.cadastrou.length > 0 && <p className="small">⚽ Cadastrou: {p.cadastrou.map((a) => `${a.apelido} (${a.categoria}${a.times ? ` · ${a.times}` : ''})`).join('; ')}</p>}
-      {p.convidado_em.length > 0 && <p className="small">👥 Convidado em: {p.convidado_em.map((a) => `${a.apelido} (${a.parentesco ?? '—'}, ${PAPEL[a.papel] ?? a.papel}${a.status !== 'ativo' ? `, ${a.status}` : ''})`).join('; ')}</p>}
+      {p.cadastrou.length > 0 && <p className="small">Cadastrou: {p.cadastrou.map((a) => `${a.apelido} (${a.categoria}${a.times ? ` · ${a.times}` : ''})`).join('; ')}</p>}
+      {p.convidado_em.length > 0 && <p className="small">Convidado em: {p.convidado_em.map((a) => `${a.apelido} (${a.parentesco ?? '—'}, ${PAPEL[a.papel] ?? a.papel}${a.status !== 'ativo' ? `, ${a.status}` : ''})`).join('; ')}</p>}
       <div className="linha" style={{ gap: 8, flexWrap: 'wrap' }}>
-        {p.aprovacao !== 'liberado' && <button className="btn btn-primario btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'liberado')}>✅ Liberar</button>}
-        {p.aprovacao !== 'recusado' && <button className="btn btn-contorno btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'recusado')}>{p.aprovacao === 'liberado' ? '⛔ Bloquear conta' : '⛔ Recusar'}</button>}
+        {p.aprovacao !== 'liberado' && <button className="btn btn-primario btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'liberado')}>Liberar</button>}
+        {p.aprovacao !== 'recusado' && <button className="btn btn-contorno btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'recusado')}>{p.aprovacao === 'liberado' ? 'Bloquear conta' : 'Recusar'}</button>}
       </div>
     </div>
   );
@@ -129,14 +129,14 @@ export function Admin() {
 
       <div className="chips">
         <button className="chip" aria-pressed={aba === 'aguardando'} onClick={() => setAba('aguardando')}>⏳ Aguardando ({pendentes.length})</button>
-        <button className="chip" aria-pressed={aba === 'pessoas'} onClick={() => setAba('pessoas')}>👥 Pessoas ({c?.pessoas.length ?? 0})</button>
-        <button className="chip" aria-pressed={aba === 'atletas'} onClick={() => setAba('atletas')}>⚽ Atletas ({c?.atletas.length ?? 0})</button>
+        <button className="chip" aria-pressed={aba === 'pessoas'} onClick={() => setAba('pessoas')}>Pessoas ({c?.pessoas.length ?? 0})</button>
+        <button className="chip" aria-pressed={aba === 'atletas'} onClick={() => setAba('atletas')}>Atletas ({c?.atletas.length ?? 0})</button>
       </div>
 
       {aba !== 'aguardando' && <input placeholder="Buscar por nome, e-mail, celular ou atleta" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar" />}
 
       {aba === 'aguardando' && (pendentes.length === 0
-        ? <p className="muted small">Ninguém aguardando liberação. 👍</p>
+        ? <p className="muted small">Ninguém aguardando liberação.</p>
         : pendentes.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} />))}
 
       {aba === 'pessoas' && pessoas.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} />)}

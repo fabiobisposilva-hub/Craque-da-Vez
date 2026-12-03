@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { useCallback, useEffect, useState } from 'react';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { nomeParentesco } from '../lib/tipos';
@@ -55,13 +56,13 @@ export function Interacoes({ jogoId, jogadorId, alvo, meuId, podeApagarTodos, da
     <div className="interacoes">
       <div className="linha" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className="chip" aria-pressed={curti} disabled={ocupado} onClick={curtir}>
-          {curti ? '❤️' : '🤍'} {curtidas.length > 0 ? curtidas.length : ''} Curtir
+          <Ic n="coracao" t={16} className={curti ? 'ic-curtido' : ''} /> {curtidas.length > 0 ? curtidas.length : ''} Curtir
         </button>
         <button type="button" className="chip" aria-expanded={abrir} onClick={() => setAbrir(!abrir)}>
-          💬 {comentarios.length > 0 ? comentarios.length : ''} Comentar
+          <Ic n="comentario" t={16} /> {comentarios.length > 0 ? comentarios.length : ''} Comentar
         </button>
       </div>
-      {curtidas.length > 0 && <p className="muted small">❤️ {curtidas.map(quem).join(', ')}</p>}
+      {curtidas.length > 0 && <p className="muted small"><Ic n="coracao" t={13} className="ic-curtido" /> {curtidas.map(quem).join(', ')}</p>}
       {(abrir || comentarios.length > 0) && (
         <div className="pilha" style={{ gap: 6 }}>
           {comentarios.map((c) => (

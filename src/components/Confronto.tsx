@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { Escudo, Resultado } from './Comuns';
 import { emAndamento, type Jogo, type Time } from '../lib/tipos';
 
@@ -27,7 +28,7 @@ export function quantoFalta(iso: string, agora = new Date()) {
 export function SeloAgendado({ data }: { data: string }) {
   return (
     <div className="selo-agendado">
-      <span className="selo-agendado-palavra">📅 Agendado</span>
+      <span className="selo-agendado-palavra"><Ic n="agenda" t={14} /> Agendado</span>
       <span className="selo-agendado-data">{dataDoJogo(data)}</span>
       <span className="selo-agendado-falta">{quantoFalta(data)}</span>
     </div>
@@ -52,7 +53,7 @@ export function Confronto({ jogo, time, escudoAdversario }: {
           <b className="confronto-vs">vs</b>
         ) : (
           <>
-            {emAndamento(jogo) ? <span className="selo-andamento">🟡 Em andamento</span> : <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>}
+            {emAndamento(jogo) ? <span className="selo-andamento"><Ic n="relogio" t={14} /> Em andamento</span> : <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>}
             {jogo.penaltis && jogo.penaltis_pro != null && jogo.penaltis_contra != null && (
               <span className="penaltis-mini">({jogo.penaltis_pro} × {jogo.penaltis_contra} pên.)</span>
             )}

@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { mensagemDeErro, supabase } from '../lib/supabase';
@@ -6,7 +7,7 @@ import { Erro, Escudo, Topo } from '../components/Comuns';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { chamarDe, contaNasEstatisticas, FASES, iconePremio, nomePremio, PREMIOS_ESCOLHA, SITUACOES, type TipoPremio } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, FASES, iconeDoPremio, nomePremio, PREMIOS_ESCOLHA, SITUACOES, type TipoPremio } from '../lib/tipos';
 
 /** Um campeonato: resumo e só os jogos dele (como um filtro). */
 export function CampeonatoDetalhe() {
@@ -88,7 +89,7 @@ export function CampeonatoDetalhe() {
 
       {meus.length > 0 && (
         <section className="cartao pilha" style={{ gap: 6 }}>
-          <h3>⚽ {meus.length === 1 ? `${chamarDe(meus[0].j!)} no campeonato` : 'Seus atletas no campeonato'}</h3>
+          <h3>{meus.length === 1 ? `${chamarDe(meus[0].j!)} no campeonato` : 'Seus atletas no campeonato'}</h3>
           {meus.map(({ j, gols, assist, jogos }) => (
             <p key={j!.id} className="linha small" style={{ gap: 10 }}>
               <span className="cresce">{meus.length > 1 && <b>{chamarDe(j!)} · </b>}{jogos} jogo{jogos === 1 ? '' : 's'}</span>
@@ -101,7 +102,7 @@ export function CampeonatoDetalhe() {
       )}
 
       <section className="cartao pilha" style={{ gap: 8 }}>
-        <h3>🏅 Prêmios individuais</h3>
+        <h3>Prêmios individuais</h3>
         {premiosDaqui.length === 0 && (
           <p className="muted small">
             {c.situacao === 'andamento'
@@ -113,12 +114,12 @@ export function CampeonatoDetalhe() {
           const j = d.jogadores.find((x) => x.id === p.jogador_id);
           return (
             <div key={p.id} className="linha" style={{ gap: 10 }}>
-              <span style={{ fontSize: 26 }} aria-hidden="true">{iconePremio(p.tipo)}</span>
+              <span className="premio-icone"><Ic n={iconeDoPremio(p.tipo)} t={22} /></span>
               <div className="cresce" style={{ minWidth: 0 }}>
                 <b>{nomePremio(p)}</b>
                 <p className="muted small">{j ? chamarDe(j) : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gol${p.gols === 1 ? '' : 's'}` : ''}</p>
               </div>
-              {(doTecnico ? souTecnico : podeEditar(d, p.jogador_id)) && <button className="btn-icone" aria-label="Tirar prêmio" onClick={() => tirarPremio(p.id)}>🗑️</button>}
+              {(doTecnico ? souTecnico : podeEditar(d, p.jogador_id)) && <button className="btn-icone" aria-label="Tirar prêmio" onClick={() => tirarPremio(p.id)}><Ic n="lixeira" t={18} /></button>}
             </div>
           );
         })}
@@ -130,7 +131,7 @@ export function CampeonatoDetalhe() {
               </div>
             )}
             <div className="chips">
-              {PREMIOS_ESCOLHA.map(([k, nome, ic]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}>{ic} {nome}</button>)}
+              {PREMIOS_ESCOLHA.map(([k, nome]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}><Ic n={iconeDoPremio(k)} t={14} /> {nome}</button>)}
             </div>
             <Erro msg={erro} />
             <div className="grade-2">

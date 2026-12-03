@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Escudo, Rodape } from '../components/Comuns';
@@ -43,7 +44,7 @@ export function Inicio() {
       {notas.length > 0 && (
         <section className="cartao pilha" aria-label="Novidades">
           <div className="secao-titulo">
-            <h3>🔔 Novidades</h3>
+            <h3 className="linha" style={{ gap: 6 }}><Ic n="sino" /> Novidades</h3>
             <button className="link" onClick={marcarLidas}>Ok, vi</button>
           </div>
           {notas.map((n) => <p key={n.id} className="small">{textoNotificacao(n)}</p>)}
@@ -52,14 +53,14 @@ export function Inicio() {
 
       {autorizados && d.jogadores.filter((j) => (d.papeis[j.id] === 'titular' || d.papeis[j.id] === 'responsavel') && idadeEmAnos(j.data_nascimento) < 18 && !autorizados.has(j.id)).slice(0, 1).map((j) => (
         <Link key={j.id} to={`/conta/privacidade#atleta-${j.id}`} className="aviso" style={{ textDecoration: 'none', display: 'block' }}>
-          <b style={{ color: 'var(--text)' }}>🔒 Falta a sua autorização</b> para o uso dos dados de {j.apelido}, como pede a LGPD. Toque aqui para revisar e autorizar.
+          <b style={{ color: 'var(--text)' }}>Falta a sua autorização</b> para o uso dos dados de {j.apelido}, como pede a LGPD. Toque aqui para revisar e autorizar.
         </Link>
       ))}
 
       {d.erro && <div className="erro">{d.erro}</div>}
       {!d.carregando && d.jogadores.length === 0 && (
         <div className="vazio">
-          <div className="bola" aria-hidden="true">⚽</div>
+          <div className="bola"><Ic n="bola" t={40} /></div>
           <h3>Cadastre o primeiro jogador</h3>
           <p className="muted small">A categoria sai pelo ano de nascimento.</p>
           <Link to="/jogador/novo" className="btn btn-primario">Cadastrar jogador</Link>
@@ -85,7 +86,7 @@ export function Inicio() {
                 </div>
                 <span className="seta" aria-hidden="true">›</span>
               </div>
-              {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? '🏆 FINAL' : proximo.fase === 'terceiro' ? '🥉 Disputa de 3º' : '📅 Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
+              {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? 'Final' : proximo.fase === 'terceiro' ? 'Disputa de 3º' : 'Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
           );
         })}
