@@ -93,7 +93,7 @@ export function Inicio() {
                 </div>
                 <span className="seta" aria-hidden="true">›</span>
               </div>
-              {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? 'Final' : proximo.fase === 'terceiro' ? 'Disputa de 3º' : 'Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
+              {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? 'Final' : proximo.fase === 'semifinal' ? 'Semifinal' : proximo.fase === 'terceiro' ? 'Disputa de 3º e 4º' : 'Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
           );
         })}

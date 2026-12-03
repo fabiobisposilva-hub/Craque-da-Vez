@@ -530,3 +530,12 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .campo-senha { position: relative; display: block; }
 .campo-senha input { padding-right: 84px; }
 .campo-senha .link { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; }
+/* Jogos decisivos (final, semi, 3º e 4º): faixa forte, como antes */
+.faixa-decisiva { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 12px;
+  font: 800 20px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+.faixa-decisiva.final { color: #1A1300; background: linear-gradient(135deg, #F6D77A, #D4A93C 55%, #B8862A); box-shadow: 0 6px 18px rgba(212, 169, 60, 0.28); }
+.faixa-decisiva.semi { color: #121821; background: linear-gradient(135deg, #EEF2F6, #B9C3D0 60%, #8E9AAA); }
+.faixa-decisiva.terceiro { color: #fff; background: linear-gradient(135deg, #D29A6C, #A8693F 60%, #8A532F); }
+.cartao.jogo-final { border: 2px solid #D4A93C; }
+.cartao.jogo-semi { border: 2px solid #B9C3D0; }
+.cartao.jogo-terceiro { border: 2px solid #B07445; }

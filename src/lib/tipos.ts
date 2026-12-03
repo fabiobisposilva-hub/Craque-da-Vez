@@ -175,7 +175,7 @@ export const FASES = [
   ['oitavas', 'Oitavas'],
   ['quartas', 'Quartas'],
   ['semifinal', 'Semifinal'],
-  ['terceiro', 'Disputa de 3º lugar'],
+  ['terceiro', 'Disputa de 3º e 4º lugar'],
   ['final', 'Final'],
 ] as const;
 

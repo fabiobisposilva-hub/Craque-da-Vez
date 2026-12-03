@@ -96,7 +96,7 @@ export function TipoJogo({ jogo, campeonato }: {
   jogo: { tipo: 'amistoso' | 'treino' | 'pelada' | 'campeonato'; fase: string | null };
   campeonato?: { nome: string } | null;
 }) {
-  const fases: Record<string, string> = { grupos: 'Grupos', oitavas: 'Oitavas', quartas: 'Quartas', semifinal: 'Semifinal', terceiro: 'Disputa de 3º', final: 'Final' };
+  const fases: Record<string, string> = { grupos: 'Grupos', oitavas: 'Oitavas', quartas: 'Quartas', semifinal: 'Semifinal', terceiro: 'Disputa de 3º e 4º', final: 'Final' };
   if (jogo.tipo === 'campeonato')
     return (
       <span className="tipo-jogo tipo-campeonato">
@@ -129,10 +129,11 @@ export function Rodape() {
   );
 }
 
-/** Destaque grande para jogo decisivo: Final (dourado) e Disputa de 3º lugar (bronze). */
+/** Faixa forte só para jogos decisivos: Final (ouro), Semifinal (prata) e Disputa de 3º e 4º (bronze). Fase de grupos fica limpa. */
 export function SeloDecisivo({ fase }: { fase: string | null | undefined }) {
-  if (fase === 'final') return <div className="selo-decisivo final"><Ic n="trofeu" t={16} /> Grande final</div>;
-  if (fase === 'terceiro') return <div className="selo-decisivo terceiro"><Ic n="medalha" t={16} /> Disputa de 3º lugar</div>;
+  if (fase === 'final') return <div className="faixa-decisiva final"><Ic n="trofeu" t={22} /> Grande final <Ic n="trofeu" t={22} /></div>;
+  if (fase === 'semifinal') return <div className="faixa-decisiva semi"><Ic n="medalha" t={22} /> Semifinal</div>;
+  if (fase === 'terceiro') return <div className="faixa-decisiva terceiro"><Ic n="medalha" t={22} /> Disputa de 3º e 4º lugar</div>;
   return null;
 }
-export const classeDecisivo = (fase: string | null | undefined) => (fase === 'final' ? ' jogo-final' : fase === 'terceiro' ? ' jogo-terceiro' : '');
+export const classeDecisivo = (fase: string | null | undefined) => (fase === 'final' ? ' jogo-final' : fase === 'semifinal' ? ' jogo-semi' : fase === 'terceiro' ? ' jogo-terceiro' : '');
