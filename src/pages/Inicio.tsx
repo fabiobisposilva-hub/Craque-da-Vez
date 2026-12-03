@@ -1,3 +1,4 @@
+import { ConviteDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -48,6 +49,7 @@ export function Inicio() {
       <div className="marca-dagua" aria-hidden="true" />
       <Logo />
 
+      <ConviteDigital />
       {notas.length > 0 && (
         <section className="cartao pilha" aria-label="Novidades">
           <div className="secao-titulo">

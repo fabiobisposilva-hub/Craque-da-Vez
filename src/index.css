@@ -539,3 +539,5 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .cartao.jogo-final { border: 2px solid #D4A93C; }
 .cartao.jogo-semi { border: 2px solid #B9C3D0; }
 .cartao.jogo-terceiro { border: 2px solid #B07445; }
+.btn-digital { min-height: 56px; font-size: 16px; }
+.convite-digital-ic { width: 48px; height: 48px; border-radius: 14px; background: var(--surface-2); display: grid; place-items: center; flex: none; }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Erro, Rodape } from '../components/Comuns';
 import { Logo } from '../components/Logo';
 import { BotaoGoogle } from '../components/BotaoGoogle';
+import { BotaoEntrarDigital } from '../components/Digital';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 
 export function Entrar() {
@@ -32,6 +33,7 @@ export function Entrar() {
   return (
     <main className="tela sem-menu" style={{ paddingTop: 40 }}>
       <Logo compacto />
+      <BotaoEntrarDigital />
       <Link to="/criar-conta" className="btn btn-primario" style={{ marginTop: 8 }}>Criar conta grátis</Link>
       <BotaoGoogle />
       <form className="pilha" onSubmit={entrar}>

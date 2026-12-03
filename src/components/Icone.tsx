@@ -34,6 +34,7 @@ const D: Record<string, React.ReactNode> = {
   apito: <><circle cx="9" cy="14" r="5" /><path d="M13 11h8v3h-5M9 9V5" /></>,
   celular: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
   email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  digital: <path d="M12 11v3a9 9 0 0 1-1.5 5M8.5 8.5A5 5 0 0 1 17 12v1.5a14 14 0 0 1-1 5M6 11a6 6 0 0 1 .7-2.8M7 15a12 12 0 0 1-.6 3M12 7a5 5 0 0 0-1 .1M4 9.5a9 9 0 0 1 15.5-3M20 12v1.5" />,
   instalar: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 7v7M9 11l3 3 3-3" /></>,
 };
 

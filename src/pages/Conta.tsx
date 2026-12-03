@@ -1,3 +1,4 @@
+import { ConfigDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -97,6 +98,8 @@ export function Conta() {
         <Erro msg={erro} />
         <button className="btn btn-primario">Usar código</button>
       </form>
+
+      <ConfigDigital />
 
       <section className="cartao pilha">
         <h3>Privacidade</h3>
