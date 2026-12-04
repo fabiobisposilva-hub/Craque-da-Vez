@@ -7,8 +7,12 @@ import { lerJogadorAtivo } from '../lib/ativo';
  * Início: só a logo (marca-d'água). Depois de tocar no jogador, todas as telas mostram o papel de parede
  * que ESTA pessoa escolheu para ele (o jogador ativo). Cada usuário vê só o seu.
  */
+/** Páginas abertas (enviadas para quem ainda não usa o app): só a logo, nunca a foto de um atleta. */
+const PAGINAS_ABERTAS = ['/instalar', '/termos', '/privacidade'];
+
 function alvoDaRota(caminho: string): string | null {
   if (caminho === '/') return null;
+  if (PAGINAS_ABERTAS.some((p) => caminho === p || caminho.startsWith(p + '/'))) return null;
   const m = caminho.match(/^\/jogador\/([0-9a-f-]{36})/);
   return m ? m[1] : lerJogadorAtivo();
 }
