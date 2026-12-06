@@ -81,10 +81,6 @@ export function LancarJogo() {
   const time = d.times.find((t) => t.id === timeId);
   const temporada = Number(dataHora.slice(0, 4)) || new Date().getFullYear();
 
-  // Começa no primeiro time disponível
-  useEffect(() => {
-    if (!jogoId && timesDisponiveis.length && !timesDisponiveis.some((t) => t.id === timeId)) setTimeId(timesDisponiveis[0].id);
-  }, [d.times, timeId]);
 
   useEffect(() => {
     if (!timeId) return;
@@ -133,6 +129,29 @@ export function LancarJogo() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   const timesDisponiveis = d.times.filter((t) =>
     (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || (t.dono_id === d.meuId && t.tipo === 'tecnico'));
+  // Começa no time do último jogo lançado (ou no primeiro disponível)
+  const ultimoJogo = useMemo(() => {
+    const ids = new Set(timesDisponiveis.map((t) => t.id));
+    return d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && new Date(g.data_hora).getTime() <= Date.now())
+      .sort((a, b) => b.data_hora.localeCompare(a.data_hora))[0];
+  }, [d.jogos, timesDisponiveis.map((t) => t.id).join()]);
+  useEffect(() => {
+    if (!jogoId && timesDisponiveis.length && !timesDisponiveis.some((t) => t.id === timeId))
+      setTimeId(ultimoJogo && timesDisponiveis.some((t) => t.id === ultimoJogo.time_id) ? ultimoJogo.time_id : timesDisponiveis[0].id);
+  }, [d.times, timeId, ultimoJogo]);
+  // Repete categoria e campeonato (se ainda em andamento) do último jogo deste time
+  const [preenchido, setPreenchido] = useState('');
+  useEffect(() => {
+    if (jogoId || !timeId || preenchido === timeId) return;
+    const u = d.jogos.filter((g) => g.time_id === timeId && !g.substituido_por).sort((a, b) => b.data_hora.localeCompare(a.data_hora))[0];
+    setPreenchido(timeId);
+    if (!u) return;
+    if (u.categoria) setCategoria(u.categoria);
+    const camp = d.campeonatos.find((c) => c.id === u.campeonato_id);
+    if (camp && camp.situacao === 'andamento') { setTipo('campeonato'); setCampId(camp.id); }
+    else if (u.tipo !== 'campeonato') setTipo(u.tipo);
+  }, [timeId, d.jogos, d.campeonatos, jogoId, preenchido]);
+  const [ajustar, setAjustar] = useState(false);
   const elenco: Jogador[] = useMemo(() => {
     const ids = new Set(d.vinculos.filter((v) => v.time_id === timeId && v.status === 'ativo').map((v) => v.jogador_id));
     // Só os jogadores que eu posso lançar (família convidada só para ver fica de fora)
@@ -372,6 +391,19 @@ export function LancarJogo() {
       <Topo titulo={jogoId ? 'Editar jogo' : 'Lançar jogo'} voltar={!!jogoId} />
       {!jogoId && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
 
+      {!jogoId && !ajustar && time && categoria ? (
+        <button type="button" className="cartao linha resumo-jogo" onClick={() => setAjustar(true)}>
+          <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
+          <span className="cresce" style={{ minWidth: 0 }}>
+            <b>{time.nome}</b>
+            <span className="muted small" style={{ display: 'block' }}>
+              {categoria} · {tipo === 'campeonato' ? `${d.campeonatos.find((c) => c.id === campId)?.nome ?? novoCamp ?? 'Campeonato'}${fase ? ` · ${FASES.find(([k]) => k === fase)?.[1]}` : ''}` : tipo === 'amistoso' ? 'Amistoso' : tipo === 'treino' ? 'Treino' : 'Pelada'}
+            </span>
+          </span>
+          <span className="link small">Alterar</span>
+        </button>
+      ) : (
+        <>
       <label className="campo">
         Nosso time
         <select id="lj-time" value={timeId} onChange={(e) => { setTimeId(e.target.value); setParts({}); }}>
@@ -493,6 +525,9 @@ export function LancarJogo() {
         </div>
       )}
 
+        </>
+      )}
+
       <div className="grade-2">
         <label className="campo" style={{ gridColumn: '1 / -1' }}>
           Adversário
@@ -562,7 +597,7 @@ export function LancarJogo() {
         return (
           <section key={j.id} className="cartao pilha">
             <label className="toggle">
-              <b>{j.nome}</b>
+              <b>{chamarDe(j)}</b>
               <input type="checkbox" id={`lj-jogou-${j.id}`} checked={x.jogou} onChange={(e) => setP(j.id, { jogou: e.target.checked })} aria-label={`${j.nome} jogou`} />
             </label>
             {x.jogou && (

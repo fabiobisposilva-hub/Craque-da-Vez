@@ -11,7 +11,7 @@ import { lerJogadorAtivo } from '../lib/ativo';
 const PAGINAS_ABERTAS = ['/instalar', '/termos', '/privacidade'];
 
 function alvoDaRota(caminho: string): string | null {
-  if (caminho === '/') return null;
+  if (caminho === '/') { try { return sessionStorage.getItem('craque:inicio-atleta') ? lerJogadorAtivo() : null; } catch { return null; } }
   if (PAGINAS_ABERTAS.some((p) => caminho === p || caminho.startsWith(p + '/'))) return null;
   const m = caminho.match(/^\/jogador\/([0-9a-f-]{36})/);
   return m ? m[1] : lerJogadorAtivo();
@@ -21,8 +21,9 @@ function alvoDaRota(caminho: string): string | null {
 export function PapelDeParede() {
   const { pathname } = useLocation();
   const [ativo, setAtivo] = useState(lerJogadorAtivo);
+  const [, setVez] = useState(0);
   useEffect(() => {
-    const ouvir = () => setAtivo(lerJogadorAtivo());
+    const ouvir = () => { setAtivo(lerJogadorAtivo()); setVez((v) => v + 1); };
     window.addEventListener('craque:jogador-ativo', ouvir);
     return () => window.removeEventListener('craque:jogador-ativo', ouvir);
   }, []);

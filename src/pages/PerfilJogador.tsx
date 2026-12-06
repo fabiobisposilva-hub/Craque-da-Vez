@@ -26,8 +26,10 @@ function lerAba(): Aba {
   try { const a = sessionStorage.getItem('craque:aba-jogador'); return a === 'jogos' || a === 'estatisticas' || a === 'trofeus' ? a : 'resumo'; } catch { return 'resumo'; }
 }
 
-export function PerfilJogador() {
-  const { id } = useParams();
+export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: React.ReactNode } = {}) {
+  const params = useParams();
+  const id = jogadorId ?? params.id;
+  const noInicio = !!jogadorId;
   const d = useDados();
   const jogador = d.jogadores.find((j) => j.id === id);
   const [timeSel, setTimeSel] = useState('');
@@ -95,9 +97,10 @@ export function PerfilJogador() {
 
   return (
     <main className="tela">
+      {topo}
       {/* Cabeçalho */}
       <div className="cabeca-jogador">
-        <Link to="/" className="voltar" aria-label="Voltar ao início" style={{ textDecoration: 'none' }}>←</Link>
+        {noInicio ? <span /> : <Link to="/" className="voltar" aria-label="Voltar ao início" style={{ textDecoration: 'none' }}>←</Link>}
         <div className="chips" style={{ justifyContent: 'flex-end' }}>
           <EscolherImagem id="trocar-papel" desativado={!!enviando} onArquivo={trocarPapel}>{enviando === 'papel' ? 'Enviando…' : <><Ic n="imagem" t={16} /> Fundo</>}</EscolherImagem>
           {editor && <Link to={`/jogador/${jogador.id}/editar`} className="btn btn-fantasma btn-pequeno" aria-label="Alterar dados do jogador"><Ic n="editar" /></Link>}

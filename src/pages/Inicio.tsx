@@ -1,3 +1,4 @@
+import { PerfilJogador } from './PerfilJogador';
 import { ConviteDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
@@ -44,11 +45,9 @@ export function Inicio() {
     setNotas([]);
   }
 
-  return (
-    <main className="tela">
-      <div className="marca-dagua" aria-hidden="true" />
-      <Logo />
-
+  // Avisos do topo (no máximo um de cada tipo)
+  const avisos = (
+    <>
       <ConviteDigital />
       {notas.length > 0 && (
         <section className="cartao pilha" aria-label="Novidades">
@@ -66,6 +65,23 @@ export function Inicio() {
         </Link>
       ))}
 
+    </>
+  );
+
+  // Só um atleta: o Início já é a tela dele (um toque a menos)
+  const meus = d.jogadores.filter((j) => d.papeis[j.id]);
+  if (!d.carregando && meus.length === 1 && d.jogadores.length === 1) {
+    try { sessionStorage.setItem('craque:inicio-atleta', '1'); } catch { /* */ }
+    return <PerfilJogador jogadorId={meus[0].id} topo={avisos} />;
+  }
+  try { sessionStorage.removeItem('craque:inicio-atleta'); } catch { /* */ }
+
+  return (
+    <main className="tela">
+      <div className="marca-dagua" aria-hidden="true" />
+      <Logo />
+
+      {avisos}
       {d.erro && <div className="erro">{d.erro}</div>}
       {!d.carregando && d.jogadores.length === 0 && (
         <div className="vazio">

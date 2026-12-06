@@ -53,66 +53,66 @@ export function Conta() {
     else { esquecerConvite(); await atualizarDados(); nav(`/jogador/${data}`); }
   }
 
+  const [codigoAberto, setCodigoAberto] = useState(() => !!new URLSearchParams(loc.search).get('convite'));
   return (
     <main className="tela">
       <Topo titulo="Perfil" voltar={false} />
-      <section className="cartao">
-        <h2>{nome || 'Responsável'}</h2>
-        <p className="muted small">{sessao?.user.email}</p>
-        <form className="linha" style={{ gap: 8, marginTop: 10 }} onSubmit={async (e) => { e.preventDefault(); await supabase.rpc('atualizar_meu_celular', { p_telefone: celular }); setSalvoCel(true); }}>
+      {admin && (
+        <Link to="/admin" className="btn btn-fantasma"><Ic n="grafico" /> Painel do administrador{pendentes > 0 && <span className="bolinha" aria-label={`${pendentes} aguardando liberação`}>{pendentes}</span>}</Link>
+      )}
+
+      <span className="selo grupo-titulo">Minha conta</span>
+      <section className="cartao pilha" style={{ gap: 10 }}>
+        <div><h2>{nome || 'Responsável'}</h2><p className="muted small">{sessao?.user.email}</p></div>
+        <form className="linha" style={{ gap: 8 }} onSubmit={async (e) => { e.preventDefault(); await supabase.rpc('atualizar_meu_celular', { p_telefone: celular }); setSalvoCel(true); }}>
           <input id="conta-celular" type="tel" inputMode="tel" placeholder="Seu celular (opcional)" value={celular} onChange={(e) => { setCelular(e.target.value); setSalvoCel(false); }} aria-label="Celular (opcional)" />
           <button className="btn btn-fantasma btn-pequeno">{salvoCel ? 'Salvo' : 'Salvar'}</button>
         </form>
       </section>
-
-      {admin && (
-        <Link to="/admin" className="btn btn-primario"><Ic n="grafico" /> Painel do administrador{pendentes > 0 && <span className="bolinha" aria-label={`${pendentes} aguardando liberação`}>{pendentes}</span>}</Link>
-      )}
-
-      {meus.length > 0 && (
-        <section className="pilha">
-          <h2>Família e acessos</h2>
-          <p className="muted small">Convide a família, veja quem está usando e bloqueie ou libere cada pessoa.</p>
-          {meus.map((j) => (
-            aberto === j.id || meus.length === 1 ? (
-              <Familia key={j.id} jogadorId={j.id} nome={j.apelido || j.nome.split(' ')[0]} />
-            ) : (
-              <button key={j.id} className="cartao clicavel linha" style={{ font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' }} onClick={() => setAberto(j.id)}>
-                <b className="cresce">{j.apelido || j.nome.split(' ')[0]}</b>
-                <span className="muted small">Abrir ›</span>
-              </button>
-            )
-          ))}
-        </section>
-      )}
-
-      <form id="convite" className="cartao pilha" onSubmit={aceitar}>
-        <h3>Código de convite</h3>
-        <p className="muted small">Recebeu um código de convite da família? Digite aqui para acompanhar o atleta. (Código de time de técnico também funciona: o app leva você para entrar no time.)</p>
-        <input id="conta-codigo" required placeholder="Ex.: 3FA9C21B" autoCapitalize="characters" value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-label="Código de convite" />
-        <span className="selo">O que você é do atleta?</span>
-        <div className="chips">
-          {PARENTESCOS.map(([k, v]) => (
-            <button key={k} type="button" className="chip" aria-pressed={parentesco === k} onClick={() => setParentesco(k)}>{v}</button>
-          ))}
-        </div>
-        <Erro msg={erro} />
-        <button className="btn btn-primario">Usar código</button>
-      </form>
-
       <ConfigDigital />
 
-      <section className="cartao pilha">
-        <h3>Privacidade</h3>
-        <Link to="/conta/privacidade" className="btn btn-primario">Abrir Privacidade</Link>
-        <p className="muted small">
-          Fotos dos atletas só aparecem para a família. Para outras pessoas, aparecem só o apelido, o time, a categoria e as estatísticas. Nome, data de nascimento e local e horário de jogos futuros nunca aparecem.
-        </p>
-        <div className="chips">
-          <Link to="/termos" className="link">Termos de Uso</Link>
-          <Link to="/privacidade" className="link">Política de Privacidade</Link>
+      <span className="selo grupo-titulo">Família</span>
+      {meus.map((j) => (
+        aberto === j.id || meus.length === 1 ? (
+          <Familia key={j.id} jogadorId={j.id} nome={j.apelido || j.nome.split(' ')[0]} />
+        ) : (
+          <button key={j.id} className="cartao clicavel linha" style={{ font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' }} onClick={() => setAberto(j.id)}>
+            <b className="cresce">Família de {j.apelido || j.nome.split(' ')[0]}</b>
+            <span className="muted small">Abrir ›</span>
+          </button>
+        )
+      ))}
+      {codigoAberto ? (
+        <form id="convite" className="cartao pilha" onSubmit={aceitar}>
+          <h3>Tenho um código</h3>
+          <input id="conta-codigo" required placeholder="Ex.: 3FA9C21B" autoCapitalize="characters" value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-label="Código" />
+          <span className="selo">O que você é do atleta?</span>
+          <div className="chips">
+            {PARENTESCOS.map(([k, v]) => (
+              <button key={k} type="button" className="chip" aria-pressed={parentesco === k} onClick={() => setParentesco(k)}>{v}</button>
+            ))}
+          </div>
+          <p className="muted small">Serve para convite da família e para código de time de técnico.</p>
+          <Erro msg={erro} />
+          <button className="btn btn-primario">Usar código</button>
+        </form>
+      ) : (
+        <div className="grade-2">
+          <button className="btn btn-fantasma" onClick={() => setCodigoAberto(true)}>Tenho um código</button>
+          <Link to="/jogador/novo" className="btn btn-fantasma">+ Outro atleta</Link>
         </div>
-      </section>
+      )}
+
+      <span className="selo grupo-titulo">Privacidade e segurança</span>
+      <Link to="/conta/privacidade" className="cartao clicavel linha" style={{ textDecoration: 'none' }}>
+        <Ic n="cadeado" />
+        <span className="cresce"><b>Privacidade</b><br /><span className="muted small">Quem vê o quê, autorizações, baixar ou apagar dados</span></span>
+        <span className="muted">›</span>
+      </Link>
+      <div className="chips">
+        <Link to="/termos" className="link">Termos de Uso</Link>
+        <Link to="/privacidade" className="link">Política de Privacidade</Link>
+      </div>
 
       <button className="btn btn-contorno" onClick={() => supabase.auth.signOut()}>Sair</button>
       <Rodape />

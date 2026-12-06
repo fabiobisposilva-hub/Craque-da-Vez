@@ -83,7 +83,7 @@ export function Times() {
         <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl} onPronto={() => { setEntrando(false); d.recarregar(); }} />
       ) : (
         d.jogadores.length > 0 && (
-          <button className="btn btn-fantasma" onClick={() => setEntrando(true)}>Entrar no time de um técnico</button>
+          <button className="btn btn-fantasma" onClick={() => setEntrando(true)}>Tenho um código de time</button>
         )
       )}
     </main>
