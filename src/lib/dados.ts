@@ -21,8 +21,9 @@ const vazio: Dados = { meuId: null, jogadores: [], times: [], vinculos: [], jogo
 
 /** Tudo o que o usuário pode ver (a RLS do banco limita). Escala de família e time: cabe numa carga só. */
 export async function carregarTudo(): Promise<Dados> {
-  const { data: u } = await supabase.auth.getUser();
-  const meuId = u.user?.id ?? null;
+  // getSession lê do próprio celular (não vai ao servidor): mais rápido que getUser
+  const { data: sess } = await supabase.auth.getSession();
+  const meuId = sess.session?.user.id ?? null;
   const [j, t, v, g, p, c, a, r, k] = await Promise.all([
     supabase.from('jogadores').select('*').order('nome'),
     supabase.from('times').select('*').order('nome'),
@@ -80,22 +81,70 @@ export function escudoDoAdversario(d: Pick<Dados, 'adversarios' | 'meuId'>, nome
   return (iguais.find((a) => a.criado_por === d.meuId) ?? iguais[0])?.escudo_url ?? null;
 }
 
-export function useDados() {
-  const [dados, setDados] = useState<Dados>(vazio);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-  const recarregar = useCallback(async () => {
-    try {
-      setDados(await carregarTudo());
-      setErro(null);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String((e as { message?: string }).message ?? e));
-    } finally {
-      setCarregando(false);
-    }
-  }, []);
-  useEffect(() => {
-    recarregar();
-  }, [recarregar]);
-  return { ...dados, carregando, erro, recarregar };
+// ---------- Dados guardados uma vez e compartilhados por todas as telas ----------
+// Antes, cada tela pedia tudo de novo ao servidor (9 consultas). Agora: carrega uma vez,
+// mostra na hora o que já está no celular e atualiza por trás.
+const GUARDA = 'craque:dados:v1';
+let atual: Dados | null = null;
+let carregadoEm = 0;
+let pedido: Promise<void> | null = null;
+let ultimoErro: string | null = null;
+const ouvintes = new Set<() => void>();
+const avisar = () => ouvintes.forEach((f) => f());
+
+function lerGuardado(): Dados | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(GUARDA) ?? 'null') as Dados | null;
+    return g && Array.isArray(g.jogadores) ? g : null;
+  } catch { return null; }
 }
+function guardar(d: Dados) {
+  // Links de foto expiram em 10 min: não guardamos (a foto volta assim que atualizar)
+  const semLinks = { ...d, jogadores: d.jogadores.map((j) => ({ ...j, foto_link: null, capa_link: null })) };
+  try { localStorage.setItem(GUARDA, JSON.stringify(semLinks)); } catch { /* sem espaço: segue sem guardar */ }
+}
+atual = lerGuardado();
+
+export function esquecerDados() {
+  atual = null; carregadoEm = 0;
+  try { localStorage.removeItem(GUARDA); } catch { /* */ }
+  avisar();
+}
+supabase.auth.onAuthStateChange((evento, sessao) => {
+  if (evento === 'SIGNED_OUT') esquecerDados();
+  // Outra pessoa entrou neste aparelho: não mostrar os dados da anterior
+  else if (evento === 'SIGNED_IN' && atual && sessao && atual.meuId && atual.meuId !== sessao.user.id) { esquecerDados(); atualizar(); }
+});
+
+function atualizar(): Promise<void> {
+  if (!pedido) {
+    pedido = carregarTudo()
+      .then((d) => { atual = d; carregadoEm = Date.now(); ultimoErro = null; guardar(d); })
+      .catch((e) => { ultimoErro = e instanceof Error ? e.message : String((e as { message?: string }).message ?? e); })
+      .finally(() => { pedido = null; avisar(); });
+  }
+  return pedido;
+}
+
+export function useDados() {
+  const [, setVersao] = useState(0);
+  useEffect(() => {
+    const ouvir = () => setVersao((v) => v + 1);
+    ouvintes.add(ouvir);
+    // Atualiza por trás se nunca carregou do servidor ou se passou mais de 30 s
+    if (!carregadoEm || Date.now() - carregadoEm > 30000) atualizar();
+    return () => { ouvintes.delete(ouvir); };
+  }, []);
+  const recarregar = useCallback(() => atualizar(), []);
+  return { ...(atual ?? vazio), carregando: !atual && !ultimoErro, erro: ultimoErro, recarregar };
+}
+
+/** Algo recém-criado ainda não está nos dados guardados? Atualiza uma vez e avisa que está buscando. */
+const jaBuscado = new Set<string>();
+export function buscarSeFaltar(chave: string | undefined): boolean {
+  if (!chave || jaBuscado.has(chave)) return !!pedido;
+  jaBuscado.add(chave);
+  atualizar();
+  return true;
+}
+export const atualizarDados = () => atualizar();

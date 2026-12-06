@@ -10,7 +10,9 @@ export function Logo({ compacto = false }: { compacto?: boolean }) {
     return (
       <img
         className="logo"
-        src="/logo.png"
+        src="/logo.webp"
+        width={560}
+        decoding="async"
         alt="Craque da Vez: hoje o destaque é você"
         style={compacto ? { maxWidth: 180 } : undefined}
         onError={() => setSemImagem(true)}

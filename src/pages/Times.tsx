@@ -1,3 +1,4 @@
+import { atualizarDados } from '../lib/dados';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
-import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
@@ -138,6 +139,7 @@ export function NovoTime() {
     const ativo = lerJogadorAtivo();
     if (ativo && f.tipo === 'particular')
       await supabase.from('jogador_times').insert({ jogador_id: ativo, time_id: data.id, inicio: periodo.inicio || null, fim: periodo.fim || null });
+    await atualizarDados();
     nav(`/times/${data.id}`, { replace: true });
   }
 
@@ -225,6 +227,7 @@ export function TimeDetalhe() {
   }, [id]);
   const time = d.times.find((t) => t.id === id);
   if (d.carregando) return <main className="tela" aria-busy="true" />;
+  if (!time && buscarSeFaltar(id)) return <main className="tela" aria-busy="true" />;
   if (!time) return <main className="tela"><Topo titulo="Time" /><p className="muted">Time não encontrado.</p></main>;
 
   const souDono = time.dono_id === meuId;

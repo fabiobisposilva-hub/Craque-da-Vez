@@ -1,31 +1,36 @@
 import { Ic } from './components/Icone';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
 import { conviteGuardado, guardarConviteDoLink, supabase } from './lib/supabase';
 import { VERSAO_TERMOS } from './lib/tipos';
 
 guardarConviteDoLink();
-import { Admin } from './pages/Admin';
-import { CONTATO_WHATSAPP_LINK, Privacidade, Termos } from './pages/Legal';
-import { Instalar } from './pages/Instalar';
-import { PrivacidadeConfig } from './pages/PrivacidadeConfig';
+
+// Telas usadas de vez em quando: baixadas só quando abertas (app abre mais rápido)
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const Instalar = lazy(() => import('./pages/Instalar').then((m) => ({ default: m.Instalar })));
+const PrivacidadeConfig = lazy(() => import('./pages/PrivacidadeConfig').then((m) => ({ default: m.PrivacidadeConfig })));
+const EditarJogador = lazy(() => import('./pages/EditarJogador').then((m) => ({ default: m.EditarJogador })));
+const LancarJogo = lazy(() => import('./pages/LancarJogo').then((m) => ({ default: m.LancarJogo })));
+const CampeonatoDetalhe = lazy(() => import('./pages/CampeonatoDetalhe').then((m) => ({ default: m.CampeonatoDetalhe })));
+const Termos = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Termos })));
+const Privacidade = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacidade })));
+
+import { CONTATO_WHATSAPP_LINK } from './pages/contato';
 import { PapelDeParede } from './components/PapelDeParede';
 import { AuthProvider, useAuth } from './lib/auth';
 import { configurado } from './lib/supabase';
 import { Abertura } from './pages/Abertura';
 import { Conta } from './pages/Conta';
 import { CriarConta } from './pages/CriarConta';
-import { EditarJogador } from './pages/EditarJogador';
 import { Entrar, NovaSenha } from './pages/Entrar';
 import { Inicio } from './pages/Inicio';
 import { Agenda } from './pages/Agenda';
 import { JogoDetalhe } from './pages/JogoDetalhe';
-import { LancarJogo } from './pages/LancarJogo';
 import { PerfilJogador } from './pages/PerfilJogador';
 import { NovoTime, TimeDetalhe, Times } from './pages/Times';
-import { CampeonatoDetalhe } from './pages/CampeonatoDetalhe';
 
 function ComMenu() {
   return (
@@ -193,7 +198,7 @@ export default function App() {
     <div className="app">
       <AuthProvider>
         <BrowserRouter>
-          <Rotas />
+          <Suspense fallback={<Abertura />}><Rotas /></Suspense>
         </BrowserRouter>
       </AuthProvider>
     </div>

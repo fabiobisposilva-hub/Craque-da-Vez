@@ -1,3 +1,4 @@
+import { atualizarDados } from '../lib/dados';
 import { ConfigDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
@@ -49,7 +50,7 @@ export function Conta() {
     if (deTime === true) return nav(`/times?codigo=${encodeURIComponent(codigo.trim().toUpperCase())}`);
     const { data, error } = await supabase.rpc('aceitar_convite', { p_codigo: codigo, p_parentesco: parentesco });
     if (error) setErro(mensagemDeErro(error));
-    else { esquecerConvite(); nav(`/jogador/${data}`); }
+    else { esquecerConvite(); await atualizarDados(); nav(`/jogador/${data}`); }
   }
 
   return (

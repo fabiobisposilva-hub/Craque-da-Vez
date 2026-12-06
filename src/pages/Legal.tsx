@@ -1,7 +1,8 @@
 import { Rodape, Topo } from '../components/Comuns';
 
 /** E-mail de contato para dúvidas e pedidos sobre dados pessoais. Preencha quando tiver um. */
-export const CONTATO_WHATSAPP_LINK = 'https://wa.me/5561992195242';
+import { CONTATO_WHATSAPP_LINK } from './contato';
+export { CONTATO_WHATSAPP_LINK };
 const ATUALIZADO_EM = '27 de novembro de 2026';
 
 /**

@@ -5,7 +5,7 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { usePremios } from '../lib/premios';
 import { Erro, Escudo, Topo } from '../components/Comuns';
 import { LinhaJogo } from '../components/LinhaJogo';
-import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { chamarDe, contaNasEstatisticas, FASES, iconeDoPremio, nomePremio, PREMIOS_ESCOLHA, SITUACOES, type TipoPremio } from '../lib/tipos';
 
@@ -18,6 +18,7 @@ export function CampeonatoDetalhe() {
   const [erro, setErro] = useState<string | null>(null);
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const c = d.campeonatos.find((x) => x.id === id);
+  if (!c && buscarSeFaltar(id)) return <main className="tela" aria-busy="true" />;
   if (!c) return <main className="tela"><Topo titulo="Campeonato" /><p className="muted">Campeonato não encontrado.</p></main>;
   const time = d.times.find((t) => t.id === c.time_id);
   const jogos = d.jogos.filter((g) => g.campeonato_id === c.id && !g.substituido_por).sort((a, b) => b.data_hora.localeCompare(a.data_hora));

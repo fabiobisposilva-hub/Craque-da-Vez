@@ -11,9 +11,9 @@ export interface EscolhasTermo {
 export const escolhasVazias = (): EscolhasTermo => ({ responsavel: false, tratamento: false, tecnico: false, visibilidade: 'aprovados' });
 
 export const VIS_OPCOES: [Visibilidade, string][] = [
-  ['aprovados', 'Só pessoas que eu aprovar veem o apelido, o time e as estatísticas'],
-  ['publico', 'Público: apelido, time e estatísticas para todos os usuários'],
-  ['privado', 'Privado: só a família'],
+  ['aprovados', 'Só quem eu escolher'],
+  ['publico', 'Todos do app (só apelido, time e números)'],
+  ['privado', 'Só a família'],
 ];
 
 /** Termo de consentimento do responsável (Parte 2 do documento de privacidade, versão 1.1). */

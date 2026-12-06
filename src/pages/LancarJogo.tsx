@@ -1,3 +1,4 @@
+import { atualizarDados } from '../lib/dados';
 import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -209,7 +210,7 @@ export function LancarJogo() {
     if (!adversario.trim()) return 'Informe o adversário.';
     if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return 'Escolha o campeonato ou crie um novo.';
     const golsDosMeus = golsComConta() + golsSemConta(escalacao);
-    if (golsDosMeus > golsPro) return `Os gols dos jogadores (${golsDosMeus}) passam do placar do time (${golsPro}).`;
+    if (golsDosMeus > golsPro) return `O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'}, mas você marcou ${golsDosMeus}. Ajuste um dos dois.`;
     return null;
   }
 
@@ -258,6 +259,7 @@ export function LancarJogo() {
       await salvarEscalacao(idSalvo);
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
       if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
+      await atualizarDados();
       nav(`/jogo/${idSalvo}`, { replace: true });
     } catch (e) {
       setErro(mensagemDeErro(e));
@@ -401,7 +403,7 @@ export function LancarJogo() {
               onClick={() => { if (ano !== temporada) { setDataHora(`${ano}${dataHora.slice(4)}`); setAvisoAno(null); } }}>{ano}</button>
           ))}
         </div>
-        <legend className="selo" style={{ margin: '8px 0' }}>Categoria disputada (Sub-10, Sub-11…)</legend>
+        <legend className="selo" style={{ margin: '8px 0' }}>Categoria</legend>
         <div className="chips">
           {categorias.map((c) => <button key={c} type="button" className="chip" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{c}</button>)}
         </div>
@@ -625,7 +627,7 @@ export function LancarJogo() {
       </label>}
 
       <Erro msg={erro} />
-      <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : 'Salvar jogo'}</button>
+      <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : new Date(dataHora).getTime() > Date.now() ? 'Agendar jogo' : 'Salvar placar'}</button>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { atualizarDados } from '../lib/dados';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Erro, EscolherImagem, Topo } from '../components/Comuns';
@@ -82,6 +83,7 @@ export function EditarJogador() {
       await reg('visibilidade_perfil', f.visibilidade);
     }
     setSalvando(false);
+    await atualizarDados();
     nav(`/jogador/${jid}`, { replace: true });
   }
 
@@ -100,7 +102,7 @@ export function EditarJogador() {
               {imgs.foto
                 ? <button type="button" className="btn btn-fantasma btn-pequeno" disabled={!!enviando} onClick={() => arquivoDoLink(imgs.foto!).then(setRecortar).catch((e) => setErro(mensagemDeErro(e)))}>{enviando === 'foto' ? 'Enviando…' : 'Foto do jogador'}</button>
                 : <EscolherImagem id="ed-foto" desativado={!!enviando} onArquivo={(a) => setRecortar(a)}>{enviando === 'foto' ? 'Enviando…' : 'Foto do jogador'}</EscolherImagem>}
-              <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : 'Papel de parede do app'}</EscolherImagem>
+              <EscolherImagem id="ed-capa" desativado={!!enviando} onArquivo={(a) => trocar('capa', a)}>{enviando === 'capa' ? 'Enviando…' : 'Fundo da tela'}</EscolherImagem>
             </div>
           </div>
           {imgs.capa && <div style={{ height: 120, borderRadius: 12, backgroundImage: `url(${imgs.capa})`, backgroundSize: 'cover', backgroundPosition: 'center' }} aria-label="Capa atual" />}

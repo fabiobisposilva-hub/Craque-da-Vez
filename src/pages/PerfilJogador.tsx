@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
-import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
 import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
 import { definirPapel } from '../lib/papel';
@@ -65,6 +65,7 @@ export function PerfilJogador() {
   const todas = useMemo(() => (jogador ? linhasDoJogador(d.jogos, d.participacoes, jogador.id) : []), [d.jogos, d.participacoes, jogador]);
 
   if (d.carregando) return <main className="tela" aria-busy="true" />;
+  if (!jogador && buscarSeFaltar(id)) return <main className="tela" aria-busy="true" />;
   if (!jogador)
     return (
       <main className="tela">
@@ -98,7 +99,7 @@ export function PerfilJogador() {
       <div className="cabeca-jogador">
         <Link to="/" className="voltar" aria-label="Voltar ao início" style={{ textDecoration: 'none' }}>←</Link>
         <div className="chips" style={{ justifyContent: 'flex-end' }}>
-          <EscolherImagem id="trocar-papel" desativado={!!enviando} onArquivo={trocarPapel}>{enviando === 'papel' ? 'Enviando…' : <><Ic n="imagem" t={16} /> Papel de parede</>}</EscolherImagem>
+          <EscolherImagem id="trocar-papel" desativado={!!enviando} onArquivo={trocarPapel}>{enviando === 'papel' ? 'Enviando…' : <><Ic n="imagem" t={16} /> Fundo</>}</EscolherImagem>
           {editor && <Link to={`/jogador/${jogador.id}/editar`} className="btn btn-fantasma btn-pequeno" aria-label="Alterar dados do jogador"><Ic n="editar" /></Link>}
         </div>
       </div>

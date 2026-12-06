@@ -8,7 +8,7 @@ import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
 import { golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
-import { escudoDoAdversario, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, emAndamento, FASES } from '../lib/tipos';
 
@@ -44,6 +44,7 @@ export function JogoDetalhe() {
 
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const jogo = d.jogos.find((g) => g.id === id);
+  if (!jogo && buscarSeFaltar(id)) return <main className="tela" aria-busy="true" />;
   if (!jogo)
     return (
       <main className="tela">
@@ -78,8 +79,8 @@ export function JogoDetalhe() {
       {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
       {emAndamento(jogo) && (
         <div className="aviso pilha" style={{ gap: 8 }}>
-          <span><b style={{ color: 'var(--text)' }}>Jogo em andamento.</b> Ele só entra nas estatísticas depois que alguém salvar o resultado final.</span>
-          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar resultado final</Link>}
+          <span><b style={{ color: 'var(--text)' }}>Falta o placar final.</b></span>
+          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar agora</Link>}
         </div>
       )}
       <section className="cartao pilha">

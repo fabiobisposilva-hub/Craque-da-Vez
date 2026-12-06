@@ -102,7 +102,7 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
             <div className="cresce" style={{ minWidth: 0 }}>
               <b>{m.nome}{m.sou_eu && ' (você)'}</b>
               <p className="muted small">
-                {nomeParentesco(m.parentesco)} · {m.papel === 'titular' ? 'cadastrou' : m.papel === 'leitor' ? 'só vê' : 'edita'} ·{' '}
+                {nomeParentesco(m.parentesco)} · {m.papel === 'titular' ? 'cadastrou' : m.papel === 'leitor' ? 'pode ver' : 'pode lançar jogos'} ·{' '}
                 {m.status === 'bloqueado' ? <span style={{ color: 'var(--derrota)', fontWeight: 700 }}>bloqueado</span> : ultimoUso(m.visto_em)}
               </p>
               {souTitular && !m.sou_eu && (
@@ -118,8 +118,8 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
                       ? <button className="chip" onClick={() => acao(m.usuario_id, 'liberar')}>Liberar</button>
                       : <button className="chip" onClick={() => acao(m.usuario_id, 'bloquear')}>Bloquear</button>}
                     {m.papel === 'leitor'
-                      ? <button className="chip" disabled={editores >= 4} onClick={() => acao(m.usuario_id, 'pode_editar')}>Deixar editar</button>
-                      : <button className="chip" onClick={() => acao(m.usuario_id, 'so_ver')}>Só ver</button>}
+                      ? <button className="chip" disabled={editores >= 4} onClick={() => acao(m.usuario_id, 'pode_editar')}>Pode lançar jogos</button>
+                      : <button className="chip" onClick={() => acao(m.usuario_id, 'so_ver')}>Só pode ver</button>}
                     <button className="chip" onClick={() => setRemovendo(m.usuario_id)}>Remover</button>
                   </div>
                 )
@@ -157,8 +157,8 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
         </div>
       ) : (
         <div className="grade-2">
-          <button className="btn btn-fantasma" onClick={() => convidar('leitor')}>Convidar só para ver</button>
-          <button className="btn btn-fantasma" onClick={() => convidar('responsavel')} disabled={editores >= 4}>Convidar responsável</button>
+          <button className="btn btn-fantasma" onClick={() => convidar('leitor')}>Convidar: pode ver</button>
+          <button className="btn btn-fantasma" onClick={() => convidar('responsavel')} disabled={editores >= 4}>Convidar: pode lançar jogos</button>
         </div>
       )}
       <p className="muted small">
