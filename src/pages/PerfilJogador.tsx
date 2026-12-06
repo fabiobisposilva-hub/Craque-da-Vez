@@ -324,7 +324,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                   <li><span>Média de gols por jogo</span><b className="num">{r.media.toFixed(2).replace('.', ',')}</b></li>
                   <li><span>Maior sequência marcando</span><b className="num">{r.maiorSequencia} jogo{r.maiorSequencia === 1 ? '' : 's'}</b></li>
                   {r.craque > 0 && <li><span>Craque do jogo</span><b className="num">{r.craque}×</b></li>}
-                  {r.golsPenaltis > 0 && <li><span>Gols em disputa de pênaltis</span><b className="num">{r.golsPenaltis}</b></li>}
+                  {r.penaltisBatidos > 0 && <li><span>Pênaltis na disputa</span><b className="num">{r.penaltisBatidos} batido{r.penaltisBatidos === 1 ? '' : 's'} · {r.golsPenaltis} convertido{r.golsPenaltis === 1 ? '' : 's'} ({Math.round((r.golsPenaltis / r.penaltisBatidos) * 100)}%)</b></li>}
                   {r.acima.jogos > 0 && <li><span>Jogando acima da categoria ({r.acima.categorias.join(', ')})</span><b className="num">{r.acima.gols} gols em {r.acima.jogos}</b></li>}
                 </ul>
               </section>

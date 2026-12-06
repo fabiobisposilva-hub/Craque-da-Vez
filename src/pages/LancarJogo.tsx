@@ -44,6 +44,9 @@ const agoraLocal = () => paraCampoData(new Date());
 
 type Evento = { tipo: 'gol' | 'assist' | 'amarelo' | 'vermelho'; jogador: string } | { tipo: 'gol_time' | 'gol_adv' };
 
+/** Compara nomes de time sem diferenciar maiúsculas, acentos e espaços. */
+const chaveNome = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
 export function LancarJogo() {
   const nav = useNavigate();
   const { id: jogoId } = useParams();
@@ -152,6 +155,16 @@ export function LancarJogo() {
     else if (u.tipo !== 'campeonato') setTipo(u.tipo);
   }, [timeId, d.jogos, d.campeonatos, jogoId, preenchido]);
   const [ajustar, setAjustar] = useState(false);
+  // Nomes de times já usados no app (de todos), para sugerir e padronizar a escrita
+  const [nomesTodos, setNomesTodos] = useState<string[]>([]);
+  useEffect(() => { supabase.rpc('nomes_de_times').then(({ data }) => setNomesTodos(((data ?? []) as { nome: string }[]).map((x) => x.nome))); }, []);
+  const nomesTimes = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const n of [...d.adversarios.map((a) => a.nome), ...d.jogos.map((g) => g.adversario), ...nomesTodos]) { const k = chaveNome(n); if (k && !m.has(k)) m.set(k, n.trim()); }
+    return [...m.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [d.adversarios, d.jogos, nomesTodos]);
+  // "monumental", "Monumental " e "MONUMENTAL" viram "Monumental" (a grafia que já existe)
+  const nomeCanonico = (n: string) => nomesTimes.find((x) => chaveNome(x) === chaveNome(n)) ?? n.trim().replace(/\s+/g, ' ');
   const elenco: Jogador[] = useMemo(() => {
     const ids = new Set(d.vinculos.filter((v) => v.time_id === timeId && v.status === 'ativo').map((v) => v.jogador_id));
     // Só os jogadores que eu posso lançar (família convidada só para ver fica de fora)
@@ -252,7 +265,7 @@ export function LancarJogo() {
       }
       const jogo = {
         resumo: resumo.trim(),
-        time_id: timeId, categoria, data_hora: new Date(dataHora).toISOString(), adversario: adversario.trim(), tipo,
+        time_id: timeId, categoria, data_hora: new Date(dataHora).toISOString(), adversario: nomeCanonico(adversario), tipo,
         campeonato_id, fase: tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora, gols_pro: golsPro, gols_contra: golsContra, ao_vivo: aoVivo,
       };
       // No time do técnico, quem manda é a súmula (o banco lança os números de cada atleta pelo nome)
@@ -540,7 +553,7 @@ export function LancarJogo() {
           Adversário
           <input id="lj-adv" required list="lista-adversarios" autoComplete="off" value={adversario} onChange={(e) => setAdversario(e.target.value)} />
           <datalist id="lista-adversarios">
-            {[...new Set([...d.adversarios.map((a) => a.nome), ...d.jogos.map((g) => g.adversario)])].sort().map((n) => <option key={n} value={n} />)}
+            {nomesTimes.map((n) => <option key={n} value={n} />)}
           </datalist>
         </label>
         {detalhes && adversario.trim() && (

@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 /** Reduz a foto no próprio celular antes de enviar (fotos de celular têm vários MB). */
-export async function reduzirImagem(arquivo: File, lado = 800, formato: 'image/jpeg' | 'image/png' = 'image/jpeg', qualidade = 0.85): Promise<Blob> {
+export async function reduzirImagem(arquivo: File, lado = 800, formato: 'image/jpeg' | 'image/png' | 'image/webp' = 'image/jpeg', qualidade = 0.85): Promise<Blob> {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = await new Promise<HTMLImageElement>((ok, erro) => {
@@ -31,9 +31,11 @@ async function meuId(): Promise<string> {
 
 /** Escudo (time ou adversário): pasta pública "escudos/<id do usuário>/". Devolve a URL pública. */
 export async function enviarEscudo(arquivo: File): Promise<string> {
-  const blob = await reduzirImagem(arquivo, 400, 'image/png');
-  const caminho = `${await meuId()}/${crypto.randomUUID()}.png`;
-  const { error } = await supabase.storage.from('escudos').upload(caminho, blob, { contentType: 'image/png' });
+  // WebP mantém o fundo transparente e fica ~7x menor que PNG (se o celular não souber gerar WebP, sai PNG)
+  const blob = await reduzirImagem(arquivo, 256, 'image/webp', 0.85);
+  const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+  const caminho = `${await meuId()}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from('escudos').upload(caminho, blob, { contentType: blob.type || 'image/png', cacheControl: '31536000' });
   if (error) throw error;
   return supabase.storage.from('escudos').getPublicUrl(caminho).data.publicUrl;
 }

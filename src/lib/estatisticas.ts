@@ -20,6 +20,8 @@ export interface Resumo {
   craque: number;
   /** Gols convertidos em disputas de pênaltis (já somados em gols). */
   golsPenaltis: number;
+  /** Pênaltis que ele bateu na disputa e quantos converteu */
+  penaltisBatidos: number;
   acima: { gols: number; jogos: number; categorias: string[] };
   porMes: { mes: string; gols: number }[];
   /** Treinos e peladas: contados à parte, fora dos números oficiais. */
@@ -79,6 +81,7 @@ export function resumir(todas: Linha[], nascimento: string, nomesGoleiro: string
     penaltisDefendidos: gl.reduce((t, l) => t + (l.part.penaltis_defendidos ?? 0), 0) + linhas.reduce((t, l) => t + defesasNaDisputa(l.jogo, nomesGoleiro), 0),
     vitorias: gl.filter((l) => l.jogo.resultado === 'V').length,
   };
+  let penaltisBatidos = 0;
   let gols = 0, golsPenaltis = 0, assistencias = 0, cartoes = 0, v = 0, e = 0, d = 0, seq = 0, maiorSequencia = 0, craque = 0;
   const acima = { gols: 0, jogos: 0, categorias: new Set<string>() };
   const meses = new Map<string, number>();
@@ -87,6 +90,7 @@ export function resumir(todas: Linha[], nascimento: string, nomesGoleiro: string
     const golsJogo = part.gols + pen;
     gols += golsJogo;
     golsPenaltis += pen;
+    if (jogo.penaltis) penaltisBatidos += (jogo.cobrancas ?? []).filter((c) => c.lado === 'nos' && c.jogador_id === part.jogador_id).length;
     assistencias += part.assistencias;
     cartoes += part.amarelos + (part.vermelho ? 1 : 0);
     if (part.craque_do_jogo) craque++;
@@ -118,6 +122,7 @@ export function resumir(todas: Linha[], nascimento: string, nomesGoleiro: string
     maiorSequencia,
     craque,
     golsPenaltis,
+    penaltisBatidos,
     acima: { ...acima, categorias: [...acima.categorias].sort() },
     porMes: [...meses].map(([mes, g]) => ({ mes, gols: g })),
     extras,
