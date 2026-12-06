@@ -229,6 +229,11 @@ export function LancarJogo() {
     if (!adversario.trim()) return 'Informe o adversário.';
     if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return 'Escolha o campeonato ou crie um novo.';
     const golsDosMeus = golsComConta() + golsSemConta(escalacao);
+    // Mata-mata não termina empatado: precisa da disputa de pênaltis com vencedor
+    const mataMata = tipo === 'campeonato' && ['oitavas', 'quartas', 'semifinal', 'terceiro', 'final'].includes(fase);
+    if (mataMata && golsPro === golsContra && new Date(dataHora).getTime() <= Date.now()
+        && !(pen.penaltis && pen.penaltis_pro != null && pen.penaltis_contra != null && pen.penaltis_pro !== pen.penaltis_contra))
+      return 'Jogo de mata-mata empatado: toque em "Foi para os pênaltis" e coloque o placar da disputa.';
     if (golsDosMeus > golsPro) return `O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'}, mas você marcou ${golsDosMeus}. Ajuste um dos dois.`;
     return null;
   }
@@ -345,7 +350,9 @@ export function LancarJogo() {
       </main>
     );
 
-  const r = resultado(golsPro, golsContra);
+  // Empate com disputa de pênaltis: vale quem venceu nos pênaltis
+  const r = golsPro === golsContra && pen.penaltis && pen.penaltis_pro != null && pen.penaltis_contra != null && pen.penaltis_pro !== pen.penaltis_contra
+    ? (pen.penaltis_pro > pen.penaltis_contra ? 'V' : 'D') : resultado(golsPro, golsContra);
   const nomeTime = time?.nome ?? 'Time';
 
   if (aoVivo) {
