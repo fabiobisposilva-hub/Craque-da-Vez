@@ -554,3 +554,13 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .jogo-linha-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .jogo-linha-confronto { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .etiqueta-fase.grupos, .etiqueta-fase.oitavas, .etiqueta-fase.quartas { color: var(--text-muted); background: var(--surface-2); }
+
+/* Jogos do atleta: um bloco por campeonato + categoria, com uma faixa por fase */
+.bloco-camp { display: flex; flex-direction: column; gap: 8px; }
+.bloco-camp-topo { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 2px 2px 0; }
+.bloco-camp-topo b { font-family: var(--display); font-size: 20px; text-transform: uppercase; letter-spacing: 0.02em; }
+.etiqueta-cat { font-size: 12px; font-weight: 700; color: var(--text-muted); background: var(--surface-2); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.faixa-fase { display: block; font: 700 11px/1 var(--fonte); letter-spacing: 0.14em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; color: var(--text-muted); background: var(--surface-2); }
+.faixa-fase.final { color: #1A1300; background: linear-gradient(90deg, #F0CF73, #D4A93C); }
+.faixa-fase.semifinal { color: #121821; background: linear-gradient(90deg, #E6EBF1, #B9C3D0); }
+.faixa-fase.terceiro { color: #fff; background: linear-gradient(90deg, #C98B5A, #A0653D); }

@@ -5,12 +5,14 @@ import { emAndamento, ehOficial, type Jogo, type Time } from '../lib/tipos';
 /** Uma linha de jogo: V/E/D, data, escudo do nosso time × escudo do adversário, com o placar no meio. */
 const NOME_FASE: Record<string, string> = { grupos: 'Fase de grupos', oitavas: 'Oitavas', quartas: 'Quartas', semifinal: 'Semifinal', terceiro: '3º e 4º lugar', final: 'Final' };
 
-export function LinhaJogo({ jogo, time, escudoAdversario, extra, sub }: {
+export function LinhaJogo({ jogo, time, escudoAdversario, extra, sub, semFase }: {
   jogo: Jogo; time?: Pick<Time, 'nome' | 'escudo_url' | 'cor'> | null; escudoAdversario: string | null;
   extra?: React.ReactNode; sub?: string;
+  /** A lista já mostra a fase num título acima (não repetir em cada jogo) */
+  semFase?: boolean;
 }) {
   const andamento = emAndamento(jogo);
-  const fase = jogo.tipo === 'campeonato' && jogo.fase ? jogo.fase : null;
+  const fase = !semFase && jogo.tipo === 'campeonato' && jogo.fase ? jogo.fase : null;
   return (
     <Link to={andamento ? `/jogo/${jogo.id}/editar` : `/jogo/${jogo.id}`} className="jogo-linha">
       <ResultadoDoJogo jogo={jogo} />

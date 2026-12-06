@@ -242,18 +242,43 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
             const lista = [...doTime].reverse().slice(0, mostrar);
             const porAno = new Map<string, typeof lista>();
             for (const l of lista) { const a = l.jogo.data_hora.slice(0, 4); porAno.set(a, [...(porAno.get(a) ?? []), l]); }
-            return [...porAno].map(([ano, ls]) => (
-              <section key={ano} className="pilha" style={{ gap: 8 }}>
-                <span className="selo">Temporada {ano}</span>
-                {ls.map(({ jogo, part }) => {
-                  const g = golsDoJogador(jogo, part);
-                  return (
-                    <LinhaJogo key={jogo.id} jogo={jogo} time={timeDe(jogo.time_id)} escudoAdversario={escudoDoAdversario(d, jogo.adversario)}
-                      extra={<span className="jogo-linha-mim">{part.craque_do_jogo && <Ic n="estrela" t={13} className="ic-ouro" rotulo="Craque" />}{g > 0 && <span className="mim-n"><Ic n="bola" t={13} />{g}</span>}{part.assistencias > 0 && <span className="mim-n"><b className="mim-a">A</b>{part.assistencias}</span>}</span>} />
-                  );
-                })}
-              </section>
-            ));
+            const linha = ({ jogo, part }: (typeof lista)[number]) => {
+              const g = golsDoJogador(jogo, part);
+              return (
+                <LinhaJogo key={jogo.id} jogo={jogo} time={timeDe(jogo.time_id)} escudoAdversario={escudoDoAdversario(d, jogo.adversario)} semFase
+                  extra={<span className="jogo-linha-mim">{part.craque_do_jogo && <Ic n="estrela" t={13} className="ic-ouro" rotulo="Craque" />}{g > 0 && <span className="mim-n"><Ic n="bola" t={13} />{g}</span>}{part.assistencias > 0 && <span className="mim-n"><b className="mim-a">A</b>{part.assistencias}</span>}</span>} />
+              );
+            };
+            // Dentro da temporada: cada campeonato (com a categoria) em bloco, e dentro dele uma faixa por fase
+            const ORDEM = ['final', 'terceiro', 'semifinal', 'quartas', 'oitavas', 'grupos', ''];
+            const NOME: Record<string, string> = { final: 'Final', terceiro: 'Disputa de 3º e 4º lugar', semifinal: 'Semifinal', quartas: 'Quartas de final', oitavas: 'Oitavas de final', grupos: 'Fase de grupos', '': 'Outros jogos' };
+            return [...porAno].map(([ano, ls]) => {
+              const blocos = new Map<string, typeof lista>();
+              for (const l of ls) { const k = l.jogo.tipo === 'campeonato' && l.jogo.campeonato_id ? `${l.jogo.campeonato_id}|${l.jogo.categoria}` : `outros|${l.jogo.categoria}`; blocos.set(k, [...(blocos.get(k) ?? []), l]); }
+              return (
+                <section key={ano} className="pilha" style={{ gap: 10 }}>
+                  <span className="selo">Temporada {ano}</span>
+                  {[...blocos].map(([k, bl]) => {
+                    const [campId, categoria] = k.split('|');
+                    const camp = d.campeonatos.find((c) => c.id === campId);
+                    return (
+                      <div key={k} className="bloco-camp">
+                        <div className="bloco-camp-topo">
+                          <b>{camp ? camp.nome : 'Amistosos, treinos e peladas'}</b>
+                          <span className="etiqueta-cat">{categoria}</span>
+                        </div>
+                        {camp ? ORDEM.filter((f) => bl.some((l) => (l.jogo.fase ?? '') === f)).map((f) => (
+                          <div key={f} className="pilha" style={{ gap: 6 }}>
+                            <span className={'faixa-fase ' + (f || 'outros')}>{NOME[f]}</span>
+                            {bl.filter((l) => (l.jogo.fase ?? '') === f).map(linha)}
+                          </div>
+                        )) : bl.map(linha)}
+                      </div>
+                    );
+                  })}
+                </section>
+              );
+            });
           })()}
           {doTime.length > mostrar && (
             <button className="btn btn-fantasma" onClick={() => setMostrar(mostrar + POR_PAGINA)}>Ver mais {Math.min(POR_PAGINA, doTime.length - mostrar)} jogos</button>
