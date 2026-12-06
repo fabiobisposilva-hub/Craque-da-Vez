@@ -147,14 +147,14 @@ export function CampeonatoDetalhe() {
 
       {proximos.length > 0 && (
         <section className="pilha" style={{ gap: 8 }}>
-          <span className="selo">Próximos jogos</span>
+          <span className="selo selo-fase">Próximos jogos</span>
           {proximos.map((g) => <LinhaJogo key={g.id} jogo={g} time={time} escudoAdversario={escudoDoAdversario(d, g.adversario)} extra={<span className="small muted">agendado</span>} />)}
         </section>
       )}
 
       {porFase.map(({ f, lista }) => (
         <section key={f || 'sem'} className="pilha" style={{ gap: 8 }}>
-          <span className="selo">{nomeFase(f)}</span>
+          <span className="selo selo-fase">{nomeFase(f)}</span>
           {lista.map((g) => <LinhaJogo key={g.id} jogo={g} time={time} escudoAdversario={escudoDoAdversario(d, g.adversario)} sub={g.categoria} />)}
         </section>
       ))}
