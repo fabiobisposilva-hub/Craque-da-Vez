@@ -1,12 +1,13 @@
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { compartilharImagem, gerarCartaoJogo } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
-import { golsNaDisputa } from '../lib/estatisticas';
+import { golsDoJogador, golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
@@ -21,6 +22,8 @@ export function JogoDetalhe() {
   const [excluindo, setExcluindo] = useState(false);
   const [enviando, setEnviando] = useState<'' | 'time' | 'adv'>('');
   const inter = useInteracoes(id);
+  const novo = new URLSearchParams(useLocation().search).has('novo');
+  const [gerando, setGerando] = useState(false);
   const [permissao, setPermissao] = useState({ editar: false, excluir: false });
   useEffect(() => {
     if (!id) return;
@@ -186,6 +189,30 @@ export function JogoDetalhe() {
           })}
         </section>
       )}
+
+      {!ehFuturo(jogo) && !emAndamento(jogo) && (() => {
+        const meu = parts.find((x) => d.papeis[x.jogador_id]);
+        const atleta = meu ? d.jogadores.find((j) => j.id === meu.jogador_id) : undefined;
+        return (
+          <div className="pilha">
+            {novo && meu && d.papeis[meu.jogador_id] === 'titular' && (
+              <section className="cartao pilha convite-digital">
+                <b>Quer que a família veja {atleta ? `o jogo do ${chamarDe(atleta)}` : 'este jogo'}?</b>
+                <p className="muted small">Convide avós, tios e padrinhos: eles acompanham, curtem e comentam.</p>
+                <Link to="/conta" className="btn btn-primario"><Ic n="whatsapp" /> Convidar a família</Link>
+              </section>
+            )}
+            <button className="btn btn-fantasma" disabled={gerando} onClick={async () => {
+              setGerando(true); setErro(null);
+              try {
+                const blob = await gerarCartaoJogo({ jogo, nomeTime: time?.nome ?? 'Nosso time', corTime: time?.cor, campeonato: camp?.nome ?? null, fase: jogo.fase,
+                  apelido: atleta ? chamarDe(atleta) : undefined, gols: meu ? golsDoJogador(jogo, meu) : 0, assistencias: meu?.assistencias ?? 0, craque: meu?.craque_do_jogo });
+                await compartilharImagem(blob, `craque-da-vez-${jogo.adversario.replace(/\W+/g, '-').toLowerCase()}.png`, `${time?.nome ?? ''} ${jogo.gols_pro} × ${jogo.gols_contra} ${jogo.adversario}`);
+              } catch (e) { if (!/abort|cancel/i.test(String(e))) setErro(mensagemDeErro(e)); } finally { setGerando(false); }
+            }}><Ic n="imagem" /> {gerando ? 'Preparando…' : 'Compartilhar no WhatsApp'}</button>
+          </div>
+        );
+      })()}
 
       {podeAlterar && (
         <div className="pilha">

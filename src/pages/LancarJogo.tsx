@@ -297,7 +297,7 @@ export function LancarJogo() {
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
       if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
       await atualizarDados();
-      nav(`/jogo/${idSalvo}`, { replace: true });
+      nav(`/jogo/${idSalvo}${jogoId ? '' : '?novo=1'}`, { replace: true });
     } catch (e) {
       setErro(mensagemDeErro(e));
       setSalvando(false);

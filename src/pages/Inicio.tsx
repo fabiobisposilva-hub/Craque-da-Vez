@@ -1,3 +1,4 @@
+import { ConviteAvisos } from '../components/Avisos';
 import { PerfilJogador } from './PerfilJogador';
 import { ConviteDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
@@ -49,6 +50,7 @@ export function Inicio() {
   const avisos = (
     <>
       <ConviteDigital />
+      <ConviteAvisos />
       {notas.length > 0 && (
         <section className="cartao pilha" aria-label="Novidades">
           <div className="secao-titulo">
