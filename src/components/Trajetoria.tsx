@@ -57,14 +57,14 @@ export function Trajetoria({ linhas, times, antigas, jogadorId, podeLancar, onMu
         <span className="selo">Trajetória em números</span>
         <div className="traj-hero">
           <b className="num">{gols}</b>
-          <span><strong>GOLS NA CARREIRA</strong><small>{jogos} jogo{jogos === 1 ? '' : 's'} · {assist} assistência{assist === 1 ? '' : 's'} · {lista.length} temporada{lista.length === 1 ? '' : 's'}</small></span>
+          <span><strong>GOLS NA CARREIRA</strong><small>{modsUsadas.length > 1 && <>{modsUsadas.map((m) => `${lista.reduce((s, x) => s + x.m[m], 0)} no ${NOME[m].toLowerCase()}`).join(' · ')}<br /></>}{jogos} jogo{jogos === 1 ? '' : 's'} · {assist} assistência{assist === 1 ? '' : 's'} · {lista.length} temporada{lista.length === 1 ? '' : 's'}</small></span>
         </div>
       </section>
 
       <section className="cartao pilha">
         <div className="secao-titulo">
           <span className="selo">Gols por temporada</span>
-          <span className="traj-legenda">{modsUsadas.map((m) => <span key={m}><i style={{ background: COR[m] }} />{NOME[m]}</span>)}</span>
+          <span className="traj-legenda">{modsUsadas.map((m) => <span key={m}><i style={{ background: COR[m] }} />{NOME[m]} <b>{lista.reduce((s, x) => s + x.m[m], 0)}</b></span>)}</span>
         </div>
         <div className="traj-barras" role="img" aria-label={lista.map((x) => `${x.ano}: ${x.total} gols`).join(', ')}>
           {lista.map((x) => (
@@ -74,6 +74,9 @@ export function Trajetoria({ linhas, times, antigas, jogadorId, podeLancar, onMu
                 {(['campo', 'society', 'futsal'] as Mod[]).map((m) => x.m[m] > 0 && <i key={m} style={{ flexGrow: x.m[m], background: COR[m] }} />)}
               </div>
               <small>{x.ano}</small>
+              {modsUsadas.length > 1 && (
+                <span className="traj-mods">{modsUsadas.filter((m) => x.m[m] > 0).map((m) => <span key={m}><i style={{ background: COR[m] }} />{x.m[m]}</span>)}</span>
+              )}
             </div>
           ))}
           {podeLancar && (

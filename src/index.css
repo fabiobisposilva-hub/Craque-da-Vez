@@ -543,3 +543,7 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .convite-digital-ic { width: 48px; height: 48px; border-radius: 14px; background: var(--surface-2); display: grid; place-items: center; flex: none; }
 .grupo-titulo { margin: 8px 0 -6px; }
 .resumo-jogo { width: 100%; font: inherit; color: inherit; text-align: left; border: 0; cursor: pointer; }
+.traj-legenda b { color: var(--text); font-weight: 700; margin-left: 2px; }
+.traj-mods { display: flex; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+.traj-mods i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; }
+.traj-barras { height: 200px; }
