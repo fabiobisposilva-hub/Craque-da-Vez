@@ -568,3 +568,6 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 
 .aviso-idade { margin: -4px 0 0 30px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 201, 40, 0.1); border: 1px solid rgba(255, 201, 40, 0.35); color: var(--text-muted); }
 .aviso-idade b { color: var(--amarelo); }
+
+.girando { animation: girar 1.1s linear infinite; color: var(--accent); }
+@keyframes girar { to { transform: rotate(360deg); } }

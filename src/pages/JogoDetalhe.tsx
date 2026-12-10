@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { compartilharImagem, gerarCartaoJogo } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
+import { CartazDoJogo } from '../components/CartazDoJogo';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
@@ -130,6 +131,7 @@ export function JogoDetalhe() {
       </section>
 
       {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}
+      {ehFuturo(jogo) && <CartazDoJogo jogo={jogo} d={d} />}
 
       {jogo.local && (
         <section className="cartao linha">

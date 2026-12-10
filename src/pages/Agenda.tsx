@@ -4,6 +4,7 @@ import { classeDecisivo, SeloDecisivo, TipoJogo, Topo } from '../components/Comu
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
+import { CartazDoJogo } from '../components/CartazDoJogo';
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 
@@ -44,6 +45,7 @@ export function Agenda() {
                 <span className="tipo-jogo tipo-amistoso">{g.categoria}</span>
                 {g.local && <span className="tipo-jogo tipo-amistoso"><Ic n="local" t={14} /> {g.local}</span>}
               </div>
+              <CartazDoJogo jogo={g} d={d} classe="btn btn-fantasma btn-pequeno" />
             </Link>
           ))}
         </>

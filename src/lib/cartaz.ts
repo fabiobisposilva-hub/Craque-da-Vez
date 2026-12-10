@@ -38,7 +38,7 @@ function quandoTexto(iso: string) {
     hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'H'),
   };
 }
-const nomeFase = (f?: string | null) => (f === 'final' ? 'FINAL' : f === 'semifinal' ? 'SEMIFINAL' : f === 'quartas' ? 'QUARTAS' : f === 'terceiro' ? 'DISPUTA DE 3º' : 'DIA DE JOGO');
+const nomeFase = (f?: string | null) => (f === 'final' ? 'FINAL' : f === 'semifinal' ? 'SEMIFINAL' : f === 'quartas' ? 'QUARTAS' : f === 'oitavas' ? 'OITAVAS' : f === 'terceiro' ? 'DISPUTA DE 3º' : 'DIA DE JOGO');
 
 function escudo(x: CanvasRenderingContext2D, i: HTMLImageElement | null, nome: string, cx: number, cy: number, r: number, cor: string) {
   x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 24;
@@ -242,7 +242,7 @@ export async function gerarCartaz(o: DadosCartaz, estilo: EstiloCartaz): Promise
     x.fillStyle = rgba(cor, 0.28); x.fillText(nome, W / 2, 470);
     x.lineWidth = 4; x.strokeStyle = rgba('#FFFFFF', 0.35); x.strokeText(nome, W / 2, 470); x.restore();
     if (rec) {
-      const f = tingir(pedaco(rec, 0, 0.6, 1100, 0.6), cor, 0.3);
+      const f = tingir(pedaco(rec, 0, rec.height / rec.width > 2.2 ? 0.6 : 0.85, 1100, 0.6), cor, 0.3);
       x.save(); x.globalAlpha = 0.7; x.drawImage(f, W / 2 - f.width / 2 - 60, 0); x.restore();
       if (o.numero != null) { x.textAlign = 'center'; fonte(x, 800, 300); x.lineWidth = 6; x.strokeStyle = rgba('#FFFFFF', 0.75); x.strokeText(String(o.numero), W * 0.82, 660); }
       const c2 = pedaco(rec, 0, 1, 640, 1);
@@ -272,7 +272,7 @@ export async function gerarCartaz(o: DadosCartaz, estilo: EstiloCartaz): Promise
     x.restore();
     x.save(); x.fillStyle = clarear(cor, 0.7); for (let i = 0; i < 160; i++) { x.globalAlpha = rnd() * 0.8; x.beginPath(); x.arc(rnd() * W, rnd() * H, rnd() * 3, 0, Math.PI * 2); x.fill(); } x.restore();
     if (rec) {
-      const f = pedaco(rec, 0, 0.6, 1060, 0.65);
+      const f = pedaco(rec, 0, rec.height / rec.width > 2.2 ? 0.6 : 0.85, 1060, 0.65);
       x.save(); x.shadowColor = rgba(cor, 1); x.shadowBlur = 50; x.drawImage(f, W * 0.56 - f.width / 2, 0); x.restore();
       x.drawImage(f, W * 0.56 - f.width / 2, 0);
       const c2 = pedaco(rec, 0, 1, 560, 1);
