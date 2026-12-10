@@ -137,3 +137,31 @@ export function SeloDecisivo({ fase }: { fase: string | null | undefined }) {
   return null;
 }
 export const classeDecisivo = (fase: string | null | undefined) => (fase === 'final' ? ' jogo-final' : fase === 'semifinal' ? ' jogo-semi' : fase === 'terceiro' ? ' jogo-terceiro' : '');
+
+/** Cadastro: duas confirmações separadas — maior de idade (com aviso para menores) e aceite dos termos. */
+export function ConfirmaIdadeETermos({ maior, termos, onMaior, onTermos }: {
+  maior: boolean; termos: boolean; onMaior: (v: boolean) => void; onTermos: (v: boolean) => void;
+}) {
+  return (
+    <div className="pilha" style={{ gap: 10 }}>
+      <label className="aceite">
+        <input id="maior-18" type="checkbox" checked={maior} onChange={(e) => onMaior(e.target.checked)} />
+        <span>Tenho <b>18 anos ou mais</b>.</span>
+      </label>
+      <p className="aviso-idade small">
+        <b>Menor de 18 anos?</b> Peça para seu pai, mãe ou responsável criar a conta e cadastrar você como atleta.
+      </p>
+      <label className="aceite">
+        <input id="aceite" type="checkbox" checked={termos} onChange={(e) => onTermos(e.target.checked)} />
+        <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+      </label>
+    </div>
+  );
+}
+
+/** Mensagem quando falta alguma das duas confirmações. */
+export function faltaConfirmar(maior: boolean, termos: boolean): string | null {
+  if (!maior) return 'Só adultos (18 anos ou mais) criam conta. Menor de idade: peça para seu responsável criar.';
+  if (!termos) return 'Para continuar, aceite os Termos de Uso e a Política de Privacidade.';
+  return null;
+}

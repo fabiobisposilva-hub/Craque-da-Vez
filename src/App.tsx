@@ -1,6 +1,7 @@
 import { Ic } from './components/Icone';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { ConfirmaIdadeETermos, faltaConfirmar } from './components/Comuns';
 import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
 import { conviteGuardado, guardarConviteDoLink, supabase } from './lib/supabase';
@@ -69,10 +70,12 @@ function useAprovacao(usuario: string | undefined): [string | null, (s: string) 
 
 /** Quem entrou com Google aceita os termos aqui, num toque. */
 function AceiteTermos({ onPronto }: { onPronto: () => void }) {
+  const [maior, setMaior] = useState(false);
   const [ok, setOk] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   async function aceitar() {
-    if (!ok) return setErro('Marque a caixinha para continuar.');
+    const falta = faltaConfirmar(maior, ok);
+    if (falta) return setErro(falta);
     const { error } = await supabase.rpc('aceitar_termos_conta', { p_versao: VERSAO_TERMOS, p_user_agent: navigator.userAgent.slice(0, 300) });
     if (error) return setErro(error.message);
     onPronto();
@@ -82,10 +85,7 @@ function AceiteTermos({ onPronto }: { onPronto: () => void }) {
       <Logo compacto />
       <h1>Bem-vindo!</h1>
       <p className="muted">Só falta um toque para começar.</p>
-      <label className="aceite">
-        <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-        <span>Tenho <b>18 anos ou mais</b> e aceito os <a href="/termos" target="_blank">Termos</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</span>
-      </label>
+      <ConfirmaIdadeETermos maior={maior} termos={ok} onMaior={setMaior} onTermos={setOk} />
       {erro && <div className="erro">{erro}</div>}
       <button className="btn btn-primario" onClick={aceitar}>Começar</button>
       <button className="btn btn-contorno" onClick={() => supabase.auth.signOut()}>Sair</button>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BotaoGoogle } from '../components/BotaoGoogle';
-import { Erro } from '../components/Comuns';
+import { ConfirmaIdadeETermos, Erro, faltaConfirmar } from '../components/Comuns';
 import { Logo } from '../components/Logo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { VERSAO_TERMOS } from '../lib/tipos';
@@ -9,6 +9,7 @@ import { VERSAO_TERMOS } from '../lib/tipos';
 /** Cadastro rápido: nome, e-mail, senha e um toque. A pessoa já entra no app. */
 export function CriarConta() {
   const [f, setF] = useState({ nome: '', email: '', senha: '' });
+  const [maior, setMaior] = useState(false);
   const [aceitou, setAceitou] = useState(false);
   const [verSenha, setVerSenha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -19,7 +20,8 @@ export function CriarConta() {
     e.preventDefault();
     setErro(null);
     if (f.senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.');
-    if (!aceitou) return setErro('Marque a caixinha: tenho 18 anos ou mais e aceito os termos.');
+    const falta = faltaConfirmar(maior, aceitou);
+    if (falta) return setErro(falta);
     setEnviando(true);
     const { data, error } = await supabase.auth.signUp({
       email: f.email.trim(),
@@ -64,10 +66,7 @@ export function CriarConta() {
             <button type="button" className="link" onClick={() => setVerSenha(!verSenha)}>{verSenha ? 'Esconder' : 'Mostrar'}</button>
           </span>
         </label>
-        <label className="aceite">
-          <input id="aceite" type="checkbox" checked={aceitou} onChange={(e) => setAceitou(e.target.checked)} />
-          <span>Tenho <b>18 anos ou mais</b> e aceito os <Link to="/termos" target="_blank">Termos</Link> e a <Link to="/privacidade" target="_blank">Política de Privacidade</Link>.</span>
-        </label>
+        <ConfirmaIdadeETermos maior={maior} termos={aceitou} onMaior={setMaior} onTermos={setAceitou} />
         <Erro msg={erro} />
         <button className="btn btn-primario" disabled={enviando}>{enviando ? 'Criando…' : 'Criar conta e entrar'}</button>
         <Link to="/" className="link" style={{ textAlign: 'center' }}>Já tenho conta</Link>
