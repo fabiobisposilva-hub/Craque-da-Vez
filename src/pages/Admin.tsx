@@ -1,3 +1,4 @@
+import { CatalogoEscudos } from '../components/CatalogoEscudos';
 import { useCallback, useEffect, useState } from 'react';
 import { Erro, Topo } from '../components/Comuns';
 import { mensagemDeErro, supabase } from '../lib/supabase';
@@ -66,7 +67,7 @@ export function Admin() {
   const [p, setP] = useState<Painel | null>(null);
   const [c, setC] = useState<Completo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aba, setAba] = useState<'aguardando' | 'pessoas' | 'atletas'>('aguardando');
+  const [aba, setAba] = useState<'aguardando' | 'pessoas' | 'atletas' | 'escudos'>('pessoas');
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [vistoAntes] = useState(() => { try { return localStorage.getItem(CHAVE_VISTO); } catch { return null; } });
@@ -131,9 +132,11 @@ export function Admin() {
         <button className="chip" aria-pressed={aba === 'aguardando'} onClick={() => setAba('aguardando')}>⏳ Aguardando ({pendentes.length})</button>
         <button className="chip" aria-pressed={aba === 'pessoas'} onClick={() => setAba('pessoas')}>Pessoas ({c?.pessoas.length ?? 0})</button>
         <button className="chip" aria-pressed={aba === 'atletas'} onClick={() => setAba('atletas')}>Atletas ({c?.atletas.length ?? 0})</button>
+        <button className="chip" aria-pressed={aba === 'escudos'} onClick={() => setAba('escudos')}>Escudos</button>
       </div>
 
-      {aba !== 'aguardando' && <input placeholder="Buscar por nome, e-mail, celular ou atleta" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar" />}
+      {aba === 'escudos' && <CatalogoEscudos />}
+      {aba !== 'aguardando' && aba !== 'escudos' && <input placeholder="Buscar por nome, e-mail, celular ou atleta" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar" />}
 
       {aba === 'aguardando' && (pendentes.length === 0
         ? <p className="muted small">Ninguém aguardando liberação.</p>

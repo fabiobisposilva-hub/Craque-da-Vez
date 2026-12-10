@@ -13,18 +13,20 @@ export interface Dados {
   campeonatos: Campeonato[];
   adversarios: Adversario[];
   colegas: Colega[];
+  /** Catálogo de escudos (Brasília): usado quando o time/adversário não tem escudo próprio */
+  catalogo: { nome: string; escudo_url: string }[];
   /** Meu papel em cada jogador: titular/responsável editam, leitor só vê. */
   papeis: Record<string, Papel>;
 }
 
-const vazio: Dados = { meuId: null, jogadores: [], times: [], vinculos: [], jogos: [], participacoes: [], campeonatos: [], adversarios: [], colegas: [], papeis: {} };
+const vazio: Dados = { meuId: null, jogadores: [], times: [], vinculos: [], jogos: [], participacoes: [], campeonatos: [], adversarios: [], colegas: [], catalogo: [], papeis: {} };
 
 /** Tudo o que o usuário pode ver (a RLS do banco limita). Escala de família e time: cabe numa carga só. */
 export async function carregarTudo(): Promise<Dados> {
   // getSession lê do próprio celular (não vai ao servidor): mais rápido que getUser
   const { data: sess } = await supabase.auth.getSession();
   const meuId = sess.session?.user.id ?? null;
-  const [j, t, v, g, p, c, a, r, k] = await Promise.all([
+  const [j, t, v, g, p, c, a, r, k, cat] = await Promise.all([
     supabase.from('jogadores').select('*').order('nome'),
     supabase.from('times').select('*').order('nome'),
     supabase.from('jogador_times').select('*'),
@@ -34,6 +36,7 @@ export async function carregarTudo(): Promise<Dados> {
     supabase.from('adversarios').select('*'),
     supabase.from('jogador_responsaveis').select('jogador_id, papel').eq('usuario_id', meuId ?? '').eq('status', 'ativo'),
     supabase.from('time_colegas').select('*').order('nome'),
+    supabase.from('escudos_catalogo').select('nome, escudo_url'),
   ]);
   const erro = j.error ?? t.error ?? v.error ?? g.error ?? p.error ?? c.error;
   if (erro) throw erro;
@@ -64,6 +67,7 @@ export async function carregarTudo(): Promise<Dados> {
     campeonatos: c.data as Campeonato[],
     adversarios: a.error ? [] : (a.data as Adversario[]), // antes do SQL novo a tabela não existe
     colegas: k.error ? [] : (k.data as Colega[]),
+    catalogo: cat.error ? [] : (cat.data as Dados['catalogo']),
     papeis,
   };
 }
@@ -75,10 +79,15 @@ export function podeEditar(d: Pick<Dados, 'papeis'>, jogadorId: string): boolean
 }
 
 /** Escudo do adversário pelo nome: o meu primeiro, depois o de qualquer usuário. */
-export function escudoDoAdversario(d: Pick<Dados, 'adversarios' | 'meuId'>, nome: string): string | null {
+export function escudoDoAdversario(d: Pick<Dados, 'adversarios' | 'meuId'> & { catalogo?: Dados['catalogo'] }, nome: string): string | null {
   const n = nome.trim().toLowerCase();
   const iguais = d.adversarios.filter((a) => a.nome.trim().toLowerCase() === n && a.escudo_url);
-  return (iguais.find((a) => a.criado_por === d.meuId) ?? iguais[0])?.escudo_url ?? null;
+  return (iguais.find((a) => a.criado_por === d.meuId) ?? iguais[0])?.escudo_url ?? escudoDoCatalogo(d, nome);
+}
+/** Escudo do catálogo de Brasília pelo nome do time (sem diferenciar maiúsculas e acentos). */
+export function escudoDoCatalogo(d: { catalogo?: Dados['catalogo'] }, nome: string): string | null {
+  const k = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return d.catalogo?.find((c) => k(c.nome) === k(nome))?.escudo_url ?? null;
 }
 
 // ---------- Dados guardados uma vez e compartilhados por todas as telas ----------

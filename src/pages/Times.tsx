@@ -8,7 +8,7 @@ import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
-import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
@@ -130,7 +130,7 @@ export function NovoTime() {
     setErro(null);
     if (periodo.inicio && periodo.fim && periodo.fim < periodo.inicio) return setErro('A data "Jogou até" não pode ser antes de "Começou a jogar em".');
     if (f.tipo === 'tecnico' && cats.length === 0) return setErro('Escolha pelo menos uma categoria do time.');
-    const { data, error } = await supabase.from('times').insert({ ...f, nome: f.nome.trim(), escudo_url: escudo }).select('id').single();
+    const { data, error } = await supabase.from('times').insert({ ...f, nome: f.nome.trim(), escudo_url: escudo ?? escudoDoCatalogo(d, f.nome) }).select('id').single();
     if (error) return setErro(mensagemDeErro(error));
     if (cats.length) {
       const r = await supabase.from('time_categorias').insert(cats.map((c) => ({ time_id: data.id, categoria: c })));
@@ -152,7 +152,8 @@ export function NovoTime() {
           <input id="time-nome" required placeholder="Ex.: Magnus" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />
         </label>
         <div className="linha">
-          <Escudo nome={f.nome || '?'} url={escudo} cor={f.cor} />
+          <Escudo nome={f.nome || '?'} url={escudo ?? escudoDoCatalogo(d, f.nome)} cor={f.cor} />
+          {!escudo && escudoDoCatalogo(d, f.nome) && <span className="muted small">Escudo do catálogo</span>}
           <EscolherImagem id="novo-escudo" desativado={enviando} onArquivo={async (arq) => {
             setEnviando(true); setErro(null);
             try { setEscudo(await enviarEscudo(arq)); } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviando(false); }

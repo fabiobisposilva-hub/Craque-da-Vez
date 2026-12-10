@@ -74,3 +74,13 @@ export async function enviarFotoTrofeu(jogadorId: string, arquivo: File): Promis
   if (error) throw error;
   return caminho;
 }
+
+/** Escudo do catálogo (só o administrador): pasta "catalogo" do armazenamento de escudos. */
+export async function enviarEscudoCatalogo(arquivo: File): Promise<string> {
+  const blob = await reduzirImagem(arquivo, 256, 'image/webp', 0.85);
+  const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+  const caminho = `catalogo/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from('escudos').upload(caminho, blob, { contentType: blob.type || 'image/png', cacheControl: '31536000' });
+  if (error) throw error;
+  return supabase.storage.from('escudos').getPublicUrl(caminho).data.publicUrl;
+}
