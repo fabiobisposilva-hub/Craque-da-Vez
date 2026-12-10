@@ -104,8 +104,9 @@ function escurecer(hex: string, f: number) {
 }
 /** Escudo "solto" (sem fundo), como nos cartazes de clube. */
 function escudoLivre(x: CanvasRenderingContext2D, i: HTMLImageElement | null, nome: string, cx: number, cy: number, tam: number) {
-  x.save(); x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 18;
-  if (i) { const k = Math.min(tam / i.width, tam / i.height); x.drawImage(i, cx - (i.width * k) / 2, cy - (i.height * k) / 2, i.width * k, i.height * k); }
+  x.save(); x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 16; x.imageSmoothingQuality = 'high';
+  // logos largos (ex.: 400×150) ganham mais largura para não ficarem miúdos
+  if (i) { const k = Math.min((tam * 1.45) / i.width, tam / i.height); x.drawImage(i, cx - (i.width * k) / 2, cy - (i.height * k) / 2, i.width * k, i.height * k); }
   else { x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, tam / 2, 0, Math.PI * 2); x.fill(); x.fillStyle = '#222'; fonte(x, 800, tam * 0.4); x.textAlign = 'center'; x.fillText(nome.slice(0, 2).toUpperCase(), cx, cy + tam * 0.14); }
   x.restore();
 }
@@ -248,9 +249,9 @@ export async function gerarCartaz(o: DadosCartaz, estilo: EstiloCartaz): Promise
       const c2 = pedaco(rec, 0, 1, 640, 1);
       x.save(); x.shadowColor = rgba(cor, 0.9); x.shadowBlur = 35; x.drawImage(c2, W * 0.78 - c2.width / 2, H - 20 - c2.height); x.restore();
     }
-    escudoLivre(x, eT, o.time, W - 110, 120, 130);
-    fonte(x, 800, 34); x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText('X', W - 110, 225);
-    escudoLivre(x, eA, o.adversario, W - 110, 310, 130);
+    escudoLivre(x, eT, o.time, 150, 905, 180);
+    fonte(x, 800, 60); x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 12; x.fillText('X', 300, 927); x.shadowBlur = 0;
+    escudoLivre(x, eA, o.adversario, 450, 905, 180);
     // bloco de informação à esquerda
     x.textAlign = 'left'; x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 16;
     fonte(x, 700, 30, CORPO); x.fillStyle = rgba(cor, 1); x.fillText(`${o.fase === 'final' ? 'GRANDE FINAL' : fase} · ${(o.campeonato ?? '').toUpperCase()}`, 56, 1040);
@@ -282,11 +283,11 @@ export async function gerarCartaz(o: DadosCartaz, estilo: EstiloCartaz): Promise
     x.textAlign = 'center'; const cx = W * 0.64;
     const gt = x.createLinearGradient(0, 1000, 0, 1110); gt.addColorStop(0, '#FFF1C1'); gt.addColorStop(0.5, '#E9C46A'); gt.addColorStop(1, '#A8761E');
     x.shadowColor = 'rgba(0,0,0,0.7)'; x.shadowBlur = 18;
-    caber(x, o.fase === 'final' ? 'GRANDE FINAL' : fase, 640, 800, 120); x.fillStyle = gt; x.fillText(o.fase === 'final' ? 'GRANDE FINAL' : fase, cx, 1100);
-    escudoLivre(x, eT, o.time, cx - 150, 1170, 100); escudoLivre(x, eA, o.adversario, cx + 150, 1170, 100);
-    fonte(x, 800, 56); x.fillStyle = '#fff'; x.fillText('X', cx, 1190);
-    fonte(x, 800, 60); x.fillText(`${q.semana} ${q.dia} · ${q.hora}`, cx, 1280);
-    fonte(x, 600, 26, CORPO); x.fillStyle = '#E6D3B0'; x.fillText([o.campeonato, o.local].filter(Boolean).join('  ·  ').toUpperCase(), cx, 1322);
+    caber(x, o.fase === 'final' ? 'GRANDE FINAL' : fase, 640, 800, 120); x.fillStyle = gt; x.fillText(o.fase === 'final' ? 'GRANDE FINAL' : fase, cx, 1065);
+    escudoLivre(x, eT, o.time, cx - 175, 1158, 150); escudoLivre(x, eA, o.adversario, cx + 175, 1158, 150);
+    fonte(x, 800, 64); x.fillStyle = '#fff'; x.fillText('X', cx, 1180);
+    fonte(x, 800, 58); x.fillText(`${q.semana} ${q.dia} · ${q.hora}`, cx, 1290);
+    fonte(x, 600, 26, CORPO); x.fillStyle = '#E6D3B0'; x.fillText([o.campeonato, o.local].filter(Boolean).join('  ·  ').toUpperCase(), cx, 1330);
     x.shadowBlur = 0;
     await desenharLogo(x, W - 180, 30, 140, 0.85);
     x.textAlign = 'left'; fonte(x, 800, 44); x.fillStyle = '#fff'; x.fillText(nome + (o.numero != null ? ` ${o.numero}` : ''), 40, 70);
