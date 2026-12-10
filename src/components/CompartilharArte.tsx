@@ -15,16 +15,32 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
   const [aberto, setAberto] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // arte pronta: o celular só deixa abrir o "Compartilhar" logo depois de um toque,
+  // então primeiro monta e mostra a prévia, e o compartilhar sai do toque no botão
+  const [pronta, setPronta] = useState<{ imagem: Blob; texto: string; url: string } | null>(null);
 
+  function fechar() {
+    if (pronta) URL.revokeObjectURL(pronta.url);
+    setPronta(null); setAberto(false); setErro(null);
+  }
   async function usar(foto: Blob | null) {
     setGerando(true); setErro(null);
     try {
       const { imagem, texto } = await montar(foto);
-      await compartilharImagem(imagem, nomeArquivo, texto);
-      setAberto(false);
+      setPronta({ imagem, texto, url: URL.createObjectURL(imagem) });
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setErro(mensagemDeErro(e));
+      setErro(mensagemDeErro(e));
     } finally { setGerando(false); }
+  }
+  async function compartilhar() {
+    if (!pronta) return;
+    setErro(null);
+    try { await compartilharImagem(pronta.imagem, nomeArquivo, pronta.texto); fechar(); }
+    catch (e) { if ((e as Error)?.name !== 'AbortError') setErro(mensagemDeErro(e)); }
+  }
+  function salvar() {
+    if (!pronta) return;
+    const a = document.createElement('a'); a.href = pronta.url; a.download = nomeArquivo; document.body.appendChild(a); a.click(); a.remove();
   }
   async function daSugerida() {
     try { usar(await (await fetch(fotoSugerida!)).blob()); } catch { setErro('Não consegui abrir essa foto. Escolha da galeria.'); }
@@ -34,8 +50,18 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
     <>
       <button type="button" className={classe} onClick={() => setAberto(true)}>{rotulo}</button>
       {aberto && (
-        <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Escolher foto da arte" onClick={() => !gerando && setAberto(false)}>
-          <div className="cartao pilha" style={{ width: 'min(92vw, 380px)', gap: 10 }} onClick={(e) => e.stopPropagation()}>
+        <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Escolher foto da arte" onClick={() => !gerando && fechar()}>
+          <div className="cartao pilha" style={{ width: 'min(92vw, 380px)', gap: 10, maxHeight: '92vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            {pronta ? (
+              <>
+                <h3>Arte pronta!</h3>
+                <img src={pronta.url} alt="Prévia da arte" style={{ width: '100%', maxHeight: '55vh', objectFit: 'contain', borderRadius: 12 }} />
+                <button type="button" className="btn btn-primario" onClick={compartilhar}><Ic n="compartilhar" t={18} /> Compartilhar</button>
+                <button type="button" className="btn btn-fantasma" onClick={salvar}>Salvar no celular</button>
+                <button type="button" className="btn btn-fantasma" onClick={() => { URL.revokeObjectURL(pronta.url); setPronta(null); }}>Trocar a foto</button>
+                <button type="button" className="btn btn-fantasma" onClick={fechar}>Fechar</button>
+              </>
+            ) : <>
             <h3>Qual foto usar?</h3>
             <p className="muted small">Use a foto original da galeria: a arte sai nítida. A foto fica só no seu celular.</p>
             {gerando ? <p className="muted" style={{ textAlign: 'center' }}>Montando a arte…</p> : (
@@ -46,9 +72,10 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
                 </label>
                 {fotoSugerida && <button type="button" className="btn btn-fantasma" onClick={daSugerida}><Ic n="trofeu" t={18} /> Usar a foto do troféu</button>}
                 <button type="button" className="btn btn-fantasma" onClick={() => usar(null)}>Sem foto</button>
-                <button type="button" className="btn btn-fantasma" onClick={() => setAberto(false)}>Cancelar</button>
+                <button type="button" className="btn btn-fantasma" onClick={fechar}>Cancelar</button>
               </>
             )}
+            </>}
             <Erro msg={erro} />
           </div>
         </div>

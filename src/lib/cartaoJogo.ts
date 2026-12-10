@@ -47,7 +47,7 @@ export async function gerarCartaoJogo(o: {
 
 /** Compartilha a imagem (WhatsApp etc.) ou, se o celular não deixar, baixa o arquivo. */
 export async function compartilharImagem(blob: Blob, nome: string, texto: string) {
-  const arquivo = new File([blob], nome, { type: 'image/png' });
+  const arquivo = new File([blob], nome, { type: blob.type || 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [arquivo] })) { await navigator.share({ files: [arquivo], text: texto }); return; }
   const url = URL.createObjectURL(blob);
