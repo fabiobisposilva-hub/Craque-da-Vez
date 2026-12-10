@@ -66,9 +66,9 @@ export async function arquivoDoLink(url: string): Promise<File> {
   return new File([await r.blob()], 'atual.jpg', { type: 'image/jpeg' });
 }
 
-/** Foto de troféu bem leve (lado de 600 px, ~50 KB), na pasta privada do atleta. Devolve o caminho. */
+/** Foto de troféu (lado de 1280 px, boa para as artes), na pasta privada do atleta. Devolve o caminho. */
 export async function enviarFotoTrofeu(jogadorId: string, arquivo: File): Promise<string> {
-  const blob = await reduzirImagem(arquivo, 600, 'image/jpeg', 0.7);
+  const blob = await reduzirImagem(arquivo, 1280, 'image/jpeg', 0.82);
   const caminho = `${jogadorId}/trofeu-${Date.now()}.jpg`;
   const { error } = await supabase.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg' });
   if (error) throw error;

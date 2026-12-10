@@ -27,6 +27,7 @@ const D: Record<string, React.ReactNode> = {
   grafico: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   documento: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   baixar: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  compartilhar: <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></>,
   alerta: <path d="M12 4 2.5 20h19zM12 10v4M12 17v.5" />,
   olho: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   bloquear: <><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></>,

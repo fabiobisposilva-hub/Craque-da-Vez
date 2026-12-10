@@ -4,14 +4,16 @@ import { Link } from 'react-router-dom';
 import { dataCurta, Erro } from './Comuns';
 import { enviarFotoTrofeu, linksDasFotos } from '../lib/imagens';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { type Linha } from '../lib/estatisticas';
+import { golsDoJogador, type Linha } from '../lib/estatisticas';
+import { CompartilharArte } from './CompartilharArte';
+import { gerarArteCampeao, type Colocacao } from '../lib/artes';
 import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
 type Foto = { chave: string; caminho: string };
 
 /** Aba "Sala de troféus" do atleta: números, títulos/vices por ano, títulos do time e prêmios individuais. */
-export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas, nomeDoTime, podeEditar }: {
-  jogadorId: string; campeonatos: Campeonato[]; premios: Premio[]; linhas: Linha[]; antigas: TemporadaAntiga[];
+export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas, antigas, nomeDoTime, podeEditar }: {
+  jogadorId: string; apelido: string; campeonatos: Campeonato[]; premios: Premio[]; linhas: Linha[]; antigas: TemporadaAntiga[];
   nomeDoTime: (id: string) => string | undefined; podeEditar: boolean;
 }) {
   const [fotos, setFotos] = useState<Foto[]>([]);
@@ -101,6 +103,17 @@ export function SalaDoAtleta({ jogadorId, campeonatos, premios, linhas, antigas,
                 <small>{c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice' : '3º lugar'} · {c.temporada}</small>
                 <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
                 {miniatura('camp:' + c.id)}
+                <CompartilharArte rotulo={<><Ic n="compartilhar" t={15} /> Arte</>} classe="trofeu-mini" nomeArquivo={`craque-da-vez-${c.nome}.jpg`}
+                  fotoSugerida={(() => { const f = fotos.find((x) => x.chave === 'camp:' + c.id); return f ? links[f.caminho] : null; })()}
+                  montar={async (foto) => {
+                    const ls = linhas.filter((l) => l.jogo.campeonato_id === c.id);
+                    const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
+                    return {
+                      imagem: await gerarArteCampeao({ foto, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
+                        colocacao: c.situacao as Colocacao, jogos: ls.length, gols: ls.reduce((t, l) => t + golsDoJogador(l.jogo, l.part), 0), craque: ls.filter((l) => l.part.craque_do_jogo).length }),
+                      texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+                    };
+                  }} />
               </div>
             ))}
           </div>
