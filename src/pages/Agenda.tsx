@@ -35,7 +35,8 @@ export function Agenda() {
             </div>
           )}
           {jogos.map((g) => (
-            <Link key={g.id} to={`/jogo/${g.id}`} className={'cartao clicavel pilha' + classeDecisivo(g.fase)} style={{ gap: 10 }}>
+            <div key={g.id} className="pilha" style={{ gap: 6 }}>
+            <Link to={`/jogo/${g.id}`} className={'cartao clicavel pilha' + classeDecisivo(g.fase)} style={{ gap: 10 }}>
               <SeloDecisivo fase={g.fase} />
               <SeloAgendado data={g.data_hora} />
               <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
@@ -45,8 +46,9 @@ export function Agenda() {
                 <span className="tipo-jogo tipo-amistoso">{g.categoria}</span>
                 {g.local && <span className="tipo-jogo tipo-amistoso"><Ic n="local" t={14} /> {g.local}</span>}
               </div>
-              <CartazDoJogo jogo={g} d={d} classe="btn btn-fantasma btn-pequeno" />
             </Link>
+            <CartazDoJogo jogo={g} d={d} classe="btn btn-fantasma btn-pequeno" />
+            </div>
           ))}
         </>
       )}

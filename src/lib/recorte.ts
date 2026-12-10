@@ -1,11 +1,13 @@
 /**
- * Recorta a pessoa da foto (tira o fundo) com a IA BiRefNet, rodando no próprio celular.
- * A foto não sai do aparelho. A IA (~110 MB) é baixada na 1ª vez e fica guardada no celular.
+ * Recorta a pessoa da foto (tira o fundo) com a IA RMBG-1.4, rodando no próprio celular.
+ * A foto não sai do aparelho e nada fica guardado: ao fechar, `limparRecorte` apaga a ferramenta
+ * baixada (~65 MB) e libera a memória.
  */
-const modelo = () => (globalThis as unknown as { MOD?: string }).MOD ?? 'onnx-community/BiRefNet_lite';
-type Pipe = ((u: string) => Promise<{ toCanvas: () => HTMLCanvasElement | OffscreenCanvas }[]>) & { processor?: { image_processor?: { size?: unknown } } };
+const MODELO = 'briaai/RMBG-1.4';
+const CACHE_IA = 'transformers-cache';
+type Saida = { toCanvas: () => HTMLCanvasElement | OffscreenCanvas };
+type Pipe = ((u: string) => Promise<Saida[]>) & { dispose?: () => Promise<unknown> };
 let carregando: Promise<Pipe> | null = null;
-const TAMANHOS = [1024, 768, 512];
 
 async function temWebGPU() {
   try { const g = (navigator as unknown as { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu; return !!(g && (await g.requestAdapter())); }
@@ -27,12 +29,19 @@ function abrir(progresso?: (pct: number) => void): Promise<Pipe> {
       if (b > 0) progresso?.(Math.round((a / b) * 100));
     };
     const criar = (device: 'webgpu' | 'wasm') =>
-      pipeline('background-removal', modelo(), { dtype: ((globalThis as unknown as { DT?: 'q8' }).DT ?? 'fp16'), device, progress_callback: cb }) as unknown as Promise<Pipe>;
+      pipeline('background-removal', MODELO, { dtype: 'q8', device, progress_callback: cb }) as unknown as Promise<Pipe>;
     if (await temWebGPU()) { try { return await criar('webgpu'); } catch { /* usa o processador */ } }
     return criar('wasm');
   })();
   carregando.catch(() => { carregando = null; });
   return carregando;
+}
+
+/** Apaga a ferramenta de recorte do celular e libera a memória. */
+export async function limparRecorte() {
+  const p = carregando; carregando = null;
+  try { await (await p)?.dispose?.(); } catch { /* já estava fechada */ }
+  try { await caches.delete(CACHE_IA); } catch { /* navegador sem cache */ }
 }
 
 /** Diminui a foto (fotos de celular são enormes) antes de recortar. */
@@ -52,13 +61,7 @@ export async function recortarPessoa(foto: Blob, aviso?: (etapa: 'baixando' | 'r
   aviso?.('recortando');
   const url = await reduzir(foto);
   try {
-    // sem placa de vídeo (WebGPU) a memória do navegador é curta: se faltar, tenta numa resolução menor
-    let saida: { toCanvas: () => HTMLCanvasElement | OffscreenCanvas } | undefined;
-    for (const lado of TAMANHOS) {
-      if (p.processor?.image_processor) p.processor.image_processor.size = { width: lado, height: lado };
-      try { [saida] = await p(url); console.info('recorte', lado); break; } catch (e) { if (lado === TAMANHOS[TAMANHOS.length - 1]) throw e; }
-    }
-    if (!saida) throw new Error('Não consegui recortar a foto.');
+    const [saida] = await p(url);
     const src = saida.toCanvas() as HTMLCanvasElement;
     const w = src.width, h = src.height;
     const px = src.getContext('2d')!.getImageData(0, 0, w, h).data;

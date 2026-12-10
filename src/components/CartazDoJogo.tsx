@@ -13,7 +13,7 @@ type Pronto = { estilo: EstiloCartaz; blob: Blob; url: string };
 
 /**
  * Cartaz do jogo ("dia de jogo") com a foto do atleta recortada.
- * O recorte e a montagem acontecem no celular: a foto não é enviada para o servidor.
+ * O recorte e a montagem acontecem no celular: a foto não é enviada para o servidor, e ao fechar tudo é apagado.
  */
 export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: Jogo; d: Dados; classe?: string }) {
   const meus = d.jogadores.filter((j) => podeEditar(d, j.id) && d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === jogo.time_id && v.status === 'ativo'));
@@ -61,7 +61,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
     try {
       const { recortarPessoa } = await import('../lib/recorte');
       const r = await recortarPessoa(f, (fase, pct) => setEtapa(fase === 'baixando'
-        ? `Preparando o recorte${pct ? ` (${pct}%)` : ''}… na 1ª vez demora um pouco`
+        ? `Baixando a ferramenta de recorte${pct ? ` (${pct}%)` : ''}…`
         : 'Recortando a foto…'));
       setRecorte(r);
     } catch (e) { setErro(mensagemDeErro(e)); setEtapa(null); }
@@ -70,6 +70,8 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
     if (etapa) return;
     prontos.forEach((p) => URL.revokeObjectURL(p.url));
     setProntos([]); setRecorte(null); setAberto(false); setErro(null);
+    // nada fica no celular: apaga a ferramenta de recorte e libera a memória
+    import('../lib/recorte').then((m) => m.limparRecorte()).catch(() => {});
   }
   const atual = prontos.find((p) => p.estilo === escolhido) ?? prontos[0];
   const nomeArq = `cartaz-${jogo.adversario.replace(/\W+/g, '-').toLowerCase()}.jpg`;
@@ -140,7 +142,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
                   <Ic n="imagem" t={18} /> Escolher da galeria
                   <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) escolherFoto(f); }} />
                 </label>
-                <p className="muted small" style={{ textAlign: 'center' }}>Na 1ª vez o app baixa a ferramenta de recorte (cerca de 110 MB). Prefira o Wi-Fi.</p>
+                <p className="muted small" style={{ textAlign: 'center' }}>O app baixa a ferramenta de recorte (cerca de 65 MB) e apaga tudo ao fechar: não ocupa espaço no seu celular. Prefira o Wi-Fi.</p>
                 <button type="button" className="btn btn-fantasma" onClick={fechar}>Cancelar</button>
               </>
             )}
