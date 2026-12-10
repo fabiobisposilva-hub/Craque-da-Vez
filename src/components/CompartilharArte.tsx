@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ic } from './Icone';
 import { Erro } from './Comuns';
+import { AjustarFoto } from './AjustarFoto';
 import { compartilharImagem } from '../lib/cartaoJogo';
 import { mensagemDeErro } from '../lib/supabase';
 
@@ -8,8 +9,10 @@ import { mensagemDeErro } from '../lib/supabase';
  * Botão que monta uma arte com a foto que o pai escolher (a original, da galeria) e abre o compartilhar.
  * A foto é usada só no celular: não é enviada para o servidor.
  */
-export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequeno', fotoSugerida, montar, nomeArquivo }: {
+export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequeno', fotoSugerida, montar, nomeArquivo, formato = 'retrato' }: {
   rotulo: React.ReactNode; classe?: string; fotoSugerida?: string | null; nomeArquivo: string;
+  /** como a pessoa enquadra a foto: a arte inteira (retrato) ou o círculo do convite */
+  formato?: 'retrato' | 'circulo';
   montar: (foto: Blob | null) => Promise<{ imagem: Blob; texto: string }>;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -17,6 +20,7 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
   const [erro, setErro] = useState<string | null>(null);
   // arte pronta: o celular só deixa abrir o "Compartilhar" logo depois de um toque,
   // então primeiro monta e mostra a prévia, e o compartilhar sai do toque no botão
+  const [ajustar, setAjustar] = useState<Blob | null>(null);
   const [pronta, setPronta] = useState<{ imagem: Blob; texto: string; url: string } | null>(null);
 
   function fechar() {
@@ -43,13 +47,18 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
     const a = document.createElement('a'); a.href = pronta.url; a.download = nomeArquivo; document.body.appendChild(a); a.click(); a.remove();
   }
   async function daSugerida() {
-    try { usar(await (await fetch(fotoSugerida!)).blob()); } catch { setErro('Não consegui abrir essa foto. Escolha da galeria.'); }
+    try { setAjustar(await (await fetch(fotoSugerida!)).blob()); } catch { setErro('Não consegui abrir essa foto. Escolha da galeria.'); }
   }
 
   return (
     <>
       <button type="button" className={classe} onClick={() => setAberto(true)}>{rotulo}</button>
-      {aberto && (
+      {ajustar && (
+        <AjustarFoto arquivo={ajustar} formato={formato} saida={formato === 'circulo' ? 840 : 1080}
+          titulo={formato === 'circulo' ? 'Ajuste a foto no círculo' : 'Ajuste a foto da arte'} confirmar="Montar arte"
+          onCancelar={() => setAjustar(null)} onPronto={(f) => { setAjustar(null); usar(f); }} />
+      )}
+      {aberto && !ajustar && (
         <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Escolher foto da arte" onClick={() => !gerando && fechar()}>
           <div className="cartao pilha" style={{ width: 'min(92vw, 380px)', gap: 10, maxHeight: '92vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             {pronta ? (
@@ -68,7 +77,7 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
               <>
                 <label className="btn btn-primario" style={{ cursor: 'pointer' }}>
                   <Ic n="imagem" t={18} /> Escolher da galeria
-                  <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) usar(f); }} />
+                  <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAjustar(f); }} />
                 </label>
                 {fotoSugerida && <button type="button" className="btn btn-fantasma" onClick={daSugerida}><Ic n="trofeu" t={18} /> Usar a foto do troféu</button>}
                 <button type="button" className="btn btn-fantasma" onClick={() => usar(null)}>Sem foto</button>

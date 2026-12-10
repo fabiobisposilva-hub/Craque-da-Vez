@@ -198,7 +198,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
               <div className="grade-2">
                 {(['familia', 'amigos'] as const).map((para) => (
                   <CompartilharArte key={para} rotulo={para === 'familia' ? 'Família' : 'Amigos'} classe={'btn btn-pequeno ' + (para === 'familia' ? 'btn-primario' : 'btn-fantasma')}
-                    nomeArquivo={`${para === 'familia' ? 'convite' : 'siga'}-${chamarDe(jogador)}.jpg`}
+                    nomeArquivo={`${para === 'familia' ? 'convite' : 'siga'}-${chamarDe(jogador)}.jpg`} formato="circulo"
                     montar={async (foto) => {
                       let link: string, texto: string;
                       if (para === 'familia') {

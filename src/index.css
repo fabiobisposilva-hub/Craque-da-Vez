@@ -342,6 +342,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .ajustar-visor { position: relative; overflow: hidden; border-radius: 16px; background: #000; cursor: grab; user-select: none; }
 .ajustar-circulo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   border: 3px solid var(--accent); box-shadow: 0 0 0 9999px rgba(1, 22, 44, 0.62); }
+.ajustar-retrato { border-radius: 10px; }
+.ajustar-guia { position: absolute; left: 0; right: 0; bottom: 0; height: 48%; display: grid; place-items: center; border-top: 2px dashed rgba(255,255,255,0.7);
+  background: linear-gradient(rgba(1,22,44,0.05), rgba(1,22,44,0.45)); color: #fff; font: 700 12px Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.08em; }
 .aceite-destaque { border: 2px solid var(--accent); border-radius: 12px; padding: 12px; }
 .mais-opcoes { display: flex; flex-direction: column; gap: 8px; }
 .mais-opcoes summary { cursor: pointer; font-weight: 700; color: var(--accent-text); padding: 6px 0; }

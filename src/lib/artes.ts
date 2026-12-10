@@ -22,52 +22,11 @@ async function abrirImagem(foto: Blob): Promise<HTMLImageElement> {
   }
 }
 
-type Rosto = { cx: number; cy: number; h: number };
-
-/**
- * Acha o rosto principal da foto (o maior), no próprio celular: a foto não sai do aparelho.
- * Se não conseguir (sem rosto, celular sem suporte), devolve null e a arte usa o corte padrão.
- */
-export async function acharRosto(img: HTMLImageElement): Promise<Rosto | null> {
-  try {
-    const faceapi = await import('@vladmandic/face-api');
-    if (!faceapi.nets.tinyFaceDetector.isLoaded) await faceapi.nets.tinyFaceDetector.loadFromUri('/modelos');
-    // reduz para analisar rápido
-    const k = Math.min(1, 900 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    const achados = await faceapi.detectAllFaces(c, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 }));
-    if (!achados.length) return null;
-    const b = achados.map((a) => a.box).sort((p, q) => q.width * q.height - p.width * p.height)[0];
-    return { cx: (b.x + b.width / 2) / k, cy: (b.y + b.height / 2) / k, h: b.height / k };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Desenha a foto cobrindo a área (como object-fit: cover) e um pouco mais clara.
- * Com o rosto achado, aproxima e posiciona para o rosto ficar no ponto (alvoX, alvoY) da área, com a altura pedida.
- */
-function cobrir(x: CanvasRenderingContext2D, img: HTMLImageElement, dx: number, dy: number, dw: number, dh: number,
-  foco?: { rosto: Rosto | null; alvoX: number; alvoY: number; altura: number }) {
-  const cobre = Math.max(dw / img.width, dh / img.height);
-  let sx: number, sy: number, sw: number, sh: number;
-  const r = foco?.rosto;
-  if (r && foco) {
-    const precisa = Math.max(
-      foco.altura / r.h, // tamanho do rosto
-      (dh - foco.alvoY) / (img.height - r.cy), r.cy > 0 ? foco.alvoY / r.cy : 0, // dá para levar o rosto até a altura certa
-      (dw - foco.alvoX) / (img.width - r.cx), r.cx > 0 ? foco.alvoX / r.cx : 0, // e para o meio
-    );
-    const esc = Math.max(cobre, Math.min(cobre * 2.6, precisa));
-    sw = dw / esc; sh = dh / esc;
-    sx = Math.min(Math.max(0, r.cx - foco.alvoX / esc), img.width - sw);
-    sy = Math.min(Math.max(0, r.cy - foco.alvoY / esc), img.height - sh);
-  } else {
-    sw = dw / cobre; sh = dh / cobre;
-    sx = (img.width - sw) / 2; sy = Math.max(0, (img.height - sh) * 0.03);
-  }
+/** Desenha a foto cobrindo a área (como object-fit: cover) e um pouco mais clara. A foto já vem enquadrada pela pessoa. */
+function cobrir(x: CanvasRenderingContext2D, img: HTMLImageElement, dx: number, dy: number, dw: number, dh: number) {
+  const esc = Math.max(dw / img.width, dh / img.height);
+  const sw = dw / esc, sh = dh / esc;
+  const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
   x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   // clareia (funciona em todos os celulares, inclusive iPhone)
   x.save();
@@ -102,22 +61,19 @@ async function prontoParaDesenhar() {
 let logoCache: Promise<HTMLImageElement | null> | null = null;
 function abrirLogo() {
   logoCache ??= (async () => {
-    try { const img = new Image(); img.src = '/logo.webp'; await img.decode(); return img; } catch { logoCache = null; return null; }
+    try { const img = new Image(); img.src = '/logo-marca.png'; await img.decode(); return img; } catch { logoCache = null; return null; }
   })();
   return logoCache;
 }
 
-/** A logo oficial (com o fundo azul dela, cantos arredondados) em (px, py) com a largura pedida. */
-export async function desenharLogo(x: CanvasRenderingContext2D, px: number, py: number, largura: number) {
+/** A logo oficial, transparente e suave (marca-d'água), em (px, py) com a largura pedida. */
+export async function desenharLogo(x: CanvasRenderingContext2D, px: number, py: number, largura: number, opacidade = 0.8) {
   const img = await abrirLogo();
   if (!img) return;
-  const alt = largura * (img.height / img.width);
   x.save();
-  x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 16; x.shadowOffsetY = 4;
-  x.fillStyle = '#01152D'; caixa(x, px, py, largura, alt, largura * 0.09); x.fill();
-  x.shadowBlur = 0; x.shadowOffsetY = 0;
-  caixa(x, px, py, largura, alt, largura * 0.09); x.clip();
-  x.drawImage(img, px, py, largura, alt);
+  x.globalAlpha = opacidade;
+  x.shadowColor = 'rgba(0,0,0,0.35)'; x.shadowBlur = 10;
+  x.drawImage(img, px, py, largura, largura * (img.height / img.width));
   x.restore();
 }
 
@@ -145,9 +101,7 @@ export async function gerarArteCampeao(o: {
 
   if (o.foto) {
     // a foto vira o fundo da arte inteira (como papel de parede); escurece de leve só onde vai texto
-    const img = await abrirImagem(o.foto);
-    // rosto acima do nome (o nome começa perto de y=680)
-    cobrir(x, img, 0, 0, W, H, { rosto: await acharRosto(img), alvoX: W / 2, alvoY: 330, altura: 190 });
+    cobrir(x, await abrirImagem(o.foto), 0, 0, W, H);
     const topo = x.createLinearGradient(0, 0, 0, 200);
     topo.addColorStop(0, 'rgba(1,22,44,0.40)'); topo.addColorStop(1, 'rgba(1,22,44,0)');
     x.fillStyle = topo; x.fillRect(0, 0, W, 200);
@@ -236,8 +190,7 @@ export async function gerarArteConvite(o: {
   x.fillStyle = '#E9C46A'; x.beginPath(); x.arc(cx, cy, r + 12, 0, Math.PI * 2); x.fill();
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
   if (o.foto) {
-    const img = await abrirImagem(o.foto);
-    cobrir(x, img, cx - r, cy - r, r * 2, r * 2, { rosto: await acharRosto(img), alvoX: r, alvoY: r * 0.85, altura: r * 0.75 });
+    cobrir(x, await abrirImagem(o.foto), cx - r, cy - r, r * 2, r * 2);
   }
   else {
     x.fillStyle = '#122A47'; x.fillRect(cx - r, cy - r, r * 2, r * 2);

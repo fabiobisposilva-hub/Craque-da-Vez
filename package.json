@@ -13,7 +13,6 @@
   "dependencies": {
     "@simplewebauthn/browser": "^10.0.0",
     "@supabase/supabase-js": "^2.119.2",
-    "@vladmandic/face-api": "^1.7.15",
     "qrcode-generator": "^1.4.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

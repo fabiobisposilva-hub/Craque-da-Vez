@@ -2,11 +2,19 @@ import { Ic } from './Icone';
 import { useEffect, useRef, useState } from 'react';
 
 const QUADRO = Math.min(320, (typeof window !== 'undefined' ? window.innerWidth : 360) - 64); // área com a foto inteira
-const VISOR = Math.round(QUADRO * 0.8); // o círculo: o que fica dentro dele vira a foto
-const SAIDA = 512; // tamanho da foto salva
 
-/** Tela para enquadrar a foto no círculo: arrastar para mover e aproximar/afastar. Devolve a foto quadrada já recortada. */
-export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquivo: File; onPronto: (f: File) => void; onCancelar: () => void }) {
+/**
+ * Tela para enquadrar a foto: arrastar para mover e aproximar/afastar. Devolve a foto já recortada.
+ * formato "circulo" (perfil, convite) ou "retrato" (arte inteira, 4:5, com a guia de onde vai o nome).
+ */
+export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar, formato = 'circulo', saida, titulo = 'Ajuste a foto', confirmar = 'Usar foto' }: {
+  arquivo: Blob; onPronto: (f: File) => void; onCancelar: () => void;
+  formato?: 'circulo' | 'retrato'; saida?: number; titulo?: string; confirmar?: string;
+}) {
+  const retrato = formato === 'retrato';
+  const VH = Math.round(QUADRO * (retrato ? 0.94 : 0.8)); // a moldura: o que fica dentro dela vira a foto
+  const VW = retrato ? Math.round(VH * 0.8) : VH;
+  const SW = saida ?? (retrato ? 1080 : 512), SH = retrato ? Math.round(SW * 1.25) : SW; // tamanho da foto pronta
   const [arquivo, setArquivo] = useState(inicial);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -24,14 +32,14 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquiv
   }, [arquivo]);
 
   // Escala que faz a foto cobrir o círculo inteiro (sem sobrar borda)
-  const base = img ? VISOR / Math.min(img.width, img.height) : 1;
+  const base = img ? Math.max(VW / img.width, VH / img.height) : 1;
   const escala = base * zoom;
   const w = img ? img.width * escala : 0;
   const h = img ? img.height * escala : 0;
   const limitar = (p: { x: number; y: number }, e = escala) => {
     if (!img) return p;
-    const mx = Math.max(0, (img.width * e - VISOR) / 2);
-    const my = Math.max(0, (img.height * e - VISOR) / 2);
+    const mx = Math.max(0, (img.width * e - VW) / 2);
+    const my = Math.max(0, (img.height * e - VH) / 2);
     return { x: Math.min(mx, Math.max(-mx, p.x)), y: Math.min(my, Math.max(-my, p.y)) };
   };
   const mudarZoom = (z: number) => {
@@ -43,20 +51,25 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquiv
   function salvar() {
     if (!img) return;
     const c = document.createElement('canvas');
-    c.width = SAIDA; c.height = SAIDA;
-    const k = SAIDA / VISOR;
+    c.width = SW; c.height = SH;
+    const k = SW / VW;
     const ctx = c.getContext('2d')!;
     ctx.fillStyle = '#0b2340';
-    ctx.fillRect(0, 0, SAIDA, SAIDA);
-    ctx.drawImage(img, (VISOR / 2 - w / 2 + pos.x) * k, (VISOR / 2 - h / 2 + pos.y) * k, w * k, h * k);
-    c.toBlob((b) => b && onPronto(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9);
+    ctx.fillRect(0, 0, SW, SH);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (VW / 2 - w / 2 + pos.x) * k, (VH / 2 - h / 2 + pos.y) * k, w * k, h * k);
+    c.toBlob((b) => b && onPronto(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.92);
   }
 
   return (
     <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Ajustar a foto">
       <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%' }}>
-        <h3>Ajuste a foto</h3>
-        <p className="muted small" style={{ textAlign: 'center' }}>Arraste a foto até ficar do jeito que você quer dentro do círculo. Use a barra (ou dois dedos) para aproximar. O que está fora do círculo não aparece.</p>
+        <h3>{titulo}</h3>
+        <p className="muted small" style={{ textAlign: 'center' }}>
+          {retrato
+            ? 'Arraste a foto e use a barra (ou dois dedos) para aproximar. Deixe o rosto na parte de cima: embaixo vão o nome e os números.'
+            : 'Arraste a foto até ficar do jeito que você quer dentro do círculo. Use a barra (ou dois dedos) para aproximar. O que está fora do círculo não aparece.'}
+        </p>
         <div
           className="ajustar-visor"
           style={{ width: QUADRO, height: QUADRO, touchAction: 'none' }}
@@ -87,7 +100,9 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquiv
             <img src={img.src} alt="" draggable={false}
               style={{ position: 'absolute', width: w, height: h, left: QUADRO / 2 - w / 2 + pos.x, top: QUADRO / 2 - h / 2 + pos.y, maxWidth: 'none' }} />
           )}
-          <div className="ajustar-circulo" style={{ width: VISOR, height: VISOR }} aria-hidden="true" />
+          <div className={retrato ? 'ajustar-circulo ajustar-retrato' : 'ajustar-circulo'} style={{ width: VW, height: VH }} aria-hidden="true">
+            {retrato && <span className="ajustar-guia">nome e números</span>}
+          </div>
         </div>
         <label className="linha small" style={{ width: '100%', gap: 8 }}>
           <Ic n="menos" />
@@ -98,7 +113,7 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar }: { arquiv
         <input id="ajustar-outra" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setArquivo(f); }} />
         <div className="grade-2" style={{ width: '100%' }}>
           <button type="button" className="btn btn-fantasma" onClick={onCancelar}>Cancelar</button>
-          <button type="button" className="btn btn-primario" disabled={!img} onClick={salvar}>Usar foto</button>
+          <button type="button" className="btn btn-primario" disabled={!img} onClick={salvar}>{confirmar}</button>
         </div>
       </div>
     </div>
