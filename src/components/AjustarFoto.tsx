@@ -1,5 +1,6 @@
 import { Ic } from './Icone';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const QUADRO = Math.min(320, (typeof window !== 'undefined' ? window.innerWidth : 360) - 64); // área com a foto inteira
 
@@ -61,9 +62,10 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar, formato = 
     c.toBlob((b) => b && onPronto(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.92);
   }
 
-  return (
+  // por cima da tela inteira (fora de qualquer cartão, que prenderia a janela dentro dele)
+  return createPortal(
     <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Ajustar a foto">
-      <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%' }}>
+      <div className="cartao pilha" style={{ alignItems: 'center', gap: 14, maxWidth: 340, width: '100%', maxHeight: '94dvh', overflowY: 'auto' }}>
         <h3>{titulo}</h3>
         <p className="muted small" style={{ textAlign: 'center' }}>
           {retrato
@@ -116,6 +118,7 @@ export function AjustarFoto({ arquivo: inicial, onPronto, onCancelar, formato = 
           <button type="button" className="btn btn-primario" disabled={!img} onClick={salvar}>{confirmar}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

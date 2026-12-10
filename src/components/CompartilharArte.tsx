@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ic } from './Icone';
 import { Erro } from './Comuns';
 import { AjustarFoto } from './AjustarFoto';
@@ -58,7 +59,7 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
           titulo={formato === 'circulo' ? 'Ajuste a foto no círculo' : 'Ajuste a foto da arte'} confirmar="Montar arte"
           onCancelar={() => setAjustar(null)} onPronto={(f) => { setAjustar(null); usar(f); }} />
       )}
-      {aberto && !ajustar && (
+      {aberto && !ajustar && createPortal(
         <div className="ajustar-foto" role="dialog" aria-modal="true" aria-label="Escolher foto da arte" onClick={() => !gerando && fechar()}>
           <div className="cartao pilha" style={{ width: 'min(92vw, 380px)', gap: 10, maxHeight: '92vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             {pronta ? (
@@ -87,7 +88,8 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
             </>}
             <Erro msg={erro} />
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
