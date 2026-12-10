@@ -141,6 +141,7 @@ export function Privacidade() {
         </div>
         <p><b>Nunca aparecem para quem não é da família:</b> nome completo do menor (exceto para o técnico do time dele), fotos do menor, data de nascimento, local e horário de jogos futuros.</p>
         <p>O responsável pode deixar o perfil do jogador (apelido, time e estatísticas) <b>público</b>, visível <b>só para pessoas aprovadas</b> ou <b>privado</b>. Para menores de 18 anos, o padrão é <b>só pessoas aprovadas</b>.</p>
+        <p><b>Amigos que seguem:</b> o responsável pode enviar um link de seguir. Quem pede para seguir só entra se o responsável aprovar, e vê apenas apelido, categoria, time e números (jogos, gols, assistências). Não vê fotos, nome completo, data de nascimento, cidade nem local e horário dos jogos. O responsável pode remover qualquer seguidor, desligar ou trocar o link a qualquer momento.</p>
 
         <h2>6. Compartilhamento</h2>
         <p><b>Não vendemos nem alugamos dados pessoais.</b> Usamos prestadores de serviço (operadores) que tratam dados apenas para fazer o app funcionar, sob contrato e com medidas de segurança:</p>

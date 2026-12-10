@@ -144,9 +144,10 @@ export async function gerarArteCampeao(o: {
 /** Arte do convite: foto em círculo, apelido, resumo e QR code do link. */
 export async function gerarArteConvite(o: {
   foto: Blob | null; fundo?: Blob | null; apelido: string; time?: string | null; categoria?: string | null;
-  gols: number; titulos: number; craque: number; link: string;
+  gols: number; titulos: number; craque: number; link: string; chamada?: string;
 }): Promise<Blob> {
   await prontoParaDesenhar();
+  const chamada = `${o.chamada ?? 'ACOMPANHE O'} ${o.apelido.toUpperCase()}`;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   const fundo = x.createLinearGradient(0, 0, W * 0.4, H);
@@ -201,8 +202,8 @@ export async function gerarArteConvite(o: {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (qr.isDark(i, j)) x.fillRect(qx + j * m, qy + i * m, Math.ceil(m), Math.ceil(m));
   x.textAlign = 'left';
   x.fillStyle = '#01162C';
-  cabe(x, `ACOMPANHE O ${o.apelido.toUpperCase()}`, 600, (k) => `800 ${k}px ${DISPLAY}`, 64);
-  x.fillText(`ACOMPANHE O ${o.apelido.toUpperCase()}`, 350, by + 110);
+  cabe(x, chamada, 600, (k) => `800 ${k}px ${DISPLAY}`, 64);
+  x.fillText(chamada, 350, by + 110);
   x.fillStyle = '#33465E'; x.font = `600 30px ${CORPO}`;
   x.fillText('Aponte a câmera ou toque', 350, by + 165);
   x.fillText('no link da mensagem', 350, by + 205);

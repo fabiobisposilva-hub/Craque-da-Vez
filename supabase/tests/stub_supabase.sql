@@ -1,6 +1,7 @@
 -- Imitação mínima do Supabase para testar a migração num Postgres comum
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
 create schema auth;
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, email_confirmed_at timestamptz, raw_app_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as

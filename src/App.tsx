@@ -6,6 +6,7 @@ import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
 import { conviteGuardado, guardarConviteDoLink, supabase } from './lib/supabase';
 import { VERSAO_TERMOS } from './lib/tipos';
+import { SeguirPendente } from './components/Seguidores';
 
 guardarConviteDoLink();
 
@@ -153,6 +154,7 @@ function Rotas() {
     <>
     <MarcarAcesso />
     <ConvitePendente />
+    <SeguirPendente />
     <PapelDeParede />
     <Routes>
       <Route element={<ComMenu />}>

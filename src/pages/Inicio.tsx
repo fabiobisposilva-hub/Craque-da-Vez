@@ -1,6 +1,7 @@
 import { ConviteAvisos } from '../components/Avisos';
 import { PerfilJogador } from './PerfilJogador';
 import { ConviteDigital } from '../components/Digital';
+import { QuemEuSigo } from '../components/Seguidores';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -67,6 +68,7 @@ export function Inicio() {
         </Link>
       ))}
 
+      <QuemEuSigo meuId={d.meuId} excluir={new Set(d.jogadores.map((j) => j.id))} />
     </>
   );
 

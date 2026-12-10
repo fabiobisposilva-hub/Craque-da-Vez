@@ -1,4 +1,5 @@
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
+import { linkDeSeguir, mensagemSeguir } from '../components/Seguidores';
 import { CompartilharArte } from '../components/CompartilharArte';
 import { gerarArteConvite } from '../lib/artes';
 import { Ic } from '../components/Icone';
@@ -186,30 +187,44 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
           )}
           {rTime.extras.jogos > 0 && <p className="muted small" style={{ textAlign: 'center', marginTop: -6 }}>+ {rTime.extras.jogos} treino{rTime.extras.jogos > 1 ? 's' : ''}/pelada{rTime.extras.jogos > 1 ? 's' : ''} (fora das estatísticas)</p>}
           {editor && (
-            <section className="cartao linha" style={{ gap: 12 }}>
-              <Ic n="usuarios" t={24} />
-              <div className="cresce" style={{ minWidth: 0 }}>
-                <b>Convide quem torce por {chamarDe(jogador)}</b>
-                <p className="muted small">Vai uma arte com foto e o link. Cada convite vale para 1 pessoa, que entra só para ver.</p>
+            <section className="cartao pilha" style={{ gap: 10 }}>
+              <div className="linha" style={{ gap: 12 }}>
+                <Ic n="usuarios" t={24} />
+                <div className="cresce" style={{ minWidth: 0 }}>
+                  <b>Convide quem torce por {chamarDe(jogador)}</b>
+                  <p className="muted small"><b>Família</b> vê tudo, inclusive fotos (1 convite por pessoa). <b>Amigos</b> veem só apelido, time e números, e você aprova cada um.</p>
+                </div>
               </div>
-              <CompartilharArte rotulo="Convidar" classe="btn btn-primario btn-pequeno" nomeArquivo={`convite-${chamarDe(jogador)}.jpg`}
-                montar={async (foto) => {
-                  const { data, error } = await supabase.from('convites_responsavel').insert({ jogador_id: jogador.id, papel: 'leitor' }).select('codigo').single();
-                  if (error) throw error;
-                  const link = `${location.origin}/?convite=${data.codigo}`;
-                  const rTudo = resumir(todas, jogador.data_nascimento, nomesG);
-                  const idsT = new Set(vinculos.map((v) => v.time_id));
-                  const titulos = d.campeonatos.filter((c) => c.situacao === 'campeao' && idsT.has(c.time_id)).length;
-                  const ultimoTime = todas[todas.length - 1]?.jogo.time_id;
-                  const vAtual = vinculos.find((v) => v.time_id === ultimoTime) ?? vinculos.find((v) => !v.fim && v.status === 'ativo') ?? vinculos[0];
-                  const urlFundo = await linkDoPapel(jogador.id).catch(() => null);
-                  const fundo = urlFundo ? await fetch(urlFundo).then((r) => r.blob()).catch(() => null) : null;
-                  return {
-                    imagem: await gerarArteConvite({ foto, fundo, apelido: chamarDe(jogador), time: d.times.find((t) => t.id === vAtual?.time_id)?.nome, categoria: vAtual?.categoria,
-                      gols: rTudo.gols, titulos, craque: rTudo.craque, link }),
-                    texto: `Vem acompanhar os jogos e gols do ${chamarDe(jogador)} no Craque da Vez! ⚽\n\nToque no link, crie sua conta em 1 minuto:\n${link}\n\n(Se pedir, o código é ${data.codigo})`,
-                  };
-                }} />
+              <div className="grade-2">
+                {(['familia', 'amigos'] as const).map((para) => (
+                  <CompartilharArte key={para} rotulo={para === 'familia' ? 'Família' : 'Amigos'} classe={'btn btn-pequeno ' + (para === 'familia' ? 'btn-primario' : 'btn-fantasma')}
+                    nomeArquivo={`${para === 'familia' ? 'convite' : 'siga'}-${chamarDe(jogador)}.jpg`}
+                    montar={async (foto) => {
+                      let link: string, texto: string;
+                      if (para === 'familia') {
+                        const { data, error } = await supabase.from('convites_responsavel').insert({ jogador_id: jogador.id, papel: 'leitor' }).select('codigo').single();
+                        if (error) throw error;
+                        link = `${location.origin}/?convite=${data.codigo}`;
+                        texto = `Vem acompanhar os jogos e gols do ${chamarDe(jogador)} no Craque da Vez! ⚽\n\nToque no link, crie sua conta em 1 minuto:\n${link}\n\n(Se pedir, o código é ${data.codigo})`;
+                      } else {
+                        link = await linkDeSeguir(jogador.id);
+                        texto = mensagemSeguir(chamarDe(jogador), link);
+                      }
+                      const rTudo = resumir(todas, jogador.data_nascimento, nomesG);
+                      const idsT = new Set(vinculos.map((v) => v.time_id));
+                      const titulos = d.campeonatos.filter((c) => c.situacao === 'campeao' && idsT.has(c.time_id)).length;
+                      const ultimoTime = todas[todas.length - 1]?.jogo.time_id;
+                      const vAtual = vinculos.find((v) => v.time_id === ultimoTime) ?? vinculos.find((v) => !v.fim && v.status === 'ativo') ?? vinculos[0];
+                      const urlFundo = await linkDoPapel(jogador.id).catch(() => null);
+                      const fundo = urlFundo ? await fetch(urlFundo).then((r) => r.blob()).catch(() => null) : null;
+                      return {
+                        imagem: await gerarArteConvite({ foto, fundo, apelido: chamarDe(jogador), time: d.times.find((t) => t.id === vAtual?.time_id)?.nome, categoria: vAtual?.categoria,
+                          gols: rTudo.gols, titulos, craque: rTudo.craque, link, chamada: para === 'familia' ? 'ACOMPANHE O' : 'SIGA O' }),
+                        texto,
+                      };
+                    }} />
+                ))}
+              </div>
             </section>
           )}
 

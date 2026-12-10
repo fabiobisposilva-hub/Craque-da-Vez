@@ -1,5 +1,8 @@
 import { Ic } from '../components/Icone';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CompartilharArte } from '../components/CompartilharArte';
+import { gerarArteCampeao, type Colocacao } from '../lib/artes';
+import { linksDasFotos } from '../lib/imagens';
 import { Link, useParams } from 'react-router-dom';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { usePremios } from '../lib/premios';
@@ -16,6 +19,17 @@ export function CampeonatoDetalhe() {
   const { premios, recarregar } = usePremios();
   const [novo, setNovo] = useState<{ jogador: string; tipo: TipoPremio | ''; descricao: string } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // foto do troféu deste campeonato (se a família guardou), para sugerir na arte
+  const [fotosTrofeu, setFotosTrofeu] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!id) return;
+    supabase.from('trofeu_fotos').select('jogador_id, caminho').eq('chave', 'camp:' + id).then(async ({ data }) => {
+      const lista = (data as { jogador_id: string; caminho: string }[]) ?? [];
+      if (!lista.length) return;
+      const links = await linksDasFotos(lista.map((f) => f.caminho));
+      setFotosTrofeu(Object.fromEntries(lista.map((f) => [f.jogador_id, links[f.caminho]])));
+    });
+  }, [id]);
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const c = d.campeonatos.find((x) => x.id === id);
   if (!c && buscarSeFaltar(id)) return <main className="tela" aria-busy="true" />;
@@ -32,10 +46,10 @@ export function CampeonatoDetalhe() {
   const contra = conta.reduce((s, g) => s + g.gols_contra, 0);
 
   // Números de cada atleta que você acompanha neste campeonato
-  const nums = new Map<string, { gols: number; assist: number; jogos: number }>();
+  const nums = new Map<string, { gols: number; assist: number; jogos: number; craque: number }>();
   for (const g of conta) for (const p of d.participacoes.filter((x) => x.jogo_id === g.id)) {
-    const n = nums.get(p.jogador_id) ?? { gols: 0, assist: 0, jogos: 0 };
-    n.gols += golsDoJogador(g, p); n.assist += p.assistencias; n.jogos++;
+    const n = nums.get(p.jogador_id) ?? { gols: 0, assist: 0, jogos: 0, craque: 0 };
+    n.gols += golsDoJogador(g, p); n.assist += p.assistencias; n.jogos++; if (p.craque_do_jogo) n.craque++;
     nums.set(p.jogador_id, n);
   }
   const meus = [...nums].map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), ...n })).filter((x) => x.j).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
@@ -97,6 +111,15 @@ export function CampeonatoDetalhe() {
               <b className="num">{gols} gol{gols === 1 ? '' : 's'}</b>
               <b className="num">{assist} assist.</b>
             </p>
+          ))}
+          {(c.situacao === 'campeao' || c.situacao === 'vice' || c.situacao === 'terceiro') && meus.filter(({ j }) => podeEditar(d, j!.id)).map(({ j, gols, jogos, craque }) => (
+            <CompartilharArte key={'arte-' + j!.id} rotulo={<><Ic n="compartilhar" t={18} /> Compartilhar arte {meus.length > 1 ? `do ${chamarDe(j!)}` : `do ${c.situacao === 'campeao' ? 'título' : c.situacao === 'vice' ? 'vice' : '3º lugar'}`}</>}
+              classe="btn btn-primario" nomeArquivo={`craque-da-vez-${c.nome}.jpg`} fotoSugerida={fotosTrofeu[j!.id] ?? null}
+              montar={async (foto) => ({
+                imagem: await gerarArteCampeao({ foto, apelido: chamarDe(j!), time: time?.nome ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
+                  colocacao: c.situacao as Colocacao, jogos, gols, craque }),
+                texto: `${c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar'} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+              })} />
           ))}
           <p className="muted small">São os números lançados para ele nos jogos deste campeonato. Quem foi o artilheiro do campeonato todo só a organização sabe: se ele ganhar, registre o prêmio abaixo.</p>
         </section>

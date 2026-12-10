@@ -40,6 +40,8 @@ export function guardarConviteDoLink() {
   try {
     const c = new URLSearchParams(location.search).get('convite');
     if (c) localStorage.setItem('craque:convite', c.trim().toUpperCase());
+    const s = new URLSearchParams(location.search).get('seguir');
+    if (s) localStorage.setItem('craque:seguir', s.trim().toUpperCase());
   } catch { /* sem armazenamento */ }
 }
 export function conviteGuardado(): string | null {
@@ -47,4 +49,12 @@ export function conviteGuardado(): string | null {
 }
 export function esquecerConvite() {
   try { localStorage.removeItem('craque:convite'); } catch { /* */ }
+}
+
+/** Código do link de seguir (…/?seguir=ABC123): guardado até a pessoa entrar. */
+export function seguirGuardado(): string | null {
+  try { return localStorage.getItem('craque:seguir'); } catch { return null; }
+}
+export function esquecerSeguir() {
+  try { localStorage.removeItem('craque:seguir'); } catch { /* */ }
 }

@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { esquecerConvite, mensagemDeErro, supabase } from '../lib/supabase';
 import { PARENTESCOS } from '../lib/tipos';
 import { Familia } from '../components/Familia';
+import { Seguidores } from '../components/Seguidores';
 import { podeEditar, useDados } from '../lib/dados';
 
 export function Conta() {
@@ -76,7 +77,10 @@ export function Conta() {
       <span className="selo grupo-titulo">Família</span>
       {meus.map((j) => (
         aberto === j.id || meus.length === 1 ? (
-          <Familia key={j.id} jogadorId={j.id} nome={j.apelido || j.nome.split(' ')[0]} />
+          <div key={j.id} className="pilha">
+            <Familia jogadorId={j.id} nome={j.apelido || j.nome.split(' ')[0]} />
+            <Seguidores jogadorId={j.id} nome={j.apelido || j.nome.split(' ')[0]} />
+          </div>
         ) : (
           <button key={j.id} className="cartao clicavel linha" style={{ font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' }} onClick={() => setAberto(j.id)}>
             <b className="cresce">Família de {j.apelido || j.nome.split(' ')[0]}</b>
