@@ -9,11 +9,6 @@ type Saida = { toCanvas: () => HTMLCanvasElement | OffscreenCanvas };
 type Pipe = ((u: string) => Promise<Saida[]>) & { dispose?: () => Promise<unknown> };
 let carregando: Promise<Pipe> | null = null;
 
-async function temWebGPU() {
-  try { const g = (navigator as unknown as { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu; return !!(g && (await g.requestAdapter())); }
-  catch { return false; }
-}
-
 function abrir(progresso?: (pct: number) => void): Promise<Pipe> {
   if (carregando) return carregando;
   carregando = (async () => {
@@ -28,10 +23,8 @@ function abrir(progresso?: (pct: number) => void): Promise<Pipe> {
       const [a, b] = Object.values(tamanhos).reduce(([x, y], [l, t]) => [x + l, y + t], [0, 0]);
       if (b > 0) progresso?.(Math.round((a / b) * 100));
     };
-    const criar = (device: 'webgpu' | 'wasm') =>
-      pipeline('background-removal', MODELO, { dtype: 'q8', device, progress_callback: cb }) as unknown as Promise<Pipe>;
-    if (await temWebGPU()) { try { return await criar('webgpu'); } catch { /* usa o processador */ } }
-    return criar('wasm');
+    // roda no processador (wasm): na placa de vídeo do celular (WebGPU) o modelo compacto erra o recorte
+    return pipeline('background-removal', MODELO, { dtype: 'q8', device: 'wasm', progress_callback: cb }) as unknown as Promise<Pipe>;
   })();
   carregando.catch(() => { carregando = null; });
   return carregando;
@@ -65,9 +58,16 @@ export async function recortarPessoa(foto: Blob, aviso?: (etapa: 'baixando' | 'r
     const src = saida.toCanvas() as HTMLCanvasElement;
     const w = src.width, h = src.height;
     const px = src.getContext('2d')!.getImageData(0, 0, w, h).data;
-    let x0 = w, y0 = h, x1 = 0, y1 = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 <= x0 || y1 <= y0) throw new Error('Não encontrei ninguém na foto. Tente uma foto com o atleta de corpo inteiro.');
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, cheios = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = px[(y * w + x) * 4 + 3];
+      if (a > 128) cheios++;
+      if (a > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    // recorte que pegou quase nada ou quase a foto toda: não achou a pessoa direito
+    const parte = cheios / (w * h);
+    if (x1 <= x0 || y1 <= y0 || parte < 0.02 || parte > 0.85)
+      throw new Error('Não consegui separar o atleta do fundo nessa foto. Tente outra, com ele de corpo inteiro e o fundo mais limpo.');
     const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
     c.getContext('2d')!.drawImage(src, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
     return await new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui recortar a foto.'))), 'image/png'));
