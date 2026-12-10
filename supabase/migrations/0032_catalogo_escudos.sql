@@ -47,3 +47,4 @@ language sql stable security definer set search_path = public as $$
   )
   select distinct on (chave) n, (sum(c) over (partition by chave))::int from contados order by chave, c desc
 $$;
+grant select, insert, update, delete on public.escudos_catalogo to service_role;
