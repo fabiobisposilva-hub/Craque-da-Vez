@@ -237,3 +237,98 @@ export async function gerarArteConvite(o: {
   x.fillText(curto, 350, by + 205);
   return paraBlob(c);
 }
+
+async function abrirUrl(url: string | null | undefined): Promise<HTMLImageElement | null> {
+  if (!url) return null;
+  try { const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode(); return img; } catch { return null; }
+}
+
+function escudoNoCirculo(x: CanvasRenderingContext2D, img: HTMLImageElement | null, nome: string, cx: number, cy: number, r: number, cor?: string | null) {
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 18;
+  x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.restore();
+  if (img) {
+    const k = Math.min((r * 1.5) / img.width, (r * 1.5) / img.height);
+    x.drawImage(img, cx - (img.width * k) / 2, cy - (img.height * k) / 2, img.width * k, img.height * k);
+  } else {
+    x.fillStyle = cor ?? '#122A47'; x.beginPath(); x.arc(cx, cy, r - 6, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#FFFFFF'; x.font = `800 ${r * 0.8}px ${DISPLAY}`; x.textAlign = 'center';
+    x.fillText(nome.trim().slice(0, 2).toUpperCase(), cx, cy + r * 0.28);
+  }
+}
+
+/** Arte do próximo jogo: foto (enquadrada pela pessoa), confronto com escudos, dia, horário e, se quiser, o local. */
+export async function gerarArteProximoJogo(o: {
+  foto: Blob | null; apelido: string; time: string; escudoTime?: string | null; corTime?: string | null;
+  adversario: string; escudoAdversario?: string | null; dataHora: string; local?: string | null;
+  campeonato?: string | null; fase?: string | null; categoria?: string | null; gols?: number; assistencias?: number;
+}): Promise<Blob> {
+  await prontoParaDesenhar();
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d')!;
+  const fundo = x.createLinearGradient(0, 0, W * 0.4, H);
+  fundo.addColorStop(0, '#0B2038'); fundo.addColorStop(1, '#01162C');
+  x.fillStyle = fundo; x.fillRect(0, 0, W, H);
+  if (o.foto) {
+    cobrir(x, await abrirImagem(o.foto), 0, 0, W, H);
+    const base = x.createLinearGradient(0, 520, 0, H);
+    base.addColorStop(0, 'rgba(1,22,44,0)'); base.addColorStop(0.35, 'rgba(1,22,44,0.55)'); base.addColorStop(1, 'rgba(1,22,44,0.92)');
+    x.fillStyle = base; x.fillRect(0, 520, W, H - 520);
+    const topo = x.createLinearGradient(0, 0, 0, 220);
+    topo.addColorStop(0, 'rgba(1,22,44,0.5)'); topo.addColorStop(1, 'rgba(1,22,44,0)');
+    x.fillStyle = topo; x.fillRect(0, 0, W, 220);
+  }
+
+  // selo da fase (final em dourado)
+  const decisivo = o.fase === 'final' ? 'GRANDE FINAL' : o.fase === 'semifinal' ? 'SEMIFINAL' : o.fase === 'terceiro' ? 'DISPUTA DE 3º' : 'PRÓXIMO JOGO';
+  const ouro = o.fase === 'final';
+  x.textAlign = 'center'; x.font = `800 40px ${CORPO}`;
+  const ls = x.measureText(decisivo).width + 64;
+  const gs = x.createLinearGradient(48, 0, 48 + ls, 0);
+  gs.addColorStop(0, ouro ? '#B8892A' : '#C8102E'); gs.addColorStop(1, ouro ? '#E9C46A' : '#E5202E');
+  x.fillStyle = gs; caixa(x, 48, 48, ls, 76, 14); x.fill();
+  x.fillStyle = ouro ? '#1A1300' : '#FFFFFF'; x.fillText(decisivo, 48 + ls / 2, 100);
+  await desenharLogo(x, W - 48 - 160, 40, 160);
+  x.textAlign = 'center';
+
+  // apelido
+  x.fillStyle = '#FFFFFF';
+  cabe(x, o.apelido.toUpperCase(), W - 140, (n) => `800 ${n}px ${DISPLAY}`, 150);
+  textoComSombra(x, o.apelido.toUpperCase(), W / 2, 700);
+  x.fillStyle = '#E3E9F2'; x.font = `600 34px ${CORPO}`;
+  textoComSombra(x, [o.time, o.categoria].filter(Boolean).join(' · '), W / 2, 752);
+
+  // confronto
+  const [eT, eA] = await Promise.all([abrirUrl(o.escudoTime), abrirUrl(o.escudoAdversario)]);
+  const cy = 870, r = 78;
+  escudoNoCirculo(x, eT, o.time, W / 2 - 230, cy, r, o.corTime);
+  escudoNoCirculo(x, eA, o.adversario, W / 2 + 230, cy, r);
+  x.fillStyle = '#FFFFFF'; x.font = `800 84px ${DISPLAY}`; textoComSombra(x, 'X', W / 2, cy + 30);
+  x.font = `700 30px ${CORPO}`; x.fillStyle = '#FFFFFF';
+  const corta = (t: string) => (t.length > 18 ? t.slice(0, 17) + '…' : t);
+  textoComSombra(x, corta(o.time), W / 2 - 230, cy + r + 44);
+  textoComSombra(x, corta(o.adversario), W / 2 + 230, cy + r + 44);
+
+  // dia e horário (o destaque)
+  const d = new Date(o.dataHora);
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace(',', ' ·').toUpperCase();
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'H');
+  const by = 1035, bh = 120;
+  x.fillStyle = ouro ? 'rgba(233,196,106,0.95)' : 'rgba(229,32,46,0.95)'; caixa(x, 70, by, W - 140, bh, 22); x.fill();
+  x.fillStyle = ouro ? '#1A1300' : '#FFFFFF';
+  x.font = `800 46px ${DISPLAY}`; x.textAlign = 'left'; x.fillText(dia, 110, by + 76);
+  x.textAlign = 'right'; x.font = `800 80px ${DISPLAY}`; x.fillText(hora, W - 110, by + 88);
+  x.textAlign = 'center';
+
+  // campeonato, local (opcional) e números
+  const linha1 = [o.campeonato, o.local ? `📍 ${o.local}` : null].filter(Boolean).join('   ·   ');
+  x.fillStyle = '#E3E9F2'; cabe(x, linha1, W - 140, (n) => `600 ${n}px ${CORPO}`, 32);
+  if (linha1) textoComSombra(x, linha1, W / 2, by + bh + 52);
+  if ((o.gols ?? 0) + (o.assistencias ?? 0) > 0) {
+    x.fillStyle = '#E9C46A'; x.font = `700 28px ${CORPO}`;
+    textoComSombra(x, `Na temporada: ${o.gols ?? 0} gols · ${o.assistencias ?? 0} assistências`, W / 2, by + bh + 96);
+  }
+  x.fillStyle = '#C9D3E2'; x.font = `800 30px ${DISPLAY}`; x.fillText('VEM TORCER! · CRAQUE DA VEZ', W / 2, H - 22);
+  return paraBlob(c);
+}
