@@ -12,6 +12,7 @@ const PAGINAS_ABERTAS = ['/instalar', '/termos', '/privacidade'];
 
 function alvoDaRota(caminho: string): string | null {
   if (caminho === '/') { try { return sessionStorage.getItem('craque:inicio-atleta') ? lerJogadorAtivo() : null; } catch { return null; } }
+  if (caminho.startsWith('/seguindo/')) return null; // a tela do atleta seguido mostra o papel dele
   if (PAGINAS_ABERTAS.some((p) => caminho === p || caminho.startsWith(p + '/'))) return null;
   const m = caminho.match(/^\/jogador\/([0-9a-f-]{36})/);
   return m ? m[1] : lerJogadorAtivo();

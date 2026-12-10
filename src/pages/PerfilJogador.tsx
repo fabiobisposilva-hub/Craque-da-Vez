@@ -192,7 +192,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                 <Ic n="usuarios" t={24} />
                 <div className="cresce" style={{ minWidth: 0 }}>
                   <b>Convide quem torce por {chamarDe(jogador)}</b>
-                  <p className="muted small"><b>Família</b> vê tudo, inclusive fotos (1 convite por pessoa). <b>Amigos</b> veem só apelido, time e números, e você aprova cada um.</p>
+                  <p className="muted small"><b>Família</b> vê tudo, inclusive fotos (1 convite por pessoa). <b>Amigos</b> veem foto do perfil, jogos e troféus (sem nome completo, idade nem local dos jogos), e você aprova cada um.</p>
                 </div>
               </div>
               <div className="grade-2">

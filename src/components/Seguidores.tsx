@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { carregarSeguido, linksDoSeguido, type PerfilSeguido } from '../lib/seguido';
 import { Erro } from './Comuns';
 import { Ic } from './Icone';
 import { esquecerSeguir, mensagemDeErro, seguirGuardado, supabase } from '../lib/supabase';
@@ -14,7 +16,7 @@ export async function linkDeSeguir(jogadorId: string, novo = false): Promise<str
 }
 
 export const mensagemSeguir = (apelido: string, link: string) =>
-  `Segue o ${apelido} no Craque da Vez! ⚽\n\nToque no link, crie sua conta e peça para seguir. A família aprova e você acompanha os jogos e gols:\n${link}`;
+  `Segue o ${apelido} no Craque da Vez! ⚽\n\nToque no link, crie sua conta e peça para seguir. A família aprova e você acompanha os jogos, gols e troféus:\n${link}`;
 
 /** Amigos que seguem o atleta: pedidos para aprovar, quem já segue e o link de seguir. */
 export function Seguidores({ jogadorId, nome }: { jogadorId: string; nome: string }) {
@@ -73,7 +75,7 @@ export function Seguidores({ jogadorId, nome }: { jogadorId: string; nome: strin
         <h3>Amigos que seguem {nome}</h3>
         <span className="muted small num">{seguindo.length} seguindo</span>
       </div>
-      <p className="muted small">Amigos veem só <b>apelido, categoria, time e números</b> (jogos, gols, assistências). Não veem fotos, nome completo, data de nascimento, cidade nem local e horário dos jogos.</p>
+      <p className="muted small">Amigos aprovados veem <b>foto do perfil, papel de parede, jogos que já aconteceram e a Sala de troféus</b>. Não veem nome completo, data de nascimento, cidade, as outras fotos nem local e horário dos próximos jogos.</p>
 
       {pedidos.length > 0 && (
         <div className="pilha" style={{ gap: 8 }}>
@@ -161,61 +163,59 @@ export function SeguirPendente() {
   );
 }
 
-interface Publico { id: string; apelido: string; categoria: string | null; times: string | null; jogos: number; gols: number; assistencias: number }
+type Cartao = { p: PerfilSeguido; foto: string | undefined };
 
-/** Atletas que eu sigo (só os números públicos) e pedidos aguardando. */
+/** Atletas que eu sigo (o que a família liberou) e pedidos aguardando. */
 export function QuemEuSigo({ meuId, excluir }: { meuId: string | null; excluir: Set<string> }) {
-  const [lista, setLista] = useState<Publico[]>([]);
+  const [lista, setLista] = useState<Cartao[]>([]);
   const [aguardando, setAguardando] = useState(0);
-  const [saindo, setSaindo] = useState<string | null>(null);
-  const carregar = useCallback(async () => {
+  const chave = [...excluir].sort().join(',');
+  useEffect(() => {
     if (!meuId) return;
-    const [s, p] = await Promise.all([
-      supabase.from('seguidores_aprovados').select('jogador_id').eq('usuario_id', meuId),
-      supabase.from('pedidos_seguir').select('jogador_id').eq('usuario_id', meuId),
-    ]);
-    setAguardando(p.data?.length ?? 0);
-    const ids = (s.data ?? []).map((x) => x.jogador_id as string);
-    if (!ids.length) return setLista([]);
-    const { data } = await supabase.from('perfil_publico').select('id, apelido, categoria, times, jogos, gols, assistencias').in('id', ids);
-    setLista((data as Publico[]) ?? []);
-  }, [meuId]);
-  useEffect(() => { carregar(); }, [carregar]);
+    let vivo = true;
+    (async () => {
+      const [s, p] = await Promise.all([
+        supabase.rpc('quem_eu_sigo'),
+        supabase.from('pedidos_seguir').select('jogador_id').eq('usuario_id', meuId),
+      ]);
+      if (!vivo) return;
+      setAguardando(p.data?.length ?? 0);
+      const ids = ((s.data as string[] | null) ?? []).filter((id) => !chave.includes(id));
+      const cartoes = await Promise.all(ids.map(async (id) => {
+        try { const x = await carregarSeguido(id); return { p: x, foto: (await linksDoSeguido({ ...x, papel: null, fotos_trofeus: [] })).foto }; } catch { return null; }
+      }));
+      if (vivo) setLista(cartoes.filter((c): c is Cartao => !!c));
+    })();
+    return () => { vivo = false; };
+  }, [meuId, chave]);
 
-  async function sair(id: string) {
-    await supabase.rpc('deixar_de_seguir', { p_jogador: id });
-    setSaindo(null);
-    carregar();
-  }
-
-  const mostrar = lista.filter((p) => !excluir.has(p.id));
-  if (!mostrar.length && !aguardando) return null;
+  if (!lista.length && !aguardando) return null;
   return (
-    <section className="cartao pilha" style={{ gap: 10 }} aria-label="Quem eu sigo">
+    <section className="cartao pilha" style={{ gap: 12 }} aria-label="Quem eu sigo">
       <h3 className="linha" style={{ gap: 6 }}><Ic n="usuarios" /> Quem eu sigo</h3>
-      {mostrar.map((p) => (
-        <div key={p.id} className="pilha" style={{ gap: 4 }}>
-          <div className="linha" style={{ gap: 10 }}>
-            <div className="cresce" style={{ minWidth: 0 }}>
-              <b>{p.apelido || 'Atleta'}</b>
-              <p className="muted small">{[p.categoria, p.times].filter(Boolean).join(' · ')}</p>
+      {lista.map(({ p, foto }) => {
+        const titulos = p.titulos.filter((t) => t.situacao === 'campeao').length;
+        const u = p.lista[0];
+        return (
+          <Link key={p.id} to={`/seguindo/${p.id}`} className="pilha" style={{ gap: 8, textDecoration: 'none', color: 'inherit' }}>
+            <div className="linha" style={{ gap: 14 }}>
+              <div className="avatar grande">{foto ? <img src={foto} alt="" /> : iniciais(p.apelido)}</div>
+              <div className="cresce" style={{ minWidth: 0 }}>
+                <h2>{p.apelido}</h2>
+                <p className="muted small">{[p.categoria, p.time].filter(Boolean).join(' · ')}</p>
+                <p className="small" style={{ marginTop: 4 }}>{p.gols} gol{p.gols === 1 ? '' : 's'} · {p.assistencias} assist.{titulos ? ` · ${titulos} título${titulos > 1 ? 's' : ''}` : ''}</p>
+              </div>
+              <span className="seta" aria-hidden="true">›</span>
             </div>
-            <button className="link small" onClick={() => setSaindo(saindo === p.id ? null : p.id)}>Deixar de seguir</button>
-          </div>
-          <div className="numeros">
-            <div className="numero"><b>{p.jogos}</b><span>Jogos</span></div>
-            <div className="numero"><b>{p.gols}</b><span>Gols</span></div>
-            <div className="numero"><b>{p.assistencias}</b><span>Assist.</span></div>
-          </div>
-          {saindo === p.id && (
-            <div className="chips">
-              <span className="small">Deixar de seguir {p.apelido}?</span>
-              <button className="chip" onClick={() => sair(p.id)}>Sim</button>
-              <button className="chip" onClick={() => setSaindo(null)}>Cancelar</button>
-            </div>
-          )}
-        </div>
-      ))}
+            {u && (
+              <p className="small" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
+                Último jogo: <b>{u.time} {u.pro} × {u.contra} {u.adversario}</b>
+                {(u.gols > 0 || u.assistencias > 0 || u.craque) && <span className="muted"> · {[u.gols > 0 && `${u.gols} gol${u.gols > 1 ? 's' : ''}`, u.assistencias > 0 && `${u.assistencias} assist.`, u.craque && 'craque do jogo ⭐'].filter(Boolean).join(' · ')}</span>}
+              </p>
+            )}
+          </Link>
+        );
+      })}
       {aguardando > 0 && <p className="muted small">{aguardando === 1 ? '1 pedido para seguir' : `${aguardando} pedidos para seguir`} aguardando a família aprovar.</p>}
     </section>
   );

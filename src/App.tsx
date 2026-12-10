@@ -16,6 +16,7 @@ const Instalar = lazy(() => import('./pages/Instalar').then((m) => ({ default: m
 const PrivacidadeConfig = lazy(() => import('./pages/PrivacidadeConfig').then((m) => ({ default: m.PrivacidadeConfig })));
 const EditarJogador = lazy(() => import('./pages/EditarJogador').then((m) => ({ default: m.EditarJogador })));
 const LancarJogo = lazy(() => import('./pages/LancarJogo').then((m) => ({ default: m.LancarJogo })));
+const Seguido = lazy(() => import('./pages/Seguido').then((m) => ({ default: m.Seguido })));
 const CampeonatoDetalhe = lazy(() => import('./pages/CampeonatoDetalhe').then((m) => ({ default: m.CampeonatoDetalhe })));
 const Termos = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacidade })));
@@ -167,6 +168,7 @@ function Rotas() {
         <Route path="/times" element={<Times />} />
         <Route path="/times/:id" element={<TimeDetalhe />} />
         <Route path="/campeonato/:id" element={<CampeonatoDetalhe />} />
+        <Route path="/seguindo/:id" element={<Seguido />} />
         <Route path="/jogador/:id" element={<PerfilJogador />} />
         <Route path="/conta" element={<Conta />} />
         <Route path="/admin" element={<Admin />} />
