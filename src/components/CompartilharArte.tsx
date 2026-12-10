@@ -22,11 +22,12 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
   // arte pronta: o celular só deixa abrir o "Compartilhar" logo depois de um toque,
   // então primeiro monta e mostra a prévia, e o compartilhar sai do toque no botão
   const [ajustar, setAjustar] = useState<Blob | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const [pronta, setPronta] = useState<{ imagem: Blob; texto: string; url: string } | null>(null);
 
   function fechar() {
     if (pronta) URL.revokeObjectURL(pronta.url);
-    setPronta(null); setAberto(false); setErro(null);
+    setPronta(null); setAberto(false); setErro(null); setCopiado(false);
   }
   async function usar(foto: Blob | null) {
     setGerando(true); setErro(null);
@@ -40,6 +41,9 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
   async function compartilhar() {
     if (!pronta) return;
     setErro(null);
+    // alguns apps (WhatsApp no Android) às vezes não levam o texto junto com a imagem: deixa copiado
+    const temLink = /https?:\/\//.test(pronta.texto);
+    if (temLink) navigator.clipboard?.writeText(pronta.texto).catch(() => {});
     try { await compartilharImagem(pronta.imagem, nomeArquivo, pronta.texto); fechar(); }
     catch (e) { if ((e as Error)?.name !== 'AbortError') setErro(mensagemDeErro(e)); }
   }
@@ -68,6 +72,14 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
                 <img src={pronta.url} alt="Prévia da arte" style={{ width: '100%', maxHeight: '55vh', objectFit: 'contain', borderRadius: 12 }} />
                 <button type="button" className="btn btn-primario" onClick={compartilhar}><Ic n="compartilhar" t={18} /> Compartilhar</button>
                 <button type="button" className="btn btn-fantasma" onClick={salvar}>Salvar no celular</button>
+                {/https?:\/\//.test(pronta.texto) && (
+                  <>
+                    <button type="button" className="btn btn-fantasma" onClick={() => navigator.clipboard?.writeText(pronta.texto).then(() => setCopiado(true)).catch(() => {})}>
+                      {copiado ? 'Mensagem com o link copiada' : 'Copiar mensagem com o link'}
+                    </button>
+                    <p className="muted small" style={{ textAlign: 'center' }}>Ao compartilhar, a mensagem com o link também fica copiada. Se no WhatsApp aparecer só a imagem, segure no campo de texto e toque em Colar.</p>
+                  </>
+                )}
                 <button type="button" className="btn btn-fantasma" onClick={() => { URL.revokeObjectURL(pronta.url); setPronta(null); }}>Trocar a foto</button>
                 <button type="button" className="btn btn-fantasma" onClick={fechar}>Fechar</button>
               </>

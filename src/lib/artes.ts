@@ -228,8 +228,12 @@ export async function gerarArteConvite(o: {
   x.fillStyle = '#01162C';
   cabe(x, chamada, 600, (k) => `800 ${k}px ${DISPLAY}`, 64);
   x.fillText(chamada, 350, by + 110);
-  x.fillStyle = '#33465E'; x.font = `600 30px ${CORPO}`;
-  x.fillText('Aponte a câmera ou toque', 350, by + 165);
-  x.fillText('no link da mensagem', 350, by + 205);
+  x.fillStyle = '#33465E'; x.font = `600 28px ${CORPO}`;
+  x.fillText('Aponte a câmera do celular ou acesse:', 350, by + 160);
+  // o link escrito, para quem recebe só a imagem
+  const curto = o.link.replace(/^https?:\/\//, '');
+  x.fillStyle = '#C8102E';
+  cabe(x, curto, 600, (k) => `700 ${k}px ${CORPO}`, 30);
+  x.fillText(curto, 350, by + 205);
   return paraBlob(c);
 }
