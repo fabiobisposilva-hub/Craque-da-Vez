@@ -1,3 +1,4 @@
+import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Result
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
 import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
-import { golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
+import { disciplina, golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
 import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
 import { definirPapel } from '../lib/papel';
 import { definirJogadorAtivo } from '../lib/ativo';
@@ -84,6 +85,10 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
     (!filtro.categoria || jogo.categoria === filtro.categoria) &&
     (!filtro.campeonato || jogo.campeonato_id === filtro.campeonato) &&
     (!filtro.temporada || jogo.data_hora.startsWith(filtro.temporada)));
+  const idsDoJogador = new Set(vinculos.map((v) => v.time_id));
+  const disc = disciplina(linhas, d.jogos.filter((g) => (timeSel ? g.time_id === timeSel : idsDoJogador.has(g.time_id)) &&
+    (!filtro.categoria || g.categoria === filtro.categoria) && (!filtro.campeonato || g.campeonato_id === filtro.campeonato) &&
+    (!filtro.temporada || g.data_hora.startsWith(filtro.temporada))), d.jogos, d.participacoes, jogador.id);
   const nomesG = [jogador.apelido, jogador.nome, jogador.nome.split(' ')[0]];
   const r = resumir(linhas, jogador.data_nascimento, nomesG);
   const rTime = resumir(doTime, jogador.data_nascimento, nomesG);
@@ -185,6 +190,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
               <SeloDecisivo fase={proximos[0].fase} />
               <SeloAgendado data={proximos[0].data_hora} />
               <Confronto jogo={proximos[0]} time={d.times.find((t) => t.id === proximos[0].time_id)} escudoAdversario={escudoDoAdversario(d, proximos[0].adversario)} />
+              <AvisoSuspensao jogo={proximos[0]} d={d} so={jogador.id} />
             </Link>
           )}
 
@@ -328,6 +334,23 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                   {r.acima.jogos > 0 && <li><span>Jogando acima da categoria ({r.acima.categorias.join(', ')})</span><b className="num">{r.acima.gols} gols em {r.acima.jogos}</b></li>}
                 </ul>
               </section>
+
+              {r.jogos > 0 && (
+                <section className="cartao pilha">
+                  <h3>Disciplina</h3>
+                  <ul className="lista-stats">
+                    <li><span><i className="cartao-ico am" /> Cartões amarelos</span><b className="num">{disc.amarelos}</b></li>
+                    <li><span><i className="cartao-ico vm" /> Cartões vermelhos</span><b className="num">{disc.vermelhos}</b></li>
+                    <li><span>Jogos de suspensão</span><b className="num">{disc.suspensoes}</b></li>
+                  </ul>
+                  {disc.semCartao > 0 && (
+                    <div className="linha fair-play">
+                      <b className="num">{disc.semCartao}</b>
+                      <span className="muted small">{disc.semCartao === 1 ? 'jogo' : 'jogos seguidos'} sem cartão{disc.semCartao === r.jogos ? ' (nenhum cartão até agora!)' : ''}</span>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {r.goleiro.jogos > 0 && (
                 <section className="cartao pilha quadro-goleiro">

@@ -4,6 +4,7 @@ import { classeDecisivo, SeloDecisivo, TipoJogo, Topo } from '../components/Comu
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
+import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 
 /** Agenda: próximos jogos do jogador escolhido (o mais perto primeiro). */
@@ -37,6 +38,7 @@ export function Agenda() {
               <SeloDecisivo fase={g.fase} />
               <SeloAgendado data={g.data_hora} />
               <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
+              <AvisoSuspensao jogo={g} d={d} so={j.id} />
               <div className="chips" style={{ gap: 6, justifyContent: 'center' }}>
                 <TipoJogo jogo={g} campeonato={d.campeonatos.find((c) => c.id === g.campeonato_id)} />
                 <span className="tipo-jogo tipo-amistoso">{g.categoria}</span>

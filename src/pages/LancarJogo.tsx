@@ -210,7 +210,7 @@ export function LancarJogo() {
     else if (ev.tipo === 'gol') { setGolsPro((g) => g + 1); setP(ev.jogador, { gols: p(ev.jogador).gols + 1, jogou: true }); }
     else if (ev.tipo === 'assist') setP(ev.jogador, { assistencias: p(ev.jogador).assistencias + 1, jogou: true });
     else if (ev.tipo === 'amarelo') setP(ev.jogador, { amarelos: Math.min(2, p(ev.jogador).amarelos + 1) });
-    else if (ev.tipo === 'vermelho') setP(ev.jogador, { vermelho: true });
+    else if (ev.tipo === 'vermelho') setP(ev.jogador, { vermelho: true, suspenso_proximo: true });
   }
   function desfazer() {
     const ev = eventos[eventos.length - 1];
@@ -221,7 +221,7 @@ export function LancarJogo() {
     else if (ev.tipo === 'gol') { setGolsPro((g) => g - 1); setP(ev.jogador, { gols: p(ev.jogador).gols - 1 }); }
     else if (ev.tipo === 'assist') setP(ev.jogador, { assistencias: p(ev.jogador).assistencias - 1 });
     else if (ev.tipo === 'amarelo') setP(ev.jogador, { amarelos: p(ev.jogador).amarelos - 1 });
-    else if (ev.tipo === 'vermelho') setP(ev.jogador, { vermelho: false });
+    else if (ev.tipo === 'vermelho') setP(ev.jogador, { vermelho: false, suspenso_proximo: false });
   }
 
   function validar(): string | null {
@@ -627,12 +627,12 @@ export function LancarJogo() {
                   <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque da partida</button>
                 )}
                 {detalhes && <>
-                <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n })} rotulo={`amarelos de ${j.nome}`} /></div>
+                <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n, ...(n === 0 && !x.vermelho ? { suspenso_proximo: false } : {}) })} rotulo={`amarelos de ${j.nome}`} /></div>
                 <div className="chips">
-                  <button type="button" className="chip" aria-pressed={x.vermelho} onClick={() => setP(j.id, { vermelho: !x.vermelho, suspenso_proximo: !x.vermelho && x.suspenso_proximo })}>
+                  <button type="button" className="chip" aria-pressed={x.vermelho} onClick={() => setP(j.id, { vermelho: !x.vermelho, suspenso_proximo: !x.vermelho })}>
                     <i className="cartao-ico vm" /> Vermelho
                   </button>
-                  {x.vermelho && (
+                  {(x.vermelho || x.amarelos > 0) && (
                     <button type="button" className="chip" aria-pressed={x.suspenso_proximo} onClick={() => setP(j.id, { suspenso_proximo: !x.suspenso_proximo })}>Suspenso no próximo</button>
                   )}
                   <button type="button" className="chip" aria-pressed={x.titular} onClick={() => setP(j.id, { titular: !x.titular })}>{x.titular ? 'Titular' : 'Reserva'}</button>

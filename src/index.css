@@ -119,6 +119,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .cartao-ico { display: inline-block; width: 10px; height: 14px; border-radius: 2px; vertical-align: -2px; }
 .cartao-ico.am { background: var(--amarelo); }
 .cartao-ico.vm { background: var(--derrota); }
+.aviso-suspensao { display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 10px; background: rgba(255, 90, 97, 0.12); border: 1px solid rgba(255, 90, 97, 0.45); }
+.aviso-suspensao > b, .aviso-suspensao b { color: #ff8a8f; }
+.fair-play { gap: 10px; padding-top: 4px; }
+.fair-play b { font-family: var(--display); font-size: 30px; font-weight: 800; color: var(--vitoria); line-height: 1; }
+.aviso-suspensao .cartao-ico { flex: none; width: 14px; height: 19px; }
 
 /* Números do perfil */
 .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

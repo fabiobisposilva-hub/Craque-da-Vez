@@ -129,3 +129,42 @@ export function resumir(todas: Linha[], nascimento: string, nomesGoleiro: string
     goleiro,
   };
 }
+
+export interface Suspensao {
+  jogadorId: string;
+  /** Jogo em que ele levou o cartão (para mostrar o motivo) */
+  origem: Jogo;
+  vermelho: boolean;
+}
+
+/**
+ * Quem cumpre suspensão neste jogo: só vale dentro do mesmo campeonato e categoria.
+ * Olha o jogo anterior desse campeonato; se o atleta saiu dele marcado
+ * "suspenso no próximo", cumpre agora. Amistoso, treino e outro campeonato não contam.
+ */
+export function suspensosNoJogo(jogo: Jogo, jogos: Jogo[], parts: Participacao[]): Suspensao[] {
+  if (!jogo.campeonato_id) return [];
+  const anterior = jogos
+    .filter((g) => g.id !== jogo.id && !g.substituido_por && g.campeonato_id === jogo.campeonato_id && g.categoria === jogo.categoria && g.data_hora < jogo.data_hora)
+    .sort((a, b) => b.data_hora.localeCompare(a.data_hora))[0];
+  if (!anterior) return [];
+  return parts
+    .filter((p) => p.jogo_id === anterior.id && p.suspenso_proximo)
+    .map((p) => ({ jogadorId: p.jogador_id, origem: anterior, vermelho: p.vermelho }));
+}
+
+/** Cartões, suspensões cumpridas e jogos seguidos sem cartão (só jogos oficiais). */
+export function disciplina(linhas: Linha[], candidatos: Jogo[], jogos: Jogo[], parts: Participacao[], jogadorId: string, agora = new Date()) {
+  const oficiais = linhas.filter((l) => contaNasEstatisticas(l.jogo));
+  const amarelos = oficiais.reduce((t, l) => t + l.part.amarelos, 0);
+  const vermelhos = oficiais.filter((l) => l.part.vermelho).length;
+  let semCartao = 0;
+  for (let i = oficiais.length - 1; i >= 0; i--) {
+    const p = oficiais[i].part;
+    if (p.amarelos > 0 || p.vermelho) break;
+    semCartao++;
+  }
+  const passados = candidatos.filter((g) => g.campeonato_id && !g.substituido_por && new Date(g.data_hora) <= agora);
+  const suspensoes = passados.filter((g) => suspensosNoJogo(g, jogos, parts).some((s) => s.jogadorId === jogadorId)).length;
+  return { amarelos, vermelhos, suspensoes, semCartao };
+}

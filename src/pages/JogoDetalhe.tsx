@@ -1,3 +1,4 @@
+import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -127,6 +128,8 @@ export function JogoDetalhe() {
           {jogo.casa_fora && ` · ${jogo.casa_fora === 'casa' ? 'em casa' : 'fora'}`}
         </p>
       </section>
+
+      {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}
 
       {jogo.local && (
         <section className="cartao linha">
