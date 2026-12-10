@@ -1,4 +1,5 @@
 import type { Jogo } from './tipos';
+import { desenharLogo } from './artes';
 
 /** Monta a imagem do jogo para compartilhar (sem foto da criança, só apelido e números). */
 export async function gerarCartaoJogo(o: {
@@ -39,9 +40,9 @@ export async function gerarCartaoJogo(o: {
     x.fillStyle = '#D4A93C'; x.font = `700 40px ${corpo}`; x.fillText(partes, W / 2, 1130);
   }
   // marca
-  x.fillStyle = '#E5202E'; x.fillRect(W / 2 - 60, 1225, 120, 6);
-  x.fillStyle = '#EEF2F7'; x.font = `800 44px ${display}`; x.fillText('CRAQUE DA VEZ', W / 2, 1285);
-  x.fillStyle = '#8797AC'; x.font = `600 26px ${corpo}`; x.fillText('craquedavez.vercel.app', W / 2, 1322);
+  await desenharLogo(x, W / 2 - 75, 1180, 150);
+  x.textAlign = 'center';
+  x.fillStyle = '#8797AC'; x.font = `600 24px ${corpo}`; x.fillText('craquedavez.vercel.app', W / 2, 1335);
   return new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui gerar a imagem.'))), 'image/png'));
 }
 
