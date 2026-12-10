@@ -10,7 +10,7 @@ import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
 import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { disciplina, golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
 import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
-import { definirPapel } from '../lib/papel';
+import { definirPapel, linkDoPapel } from '../lib/papel';
 import { definirJogadorAtivo } from '../lib/ativo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, iniciais, POSICOES, type TemporadaAntiga } from '../lib/tipos';
@@ -202,8 +202,10 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                   const titulos = d.campeonatos.filter((c) => c.situacao === 'campeao' && idsT.has(c.time_id)).length;
                   const ultimoTime = todas[todas.length - 1]?.jogo.time_id;
                   const vAtual = vinculos.find((v) => v.time_id === ultimoTime) ?? vinculos.find((v) => !v.fim && v.status === 'ativo') ?? vinculos[0];
+                  const urlFundo = await linkDoPapel(jogador.id).catch(() => null);
+                  const fundo = urlFundo ? await fetch(urlFundo).then((r) => r.blob()).catch(() => null) : null;
                   return {
-                    imagem: await gerarArteConvite({ foto, apelido: chamarDe(jogador), time: d.times.find((t) => t.id === vAtual?.time_id)?.nome, categoria: vAtual?.categoria,
+                    imagem: await gerarArteConvite({ foto, fundo, apelido: chamarDe(jogador), time: d.times.find((t) => t.id === vAtual?.time_id)?.nome, categoria: vAtual?.categoria,
                       gols: rTudo.gols, titulos, craque: rTudo.craque, link }),
                     texto: `Vem acompanhar os jogos e gols do ${chamarDe(jogador)} no Craque da Vez! ⚽\n\nToque no link, crie sua conta em 1 minuto:\n${link}\n\n(Se pedir, o código é ${data.codigo})`,
                   };

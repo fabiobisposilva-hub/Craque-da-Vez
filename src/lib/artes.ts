@@ -80,16 +80,15 @@ export async function gerarArteCampeao(o: {
   const x = c.getContext('2d')!;
   x.fillStyle = '#01162C'; x.fillRect(0, 0, W, H);
 
-  const alturaFoto = 900;
   if (o.foto) {
-    cobrir(x, await abrirImagem(o.foto), 0, 0, W, alturaFoto);
-    // escurece só onde vai texto: topo (selo) e a base da foto
-    const topo = x.createLinearGradient(0, 0, 0, 220);
-    topo.addColorStop(0, 'rgba(1,22,44,0.55)'); topo.addColorStop(1, 'rgba(1,22,44,0)');
-    x.fillStyle = topo; x.fillRect(0, 0, W, 220);
-    const base = x.createLinearGradient(0, alturaFoto - 420, 0, alturaFoto);
-    base.addColorStop(0, 'rgba(1,22,44,0)'); base.addColorStop(0.55, 'rgba(1,22,44,0.55)'); base.addColorStop(1, '#01162C');
-    x.fillStyle = base; x.fillRect(0, alturaFoto - 420, W, 420);
+    // a foto vira o fundo da arte inteira (como papel de parede); escurece de leve só onde vai texto
+    cobrir(x, await abrirImagem(o.foto), 0, 0, W, H);
+    const topo = x.createLinearGradient(0, 0, 0, 200);
+    topo.addColorStop(0, 'rgba(1,22,44,0.40)'); topo.addColorStop(1, 'rgba(1,22,44,0)');
+    x.fillStyle = topo; x.fillRect(0, 0, W, 200);
+    const base = x.createLinearGradient(0, 620, 0, H);
+    base.addColorStop(0, 'rgba(1,22,44,0)'); base.addColorStop(0.45, 'rgba(1,22,44,0.38)'); base.addColorStop(1, 'rgba(1,22,44,0.72)');
+    x.fillStyle = base; x.fillRect(0, 620, W, H - 620);
   } else {
     const g = x.createRadialGradient(W / 2, 0, 50, W / 2, 0, 900);
     g.addColorStop(0, cor.escuro + '88'); g.addColorStop(1, '#01162C');
@@ -121,28 +120,30 @@ export async function gerarArteCampeao(o: {
   const lc = x.measureText(camp).width + 80;
   const g2 = x.createLinearGradient(W / 2 - lc / 2, 0, W / 2 + lc / 2, 0);
   g2.addColorStop(0, cor.escuro); g2.addColorStop(0.5, cor.forte); g2.addColorStop(1, cor.escuro);
-  x.fillStyle = g2; caixa(x, W / 2 - lc / 2, 925, lc, 100, 16); x.fill();
+  x.globalAlpha = o.foto ? 0.88 : 1; x.fillStyle = g2; caixa(x, W / 2 - lc / 2, 925, lc, 100, 16); x.fill(); x.globalAlpha = 1;
   x.fillStyle = cor.texto; x.fillText(camp, W / 2, 1000);
 
   // números dele no campeonato
+  if (o.foto) { x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 12; }
   const nums: [string, string][] = [[String(o.jogos), o.jogos === 1 ? 'Jogo' : 'Jogos'], [String(o.gols), o.gols === 1 ? 'Gol' : 'Gols']];
   if (o.craque > 0) nums.push([`${o.craque}×`, 'Craque do jogo']);
   const bw = 250, gap = 24, total = nums.length * bw + (nums.length - 1) * gap;
   nums.forEach(([n, r], i) => {
     const bx = W / 2 - total / 2 + i * (bw + gap);
-    x.fillStyle = 'rgba(255,255,255,0.07)'; caixa(x, bx, 1060, bw, 150, 18); x.fill();
+    x.fillStyle = o.foto ? 'rgba(1,22,44,0.42)' : 'rgba(255,255,255,0.07)'; caixa(x, bx, 1060, bw, 150, 18); x.fill();
     x.strokeStyle = cor.forte + '66'; x.lineWidth = 2; x.stroke();
     x.fillStyle = cor.forte; x.font = `800 84px ${DISPLAY}`; x.fillText(n, bx + bw / 2, 1150);
     x.fillStyle = '#C9D3E2'; x.font = `600 26px ${CORPO}`; x.fillText(r, bx + bw / 2, 1190);
   });
 
   marca(x, 1285);
+  x.shadowBlur = 0;
   return paraBlob(c);
 }
 
 /** Arte do convite: foto em círculo, apelido, resumo e QR code do link. */
 export async function gerarArteConvite(o: {
-  foto: Blob | null; apelido: string; time?: string | null; categoria?: string | null;
+  foto: Blob | null; fundo?: Blob | null; apelido: string; time?: string | null; categoria?: string | null;
   gols: number; titulos: number; craque: number; link: string;
 }): Promise<Blob> {
   await prontoParaDesenhar();
@@ -151,6 +152,11 @@ export async function gerarArteConvite(o: {
   const fundo = x.createLinearGradient(0, 0, W * 0.4, H);
   fundo.addColorStop(0, '#0B2038'); fundo.addColorStop(0.65, '#01162C'); fundo.addColorStop(1, '#22060A');
   x.fillStyle = fundo; x.fillRect(0, 0, W, H);
+  if (o.fundo) {
+    // o papel de parede do atleta, com a mesma camada escura do app para dar leitura
+    cobrir(x, await abrirImagem(o.fundo), 0, 0, W, H);
+    x.fillStyle = 'rgba(1,22,44,0.62)'; x.fillRect(0, 0, W, H);
+  }
   x.textAlign = 'center';
 
   marca(x, 110);
@@ -179,7 +185,7 @@ export async function gerarArteConvite(o: {
   const larg = pilulas.map((t) => x.measureText(t).width + 56);
   let px = W / 2 - (larg.reduce((a, b) => a + b, 0) + (pilulas.length - 1) * 16) / 2;
   pilulas.forEach((t, i) => {
-    x.fillStyle = 'rgba(255,255,255,0.08)'; caixa(x, px, 880, larg[i], 64, 32); x.fill();
+    x.fillStyle = o.fundo ? 'rgba(1,22,44,0.75)' : 'rgba(255,255,255,0.08)'; caixa(x, px, 880, larg[i], 64, 32); x.fill();
     x.strokeStyle = '#1C3A63'; x.lineWidth = 2; x.stroke();
     x.fillStyle = '#E9C46A'; x.fillText(t, px + larg[i] / 2, 924);
     px += larg[i] + 16;
