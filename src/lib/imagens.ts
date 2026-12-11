@@ -31,8 +31,9 @@ async function meuId(): Promise<string> {
 
 /** Escudo (time ou adversário): pasta pública "escudos/<id do usuário>/". Devolve a URL pública. */
 export async function enviarEscudo(arquivo: File): Promise<string> {
-  // WebP mantém o fundo transparente e fica ~7x menor que PNG (se o celular não souber gerar WebP, sai PNG)
-  const blob = await reduzirImagem(arquivo, 256, 'image/webp', 0.85);
+  // WebP mantém o fundo transparente e fica ~7x menor que PNG (se o celular não souber gerar WebP, sai PNG).
+  // 512 px: nítido nos cartazes e artes, e ainda leve (~30–60 KB)
+  const blob = await reduzirImagem(arquivo, 512, 'image/webp', 0.9);
   const ext = blob.type === 'image/webp' ? 'webp' : 'png';
   const caminho = `${await meuId()}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from('escudos').upload(caminho, blob, { contentType: blob.type || 'image/png', cacheControl: '31536000' });
@@ -76,8 +77,14 @@ export async function enviarFotoTrofeu(jogadorId: string, arquivo: File): Promis
 }
 
 /** Escudo do catálogo (só o administrador): pasta "catalogo" do armazenamento de escudos. */
+/** Lado maior da imagem, em pixels (para avisar quando a logo é pequena demais e vai ficar borrada). */
+export async function ladoDaImagem(arquivo: Blob): Promise<number> {
+  try { const b = await createImageBitmap(arquivo); const l = Math.max(b.width, b.height); b.close(); return l; } catch { return 0; }
+}
+export const LADO_BOM_ESCUDO = 300;
+
 export async function enviarEscudoCatalogo(arquivo: File): Promise<string> {
-  const blob = await reduzirImagem(arquivo, 256, 'image/webp', 0.85);
+  const blob = await reduzirImagem(arquivo, 512, 'image/webp', 0.9);
   const ext = blob.type === 'image/webp' ? 'webp' : 'png';
   const caminho = `catalogo/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from('escudos').upload(caminho, blob, { contentType: blob.type || 'image/png', cacheControl: '31536000' });
