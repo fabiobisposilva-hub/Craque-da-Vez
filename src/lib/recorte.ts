@@ -37,24 +37,44 @@ export async function limparRecorte() {
   try { await caches.delete(CACHE_IA); } catch { /* navegador sem cache */ }
 }
 
+/** Abre a foto do jeito que o celular conseguir (alguns formatos, como HEIC, só abrem por um dos caminhos). */
+async function abrirFoto(foto: Blob): Promise<{ desenho: CanvasImageSource; w: number; h: number; fim: () => void }> {
+  const url = URL.createObjectURL(foto);
+  try {
+    const i = new Image(); i.src = url; await i.decode();
+    return { desenho: i, w: i.naturalWidth, h: i.naturalHeight, fim: () => URL.revokeObjectURL(url) };
+  } catch { URL.revokeObjectURL(url); }
+  try {
+    const b = await createImageBitmap(foto);
+    return { desenho: b, w: b.width, h: b.height, fim: () => b.close() };
+  } catch {
+    throw new Error('Não consegui abrir essa foto (o formato dela não é aceito pelo navegador). Escolha outra foto, ou tire um print dela e use o print.');
+  }
+}
+
 /** Diminui a foto (fotos de celular são enormes) antes de recortar. */
 async function reduzir(foto: Blob, max = 1600): Promise<string> {
-  const bmp = await createImageBitmap(foto);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-  const b: Blob = await new Promise((ok, erro) => c.toBlob((x) => (x ? ok(x) : erro(new Error('Não consegui abrir a foto.'))), 'image/jpeg', 0.95));
-  return URL.createObjectURL(b);
+  const f = await abrirFoto(foto);
+  try {
+    const k = Math.min(1, max / Math.max(f.w, f.h));
+    const c = document.createElement('canvas'); c.width = Math.round(f.w * k); c.height = Math.round(f.h * k);
+    c.getContext('2d')!.drawImage(f.desenho, 0, 0, c.width, c.height);
+    const b: Blob = await new Promise((ok, erro) => c.toBlob((x) => (x ? ok(x) : erro(new Error('Não consegui abrir a foto.'))), 'image/jpeg', 0.95));
+    return URL.createObjectURL(b);
+  } finally { f.fim(); }
 }
 
 /** Devolve um PNG transparente só com a pessoa, já cortado nas bordas. */
 export async function recortarPessoa(foto: Blob, aviso?: (etapa: 'baixando' | 'recortando', pct?: number) => void): Promise<Blob> {
-  aviso?.('baixando', 0);
-  const p = await abrir((pct) => aviso?.('baixando', pct));
-  aviso?.('recortando');
+  // abre a foto antes de baixar a ferramenta: se o formato não for aceito, avisa na hora
   const url = await reduzir(foto);
   try {
-    const [saida] = await p(url);
+    aviso?.('baixando', 0);
+    const p = await abrir((pct) => aviso?.('baixando', pct));
+    aviso?.('recortando');
+    let saida: Saida;
+    try { [saida] = await p(url); }
+    catch { throw new Error('Não consegui recortar essa foto. Tente outra, com o atleta de corpo inteiro.'); }
     const src = saida.toCanvas() as HTMLCanvasElement;
     const w = src.width, h = src.height;
     const px = src.getContext('2d')!.getImageData(0, 0, w, h).data;
