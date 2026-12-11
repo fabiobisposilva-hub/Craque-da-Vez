@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from './Icone';
 import { Erro } from './Comuns';
+import { ApagarRecorte } from './ApagarRecorte';
 import { compartilharImagem } from '../lib/cartaoJogo';
 import { mensagemDeErro } from '../lib/supabase';
 import { escudoDoAdversario, podeEditar, type Dados } from '../lib/dados';
@@ -20,6 +21,8 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
   const [aberto, setAberto] = useState(false);
   const [atletaId, setAtletaId] = useState<string | null>(null);
   const [recorte, setRecorte] = useState<Blob | null>(null);
+  // recorte esperando a conferência (apagar outro jogador que tenha sobrado)
+  const [revisar, setRevisar] = useState<Blob | null>(null);
   const [etapa, setEtapa] = useState<string | null>(null);
   const [mostrarLocal, setMostrarLocal] = useState(false);
   const [prontos, setProntos] = useState<Pronto[]>([]);
@@ -63,13 +66,13 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
       const r = await recortarPessoa(f, (fase, pct) => setEtapa(fase === 'baixando'
         ? `Baixando a ferramenta de recorte${pct ? ` (${pct}%)` : ''}…`
         : 'Recortando a foto…'));
-      setRecorte(r);
+      setEtapa(null); setRevisar(r);
     } catch (e) { setErro(mensagemDeErro(e)); setEtapa(null); }
   }
   function fechar() {
     if (etapa) return;
     prontos.forEach((p) => URL.revokeObjectURL(p.url));
-    setProntos([]); setRecorte(null); setAberto(false); setErro(null);
+    setProntos([]); setRecorte(null); setRevisar(null); setAberto(false); setErro(null);
     // nada fica no celular: apaga a ferramenta de recorte e libera a memória
     import('../lib/recorte').then((m) => m.limparRecorte()).catch(() => {});
   }
@@ -111,6 +114,9 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
                 <div className="girando" aria-hidden="true"><Ic n="bola" t={36} /></div>
                 <p className="muted" style={{ textAlign: 'center' }}>{etapa}</p>
               </div>
+            ) : revisar ? (
+              <ApagarRecorte recorte={revisar} onCancelar={() => setRevisar(null)}
+                onPronto={(b) => { setRevisar(null); setRecorte(b); }} />
             ) : atual ? (
               <>
                 <div className="grade-2" style={{ gap: 8 }}>
@@ -122,9 +128,10 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
                   ))}
                 </div>
                 <p className="muted small" style={{ textAlign: 'center' }}>Toque no modelo que preferir.</p>
+                <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => recorte && setRevisar(recorte)}>Apagar partes do recorte</button>
                 {jogo.local && (
                   <label className="linha small" style={{ gap: 8 }}>
-                    <input type="checkbox" checked={mostrarLocal} onChange={(e) => setMostrarLocal(e.target.checked)} /> Mostrar o local do jogo no cartaz
+                    <input type="checkbox" style={{ width: 22, height: 22, minHeight: 0, padding: 0, flex: 'none', accentColor: 'var(--accent)' }} checked={mostrarLocal} onChange={(e) => setMostrarLocal(e.target.checked)} /> Mostrar o local do jogo no cartaz
                   </label>
                 )}
                 <button type="button" className="btn btn-primario" onClick={compartilhar}><Ic n="compartilhar" t={18} /> Compartilhar</button>

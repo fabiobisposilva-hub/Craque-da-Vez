@@ -64,6 +64,41 @@ async function reduzir(foto: Blob, max = 1600): Promise<string> {
   } finally { f.fim(); }
 }
 
+/**
+ * Fica só com a maior "mancha" do recorte (o atleta) e apaga as outras
+ * (outro jogador separado dele, pedaços soltos do fundo). Quem estiver encostado no atleta
+ * continua e pode ser apagado com o dedo na conferência.
+ */
+function manterMaior(img: ImageData) {
+  const { width: w, height: h, data } = img; const n = w * h;
+  const cheio = new Uint8Array(n); for (let i = 0; i < n; i++) cheio[i] = data[i * 4 + 3] > 64 ? 1 : 0;
+  // 1) afina o recorte para cortar as "pontes" finas (sombra no chão, braço encostado de leve)
+  const k = Math.max(3, Math.round(Math.max(w, h) / 160));
+  const afinar = (m: Uint8Array) => { const r = m.slice(); for (let i = 0; i < n; i++) if (m[i]) { const x = i % w; if ((x > 0 && !m[i - 1]) || (x < w - 1 && !m[i + 1]) || (i >= w && !m[i - w]) || (i < n - w && !m[i + w])) r[i] = 0; } return r; };
+  const engrossar = (m: Uint8Array) => { const r = m.slice(); for (let i = 0; i < n; i++) if (m[i]) { const x = i % w; if (x > 0) r[i - 1] = 1; if (x < w - 1) r[i + 1] = 1; if (i >= w) r[i - w] = 1; if (i < n - w) r[i + w] = 1; } return r; };
+  let fino = cheio; for (let t = 0; t < k; t++) fino = afinar(fino);
+  // 2) acha a maior mancha (o atleta)
+  const rotulo = new Int32Array(n); const fila = new Int32Array(n);
+  let melhor = 0, tamMelhor = 0, atual = 0;
+  for (let i = 0; i < n; i++) {
+    if (rotulo[i] || !fino[i]) continue;
+    atual++; let ini = 0, fim = 0, tam = 0; fila[fim++] = i; rotulo[i] = atual;
+    while (ini < fim) {
+      const p = fila[ini++]; tam++; const x = p % w;
+      if (x > 0 && !rotulo[p - 1] && fino[p - 1]) { rotulo[p - 1] = atual; fila[fim++] = p - 1; }
+      if (x < w - 1 && !rotulo[p + 1] && fino[p + 1]) { rotulo[p + 1] = atual; fila[fim++] = p + 1; }
+      if (p >= w && !rotulo[p - w] && fino[p - w]) { rotulo[p - w] = atual; fila[fim++] = p - w; }
+      if (p < n - w && !rotulo[p + w] && fino[p + w]) { rotulo[p + w] = atual; fila[fim++] = p + w; }
+    }
+    if (tam > tamMelhor) { tamMelhor = tam; melhor = atual; }
+  }
+  if (!melhor) return;
+  // 3) devolve a espessura do atleta (e a borda macia), sem trazer de volta os outros
+  let manter = new Uint8Array(n); for (let i = 0; i < n; i++) if (rotulo[i] === melhor) manter[i] = 1;
+  for (let t = 0; t < k + 4; t++) manter = engrossar(manter);
+  for (let i = 0; i < n; i++) if (!manter[i]) data[i * 4 + 3] = 0;
+}
+
 /** Devolve um PNG transparente só com a pessoa, já cortado nas bordas. */
 export async function recortarPessoa(foto: Blob, aviso?: (etapa: 'baixando' | 'recortando', pct?: number) => void): Promise<Blob> {
   // abre a foto antes de baixar a ferramenta: se o formato não for aceito, avisa na hora
@@ -77,7 +112,10 @@ export async function recortarPessoa(foto: Blob, aviso?: (etapa: 'baixando' | 'r
     catch { throw new Error('Não consegui recortar essa foto. Tente outra, com o atleta de corpo inteiro.'); }
     const src = saida.toCanvas() as HTMLCanvasElement;
     const w = src.width, h = src.height;
-    const px = src.getContext('2d')!.getImageData(0, 0, w, h).data;
+    const sx = src.getContext('2d')!;
+    const imagem = sx.getImageData(0, 0, w, h);
+    manterMaior(imagem); sx.putImageData(imagem, 0, 0);
+    const px = imagem.data;
     let x0 = w, y0 = h, x1 = 0, y1 = 0, cheios = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const a = px[(y * w + x) * 4 + 3];
