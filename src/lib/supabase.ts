@@ -8,8 +8,23 @@ export const configurado = Boolean(url && chave);
 export const supabase = createClient(url ?? 'http://localhost', chave ?? 'sem-chave');
 
 /** Traduz as mensagens mais comuns do Supabase Auth. */
+/** O app ficou aberto durante uma atualização: os pedaços da versão antiga não existem mais no servidor. */
+export function versaoVelha(msg: string) {
+  return /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload/i.test(msg);
+}
+/** Recarrega uma vez para pegar a versão nova (não fica em laço se o problema for outro). */
+export function recarregarVersaoNova() {
+  try {
+    const ultima = Number(sessionStorage.getItem('recarregou-versao') ?? 0);
+    if (Date.now() - ultima < 30000) return;
+    sessionStorage.setItem('recarregou-versao', String(Date.now()));
+  } catch { /* sem sessionStorage: recarrega assim mesmo */ }
+  location.reload();
+}
+
 export function mensagemDeErro(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String(e.message) : String(e);
+  if (versaoVelha(msg)) { recarregarVersaoNova(); return 'O app foi atualizado. Abrindo a versão nova… tente de novo em seguida.'; }
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
   if (/User already registered/i.test(msg)) return 'Já existe uma conta com este e-mail.';
   if (/Password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 8 caracteres.';

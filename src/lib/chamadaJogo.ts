@@ -6,7 +6,7 @@ import { desenharLogo } from './artes';
 
 const W = 1080, H = 1350;
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
-const PINCEL = '"Permanent Marker", "Barlow Condensed", cursive';
+const CURSIVA = '"Ms Madi", "Brush Script MT", cursive';
 const OURO = '#F5C518';
 
 export interface DadosChamada {
@@ -32,16 +32,16 @@ function encurtar(x: CanvasRenderingContext2D, t: string, max: number) {
 }
 
 const FASES: Record<string, [string, string, string]> = {
-  final: ['DIA DE', 'GRANDE FINAL', 'FINAL'],
-  semifinal: ['DIA DE', 'SEMIFINAL', 'SEMIFINAL'],
-  quartas: ['DIA DE', 'QUARTAS', 'QUARTAS DE FINAL'],
-  oitavas: ['DIA DE', 'OITAVAS', 'OITAVAS DE FINAL'],
-  terceiro: ['DISPUTA', 'DE 3º LUGAR', 'DISPUTA DE 3º'],
+  final: ['Dia de', 'Grande Final', 'FINAL'],
+  semifinal: ['Dia de', 'Semifinal', 'SEMIFINAL'],
+  quartas: ['Dia de', 'Quartas', 'QUARTAS DE FINAL'],
+  oitavas: ['Dia de', 'Oitavas', 'OITAVAS DE FINAL'],
+  terceiro: ['Disputa', 'de 3º lugar', 'DISPUTA DE 3º'],
 };
 
 export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
   await Promise.all([
-    document.fonts.load(`100px ${PINCEL}`), document.fonts.load(`900 100px ${DISPLAY}`),
+    document.fonts.load(`100px ${CURSIVA}`), document.fonts.load(`900 100px ${DISPLAY}`),
     document.fonts.load(`italic 900 100px ${DISPLAY}`), document.fonts.load(`800 40px ${DISPLAY}`),
   ]).catch(() => {});
   const cor = /^#[0-9a-f]{6}$/i.test(o.corTime ?? '') ? o.corTime! : /^#[0-9a-f]{3}$/i.test(o.corTime ?? '') ? '#' + o.corTime!.slice(1).split('').map((c) => c + c).join('') : '#FF7A00';
@@ -105,17 +105,24 @@ export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
     x.restore();
   }
 
-  // ---- título em letra de pincel
-  const [t1, t2, faixa] = FASES[o.fase ?? ''] ?? ['DIA DE', 'JOGO', (o.categoria || 'DIA DE JOGO').toUpperCase()];
-  const pincel = (t: string, y: number, max: number, n: number, c1: string, c2: string) => {
-    n = caber(x, t, max, (k) => `${k}px ${PINCEL}`, n);
-    x.save(); x.translate(W / 2, y); x.rotate(-0.04); x.textAlign = 'center';
-    x.lineJoin = 'round'; x.lineWidth = n * 0.12; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, 6, 8);
-    const gt = x.createLinearGradient(0, -n * 0.8, 0, 0); gt.addColorStop(0, c1); gt.addColorStop(1, c2);
+  // ---- título na letra cursiva (a mesma do nome na arte de campeão)
+  const [t1, t2, faixa] = FASES[o.fase ?? ''] ?? ['Dia de', 'Jogo', (o.categoria || 'DIA DE JOGO').toUpperCase()];
+  const cursiva = (t: string, cx: number, y: number, max: number, n: number, c1: string, c2: string) => {
+    n = caber(x, t, max, (k) => `${k}px ${CURSIVA}`, n);
+    x.save(); x.translate(cx, y); x.rotate(-0.08); x.textAlign = 'center';
+    x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+    const gt = x.createLinearGradient(0, -n * 0.7, 0, n * 0.1); gt.addColorStop(0, c1); gt.addColorStop(1, c2);
     x.fillStyle = gt; x.fillText(t, 0, 0); x.restore();
+    return n;
   };
-  pincel(t1, 190, W - 80, 190, '#FFE45C', '#F2A900');
-  pincel(t2, 350, W - 120, 170, '#FFFFFF', '#D8D8D8');
+  cursiva(t1, W * 0.34, 175, W * 0.55, 220, '#FFE45C', '#F2A900');
+  const n2 = cursiva(t2, W / 2 + 20, 345, W - 90, 260, '#FFFFFF', '#E2E2E2');
+  // traço embaixo, como uma assinatura
+  x.save(); x.translate(W / 2 + 20, 345); x.rotate(-0.08); x.lineCap = 'round'; x.strokeStyle = '#F5C518';
+  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 10;
+  x.font = `${n2}px ${CURSIVA}`; const lw = Math.min(x.measureText(t2).width, W - 90);
+  x.lineWidth = 7; x.beginPath(); x.moveTo(-lw * 0.42, n2 * 0.16); x.quadraticCurveTo(0, n2 * 0.06, lw * 0.4, n2 * 0.2); x.stroke();
+  x.restore();
 
   // ---- escudo do campeonato no meio
   {
