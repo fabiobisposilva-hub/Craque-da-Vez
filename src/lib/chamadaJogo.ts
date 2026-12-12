@@ -54,9 +54,17 @@ export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   const rr = sorteio(11);
-  const [e1, e2] = await Promise.all([img(o.escudoTime), img(o.escudoAdversario)]);
+  const [e1, e2, foto] = await Promise.all([img(o.escudoTime), img(o.escudoAdversario), img('/fundos/estadio.jpg')]);
 
-  // ---- estádio à noite
+  // ---- fundo: a foto do estádio (fixa, dentro do app); sem ela, o estádio desenhado
+  if (foto) {
+    const k = Math.max(W / foto.width, H / foto.height);
+    x.drawImage(foto, (W - foto.width * k) / 2, (H - foto.height * k) / 2, foto.width * k, foto.height * k);
+    // escurece de leve o meio e as bordas para os textos e escudos aparecerem
+    const v = x.createRadialGradient(W / 2, 650, 200, W / 2, 650, 900); v.addColorStop(0, 'rgba(2,6,26,.25)'); v.addColorStop(1, 'rgba(2,6,26,.55)');
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+  } else {
+  // estádio à noite
   const g = x.createRadialGradient(W / 2, 520, 50, W / 2, 600, 900);
   g.addColorStop(0, '#2A4FB8'); g.addColorStop(0.4, '#0E1F63'); g.addColorStop(1, '#02061A');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -106,6 +114,7 @@ export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
     x.fillStyle = s; x.fillRect(lado - r, py - r, r * 2, r * 2);
   }
 
+  }
   // ---- taça, louros e a placa do campeonato
   taca(x, W / 2, 38, 0.92);
   louro(x, W / 2 - 150, 120, -1); louro(x, W / 2 + 150, 120, 1);
