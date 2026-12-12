@@ -314,7 +314,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
       {aba === 'trofeus' && (
         <SalaDoAtleta jogadorId={jogador.id} apelido={chamarDe(jogador)} campeonatos={camps} linhas={doTime}
           premios={premios.filter((p) => p.jogador_id === jogador.id && (!timeSel || d.campeonatos.find((c) => c.id === p.campeonato_id)?.time_id === timeSel))}
-          antigas={timeSel ? [] : antigas} nomeDoTime={(tid) => d.times.find((t) => t.id === tid)?.nome} podeEditar={editor} />
+          antigas={timeSel ? [] : antigas} nomeDoTime={(tid) => d.times.find((t) => t.id === tid)?.nome} timeDe={(tid) => d.times.find((t) => t.id === tid)} podeEditar={editor} />
       )}
 
       {aba === 'estatisticas' && (

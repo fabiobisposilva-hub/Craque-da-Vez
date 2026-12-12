@@ -119,6 +119,11 @@ export function CampeonatoDetalhe() {
                 imagem: await gerarArteCampeao({ foto, apelido: chamarDe(j!), time: time?.nome ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
                   colocacao: c.situacao as Colocacao, jogos, gols, craque }),
                 texto: `${c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar'} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+              })}
+              recortar={async (recorte) => ({
+                imagem: await (await import('../lib/arteCampeao')).gerarArteCampeaoRecorte({ recorte, apelido: chamarDe(j!), time: time?.nome ?? '', categoria: c.categoria,
+                  campeonato: c.nome, temporada: c.temporada, colocacao: c.situacao as Colocacao, escudoTime: time?.escudo_url, corTime: time?.cor }),
+                texto: `${c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar'} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
               })} />
           ))}
           <p className="muted small">São os números lançados para ele nos jogos deste campeonato. Quem foi o artilheiro do campeonato todo só a organização sabe: se ele ganhar, registre o prêmio abaixo.</p>

@@ -12,9 +12,11 @@ import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type Temporada
 type Foto = { chave: string; caminho: string };
 
 /** Aba "Sala de troféus" do atleta: números, títulos/vices por ano, títulos do time e prêmios individuais. */
-export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas, antigas, nomeDoTime, podeEditar }: {
+export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas, antigas, nomeDoTime, podeEditar, timeDe }: {
   jogadorId: string; apelido: string; campeonatos: Campeonato[]; premios: Premio[]; linhas: Linha[]; antigas: TemporadaAntiga[];
   nomeDoTime: (id: string) => string | undefined; podeEditar: boolean;
+  /** escudo e cor do time, para a arte com recorte */
+  timeDe?: (id: string) => { escudo_url: string | null; cor: string | null } | undefined;
 }) {
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -111,6 +113,15 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
                     return {
                       imagem: await gerarArteCampeao({ foto, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
                         colocacao: c.situacao as Colocacao, jogos: ls.length, gols: ls.reduce((t, l) => t + golsDoJogador(l.jogo, l.part), 0), craque: ls.filter((l) => l.part.craque_do_jogo).length }),
+                      texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+                    };
+                  }}
+                  recortar={async (recorte) => {
+                    const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
+                    const t = timeDe?.(c.time_id);
+                    return {
+                      imagem: await (await import('../lib/arteCampeao')).gerarArteCampeaoRecorte({ recorte, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria,
+                        campeonato: c.nome, temporada: c.temporada, colocacao: c.situacao as Colocacao, escudoTime: t?.escudo_url, corTime: t?.cor }),
                       texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
                     };
                   }} />
