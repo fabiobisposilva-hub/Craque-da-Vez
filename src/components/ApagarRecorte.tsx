@@ -10,7 +10,7 @@ export function ApagarRecorte({ recorte, onPronto, onCancelar }: { recorte: Blob
   const desfazer = useRef<ImageData[]>([]);
   const original = useRef<ImageData | null>(null);
   const [qtd, setQtd] = useState(0); // passos que dá para desfazer
-  const [pincel, setPincel] = useState(28);
+  const [pincel, setPincel] = useState(16);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ export function ApagarRecorte({ recorte, onPronto, onCancelar }: { recorte: Blob
       <canvas ref={tela} onPointerDown={comecar} onPointerMove={mover} onPointerUp={() => { ultimo.current = null; }} onPointerCancel={() => { ultimo.current = null; }}
         style={{ touchAction: 'none', borderRadius: 12, maxWidth: '100%', cursor: 'crosshair' }} />
       <div className="chips" style={{ gap: 6, justifyContent: 'center' }}>
-        {[['Fino', 12], ['Médio', 28], ['Grosso', 50]].map(([n, v]) => (
+        {[['Fino', 7], ['Médio', 16], ['Grosso', 30]].map(([n, v]) => (
           <button key={n} type="button" className="chip" aria-pressed={pincel === v} onClick={() => setPincel(v as number)}>{n}</button>
         ))}
       </div>
