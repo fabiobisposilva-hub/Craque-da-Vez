@@ -1,12 +1,10 @@
 /**
- * Chamada do jogo no estilo "estádio": sem foto, com os escudos, o campeonato e o dia/horário.
- * As cores vêm do time da criança e o escudo dele vira papel de parede.
+ * Chamada do jogo no estilo "noite de estádio": sem foto, com a taça, o campeonato, os escudos e o dia/horário.
  */
 import { desenharLogo } from './artes';
 
 const W = 1080, H = 1350;
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
-const CURSIVA = '"Ms Madi", "Brush Script MT", cursive';
 const OURO = '#F5C518';
 
 export interface DadosChamada {
@@ -31,182 +29,196 @@ function encurtar(x: CanvasRenderingContext2D, t: string, max: number) {
   return t.trimEnd() + '…';
 }
 
-const FASES: Record<string, [string, string, string]> = {
-  final: ['Dia de', 'Grande Final', 'FINAL'],
-  semifinal: ['Dia de', 'Semifinal', 'SEMIFINAL'],
-  quartas: ['Dia de', 'Quartas', 'QUARTAS DE FINAL'],
-  oitavas: ['Dia de', 'Oitavas', 'OITAVAS DE FINAL'],
-  terceiro: ['Disputa', 'de 3º lugar', 'DISPUTA DE 3º'],
+const FASES: Record<string, string> = {
+  final: 'GRANDE FINAL', semifinal: 'SEMIFINAL', quartas: 'QUARTAS DE FINAL', oitavas: 'OITAVAS DE FINAL', terceiro: 'DISPUTA DE 3º LUGAR',
 };
+
+/** Texto "metálico" (prata ou ouro) com contorno escuro e brilho. */
+function metal(x: CanvasRenderingContext2D, t: string, cx: number, y: number, n: number, ouro: boolean, italico = false) {
+  x.save(); x.textAlign = 'center'; x.font = `${italico ? 'italic ' : ''}900 ${n}px ${DISPLAY}`;
+  x.lineJoin = 'round';
+  x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 20; x.shadowOffsetY = 6;
+  x.lineWidth = n * 0.14; x.strokeStyle = '#1A1206'; x.strokeText(t, cx, y);
+  x.shadowColor = 'transparent';
+  x.lineWidth = n * 0.06; x.strokeStyle = ouro ? '#7A4E00' : '#3A3F4A'; x.strokeText(t, cx, y);
+  const g = x.createLinearGradient(0, y - n * 0.78, 0, y);
+  if (ouro) { g.addColorStop(0, '#FFF6C8'); g.addColorStop(0.45, '#F5C518'); g.addColorStop(0.55, '#C98A06'); g.addColorStop(1, '#FFE07A'); }
+  else { g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.48, '#E4E7EC'); g.addColorStop(0.55, '#9DA3AE'); g.addColorStop(1, '#F2F3F5'); }
+  x.fillStyle = g; x.fillText(t, cx, y); x.restore();
+}
 
 export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
   await Promise.all([
-    document.fonts.load(`100px ${CURSIVA}`), document.fonts.load(`900 100px ${DISPLAY}`),
-    document.fonts.load(`italic 900 100px ${DISPLAY}`), document.fonts.load(`800 40px ${DISPLAY}`),
+    document.fonts.load(`900 100px ${DISPLAY}`), document.fonts.load(`italic 900 100px ${DISPLAY}`), document.fonts.load(`800 40px ${DISPLAY}`),
   ]).catch(() => {});
-  const cor = /^#[0-9a-f]{6}$/i.test(o.corTime ?? '') ? o.corTime! : /^#[0-9a-f]{3}$/i.test(o.corTime ?? '') ? '#' + o.corTime!.slice(1).split('').map((c) => c + c).join('') : '#FF7A00';
-  const rgb = [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
-  /** mistura a cor do time com preto (alvo 0) ou branco (alvo 255) */
-  const mix = (f: number, alvo: number, a = 1) => {
-    const c = rgb.map((v) => Math.round(v + (alvo - v) * f));
-    return a < 1 ? `rgba(${c.join(',')},${a})` : `rgb(${c.join(',')})`;
-  };
-  const clara = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 170;
-
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
-  const rr = sorteio(7);
+  const rr = sorteio(11);
   const [e1, e2] = await Promise.all([img(o.escudoTime), img(o.escudoAdversario)]);
 
-  // ---- estádio nas cores do time
-  const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, mix(0.72, 0)); g.addColorStop(0.55, mix(0.22, 0)); g.addColorStop(1, mix(0.7, 0));
+  // ---- estádio à noite
+  const g = x.createRadialGradient(W / 2, 520, 50, W / 2, 600, 900);
+  g.addColorStop(0, '#2A4FB8'); g.addColorStop(0.4, '#0E1F63'); g.addColorStop(1, '#02061A');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.moveTo(0, 560); x.quadraticCurveTo(W / 2, 470, W, 560); x.lineTo(W, 900); x.lineTo(0, 900); x.fill();
-  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,255,255,${rr() * 0.08})`; x.fillRect(rr() * W, 580 + rr() * 300, 2, 2); }
-  for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? mix(0.38, 0) : mix(0.28, 0); x.fillRect(0, 880 + i * 50, W, 50); }
-  const gv = x.createLinearGradient(0, 860, 0, H);
-  gv.addColorStop(0, 'rgba(0,0,0,.55)'); gv.addColorStop(0.3, 'rgba(0,0,0,0)'); gv.addColorStop(1, 'rgba(0,0,0,.7)');
-  x.fillStyle = gv; x.fillRect(0, 860, W, H - 860);
-  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 4;
-  x.beginPath(); x.ellipse(W / 2, 1000, 380, 70, 0, 0, Math.PI * 2); x.stroke();
-  x.beginPath(); x.moveTo(0, 1000); x.lineTo(W, 1000); x.stroke();
-  // refletores
-  for (const bx of [150, W - 150]) {
-    const by = 420;
-    x.save(); x.globalCompositeOperation = 'lighter';
-    const fe = x.createRadialGradient(bx, by, 10, bx, by, 520);
-    fe.addColorStop(0, mix(0.6, 255, 0.55)); fe.addColorStop(0.25, mix(0.2, 255, 0.18)); fe.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = fe; x.fillRect(0, 0, W, H);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
-      const px = bx - 80 + i * 40, py = by - 50 + j * 34;
-      const l = x.createRadialGradient(px, py, 0, px, py, 22);
-      l.addColorStop(0, 'rgba(255,255,230,1)'); l.addColorStop(1, 'rgba(255,255,200,0)');
-      x.fillStyle = l; x.fillRect(px - 22, py - 22, 44, 44);
-    }
-    x.restore();
+  // arquibancada com a torcida (pontinhos de luz)
+  for (let i = 0; i < 2600; i++) {
+    const px = rr() * W, py = 430 + rr() * 520;
+    const a = rr() * 0.5 * (1 - Math.abs(px - W / 2) / W);
+    x.fillStyle = rr() < 0.2 ? `rgba(255,210,120,${a})` : `rgba(170,200,255,${a})`; x.fillRect(px, py, 2, 2);
   }
+  // roxo nas laterais
+  for (const lx of [0, W]) {
+    const r = x.createRadialGradient(lx, 650, 20, lx, 650, 520); r.addColorStop(0, 'rgba(150,60,255,.35)'); r.addColorStop(1, 'rgba(150,60,255,0)');
+    x.fillStyle = r; x.fillRect(0, 0, W, H);
+  }
+  // gramado
+  x.save(); x.beginPath(); x.rect(0, 960, W, H - 960); x.clip();
+  for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? '#2F8A2B' : '#3AA334'; x.fillRect(0, 960 + i * 34 + i * i * 1.5, W, 34 + i * 3 + 3); }
+  const gg = x.createLinearGradient(0, 960, 0, H); gg.addColorStop(0, 'rgba(0,0,0,.55)'); gg.addColorStop(0.25, 'rgba(0,0,0,.05)'); gg.addColorStop(1, 'rgba(0,0,0,.45)');
+  x.fillStyle = gg; x.fillRect(0, 960, W, H - 960); x.restore();
+  // refletores com feixes
   x.save(); x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 10; i++) {
-    x.fillStyle = mix(0.5, 255, 0.035 + rr() * 0.03); x.beginPath();
-    const ox = rr() < 0.5 ? 0 : W, topo = W / 2 + rr() * 600 - 300;
-    x.moveTo(ox, 300 + rr() * 200); x.lineTo(topo, 0); x.lineTo(topo + 80, 0); x.fill();
+  for (const [bx, by, dir] of [[110, 150, 1], [W - 110, 150, -1]] as const) {
+    for (let i = 0; i < 7; i++) {
+      x.fillStyle = `rgba(160,200,255,${0.03 + rr() * 0.04})`; x.beginPath(); x.moveTo(bx, by);
+      const ang = (dir > 0 ? 0.25 : Math.PI - 0.25) + (rr() - 0.5) * 0.9 * dir; const len = 1400;
+      x.lineTo(bx + Math.cos(ang - 0.05) * len, by + Math.sin(ang - 0.05) * len); x.lineTo(bx + Math.cos(ang + 0.05) * len, by + Math.sin(ang + 0.05) * len); x.fill();
+    }
+    const fe = x.createRadialGradient(bx, by, 5, bx, by, 300); fe.addColorStop(0, 'rgba(255,255,255,.95)'); fe.addColorStop(0.2, 'rgba(170,210,255,.45)'); fe.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = fe; x.fillRect(bx - 300, by - 300, 600, 600);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const px = bx - 60 + i * 40, py = by - 40 + j * 36;
+      const l = x.createRadialGradient(px, py, 0, px, py, 24); l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(1, 'rgba(200,230,255,0)');
+      x.fillStyle = l; x.fillRect(px - 24, py - 24, 48, 48);
+    }
+  }
+  // faíscas e riscos de luz
+  for (let i = 0; i < 160; i++) {
+    const px = rr() * W, py = 200 + rr() * 800, len = 10 + rr() * 60, a = rr() * Math.PI;
+    x.strokeStyle = rr() < 0.5 ? `rgba(255,200,90,${rr() * 0.6})` : `rgba(140,190,255,${rr() * 0.6})`; x.lineWidth = 1 + rr() * 2;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke();
   }
   x.restore();
-  for (let i = 0; i < 70; i++) {
-    x.save(); x.translate(rr() * W, rr() * 700); x.rotate(rr() * 3);
-    x.fillStyle = rr() < 0.7 ? OURO : '#FFFFFF'; x.globalAlpha = 0.6 + rr() * 0.4; x.fillRect(-6, -3, 12 + rr() * 8, 6); x.restore();
-  }
-  // escudo do time da criança como papel de parede
-  if (e1) {
-    x.save(); x.globalAlpha = 0.16; x.imageSmoothingQuality = 'high';
-    const k = Math.max((W * 1.25) / e1.width, (H * 1.08) / e1.height);
-    x.drawImage(e1, W / 2 - (e1.width * k) / 2, H * 0.5 - (e1.height * k) / 2, e1.width * k, e1.height * k);
-    x.restore();
+  // fumaça nas laterais de baixo
+  for (let i = 0; i < 26; i++) {
+    const lado = i % 2 ? rr() * 260 : W - rr() * 260, py = 900 + rr() * 450, r = 80 + rr() * 140;
+    const s = x.createRadialGradient(lado, py, 0, lado, py, r); s.addColorStop(0, 'rgba(235,235,250,.22)'); s.addColorStop(1, 'rgba(235,235,250,0)');
+    x.fillStyle = s; x.fillRect(lado - r, py - r, r * 2, r * 2);
   }
 
-  // ---- título na letra cursiva (a mesma do nome na arte de campeão)
-  const [t1, t2, faixa] = FASES[o.fase ?? ''] ?? ['Dia de', 'Jogo', (o.categoria || 'DIA DE JOGO').toUpperCase()];
-  const cursiva = (t: string, cx: number, y: number, max: number, n: number, c1: string, c2: string) => {
-    n = caber(x, t, max, (k) => `${k}px ${CURSIVA}`, n);
-    x.save(); x.translate(cx, y); x.rotate(-0.08); x.textAlign = 'center';
-    x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
-    const gt = x.createLinearGradient(0, -n * 0.7, 0, n * 0.1); gt.addColorStop(0, c1); gt.addColorStop(1, c2);
-    x.fillStyle = gt; x.fillText(t, 0, 0); x.restore();
-    return n;
-  };
-  cursiva(t1, W * 0.34, 175, W * 0.55, 220, '#FFE45C', '#F2A900');
-  const n2 = cursiva(t2, W / 2 + 20, 345, W - 90, 260, '#FFFFFF', '#E2E2E2');
-  // traço embaixo, como uma assinatura
-  x.save(); x.translate(W / 2 + 20, 345); x.rotate(-0.08); x.lineCap = 'round'; x.strokeStyle = '#F5C518';
-  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 10;
-  x.font = `${n2}px ${CURSIVA}`; const lw = Math.min(x.measureText(t2).width, W - 90);
-  x.lineWidth = 7; x.beginPath(); x.moveTo(-lw * 0.42, n2 * 0.16); x.quadraticCurveTo(0, n2 * 0.06, lw * 0.4, n2 * 0.2); x.stroke();
-  x.restore();
-
-  // ---- escudo do campeonato no meio
+  // ---- taça, louros e a placa do campeonato
+  taca(x, W / 2, 38, 0.92);
+  louro(x, W / 2 - 150, 120, -1); louro(x, W / 2 + 150, 120, 1);
   {
-    const w = 360, h = 400, cx = W / 2, cy = 620;
-    x.save(); x.translate(cx, cy);
-    const forma = () => {
-      x.beginPath(); x.moveTo(-w / 2, -h / 2 + 40); x.lineTo(-w / 2 + 50, -h / 2); x.lineTo(w / 2 - 50, -h / 2); x.lineTo(w / 2, -h / 2 + 40);
-      x.lineTo(w / 2, h * 0.12); x.quadraticCurveTo(w / 2 - 20, h * 0.38, 0, h / 2); x.quadraticCurveTo(-w / 2 + 20, h * 0.38, -w / 2, h * 0.12); x.closePath();
-    };
-    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 30; forma();
-    const gb = x.createLinearGradient(0, -h / 2, 0, h / 2); gb.addColorStop(0, '#FFE27A'); gb.addColorStop(0.5, '#D9A20E'); gb.addColorStop(1, '#8C5E00');
-    x.fillStyle = gb; x.fill(); x.shadowBlur = 0;
-    x.scale(0.93, 0.93); forma();
-    const gi = x.createLinearGradient(0, -h / 2, 0, h / 2); gi.addColorStop(0, mix(0.35, 0)); gi.addColorStop(1, mix(0.85, 0));
-    x.fillStyle = gi; x.fill(); x.scale(1 / 0.93, 1 / 0.93);
-    for (const k of [-1, 0, 1]) {
-      const sx = k * 44, sy = -h / 2 - 26 + (k ? 6 : 0);
-      x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 9 : 20; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); }
-      x.fillStyle = OURO; x.fill();
-    }
-    x.textAlign = 'center';
+    const pw = 720, ph = 150, py = 160, px = W / 2 - pw / 2;
+    const placa = () => { x.beginPath(); x.moveTo(px + 40, py); x.lineTo(px + pw - 40, py); x.lineTo(px + pw, py + ph / 2); x.lineTo(px + pw - 40, py + ph); x.lineTo(px + 40, py + ph); x.lineTo(px, py + ph / 2); x.closePath(); };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 24; placa();
+    const gp = x.createLinearGradient(0, py, 0, py + ph); gp.addColorStop(0, '#2A1A05'); gp.addColorStop(1, '#0B0702'); x.fillStyle = gp; x.fill(); x.restore();
+    x.lineWidth = 8; const gb = x.createLinearGradient(0, py, 0, py + ph); gb.addColorStop(0, '#FFE58A'); gb.addColorStop(0.5, '#C98A06'); gb.addColorStop(1, '#FFE58A');
+    x.strokeStyle = gb; placa(); x.stroke();
     const camp = (o.campeonato || 'Dia de jogo').toUpperCase();
-    const pal = camp.split(/\s+/);
-    const [l1, l2] = pal.length > 2 ? [pal.slice(0, Math.ceil(pal.length / 2)).join(' '), pal.slice(Math.ceil(pal.length / 2)).join(' ')] : [camp, ''];
-    x.fillStyle = '#fff'; caber(x, l1, w - 70, (k) => `900 ${k}px ${DISPLAY}`, 54); x.fillText(l1, 0, -h / 2 + 100);
-    if (l2) { x.fillStyle = OURO; caber(x, l2, w - 70, (k) => `900 ${k}px ${DISPLAY}`, 54); x.fillText(l2, 0, -h / 2 + 150); }
-    x.fillStyle = OURO; x.beginPath(); x.moveTo(-w / 2 - 30, -10); x.lineTo(w / 2 + 30, -10); x.lineTo(w / 2 + 10, 60); x.lineTo(-w / 2 - 10, 60); x.closePath();
-    x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 14; x.fill(); x.shadowBlur = 0;
-    x.fillStyle = mix(0.85, 0); caber(x, faixa, w, (k) => `900 ${k}px ${DISPLAY}`, 62); x.fillText(faixa, 0, 45);
-    // bola
-    bola(x, 0, 112, 46);
-    x.fillStyle = OURO; x.font = `800 30px ${DISPLAY}`; x.fillText('EDIÇÃO ' + new Date(o.dataHora).getFullYear(), 0, h / 2 - 36);
-    x.restore();
+    x.font = `900 80px ${DISPLAY}`; const n = caber(x, camp, pw - 120, (k) => `900 ${k}px ${DISPLAY}`, 80, 36);
+    metal(x, camp, W / 2, py + 82, n, false);
+    metal(x, `★ ${new Date(o.dataHora).getFullYear()} ★`, W / 2, py + 135, 46, true);
   }
 
-  // ---- os dois times
-  const timeLado = (esc: HTMLImageElement | null, nome: string, cx: number, lado: -1 | 1, fundo: string, texto: string) => {
-    const cy = 700;
-    x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 30; x.imageSmoothingQuality = 'high';
-    if (esc) { const k = Math.min(300 / esc.width, 300 / esc.height); x.drawImage(esc, cx - (esc.width * k) / 2, cy - (esc.height * k) / 2, esc.width * k, esc.height * k); }
+  // ---- a fase
+  const fase = FASES[o.fase ?? ''] ?? (o.categoria ? `${o.categoria} · DIA DE JOGO`.toUpperCase() : 'DIA DE JOGO');
+  x.font = `900 110px ${DISPLAY}`; metal(x, fase, W / 2, 445, caber(x, fase, W - 140, (k) => `900 ${k}px ${DISPLAY}`, 110, 50), false);
+
+  // ---- escudos e o X
+  const escudo = (e: HTMLImageElement | null, nome: string, cx: number) => {
+    const cy = 670;
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const halo = x.createRadialGradient(cx, cy, 20, cx, cy, 230); halo.addColorStop(0, 'rgba(120,170,255,.35)'); halo.addColorStop(1, 'rgba(120,170,255,0)');
+    x.fillStyle = halo; x.fillRect(cx - 230, cy - 230, 460, 460); x.restore();
+    x.save(); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 30; x.imageSmoothingQuality = 'high';
+    if (e) { const k = Math.min(360 / e.width, 340 / e.height); x.drawImage(e, cx - (e.width * k) / 2, cy - (e.height * k) / 2, e.width * k, e.height * k); }
     else {
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 130, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
-      x.fillStyle = '#222'; x.textAlign = 'center'; x.font = `900 110px ${DISPLAY}`; x.fillText(nome.trim().slice(0, 2).toUpperCase(), cx, cy + 38);
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 140, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
+      x.fillStyle = '#0E1F63'; x.textAlign = 'center'; x.font = `900 120px ${DISPLAY}`; x.fillText(nome.trim().slice(0, 2).toUpperCase(), cx, cy + 42);
     }
     x.restore();
-    const pw = 420, ph = 96;
-    x.save(); x.translate(cx, cy + 190); x.beginPath();
-    if (lado < 0) { x.moveTo(-pw / 2, 0); x.lineTo(pw / 2, 0); x.lineTo(pw / 2 - 40, ph); x.lineTo(-pw / 2, ph); }
-    else { x.moveTo(-pw / 2 + 40, 0); x.lineTo(pw / 2, 0); x.lineTo(pw / 2, ph); x.lineTo(-pw / 2, ph); }
-    x.closePath(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 20; x.fillStyle = fundo; x.fill(); x.shadowBlur = 0;
-    x.lineWidth = 4; x.strokeStyle = OURO; x.stroke();
-    x.textAlign = 'center'; x.fillStyle = texto;
-    const t = nome.toUpperCase(); const n = caber(x, t, pw - 60, (k) => `900 ${k}px ${DISPLAY}`, 72, 34);
-    x.fillText(encurtar(x, t, pw - 60), 0, ph / 2 + n * 0.34); x.restore();
   };
-  timeLado(e1, o.time, 250, -1, cor, clara ? '#111' : '#fff');
-  timeLado(e2, o.adversario, W - 250, 1, '#FFFFFF', '#0B3A8C');
-  x.save(); x.textAlign = 'center'; x.font = `italic 900 170px ${DISPLAY}`; x.lineWidth = 14; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText('VS', W / 2, 1000);
-  const gvs = x.createLinearGradient(0, 860, 0, 1000); gvs.addColorStop(0, '#FFE45C'); gvs.addColorStop(1, '#E69A00');
-  x.fillStyle = gvs; x.fillText('VS', W / 2, 1000); x.restore();
+  escudo(e1, o.time, 255); escudo(e2, o.adversario, W - 255);
+  x.save(); x.globalCompositeOperation = 'lighter';
+  const brilho = x.createRadialGradient(W / 2, 680, 5, W / 2, 680, 200); brilho.addColorStop(0, 'rgba(255,220,120,.9)'); brilho.addColorStop(0.3, 'rgba(255,170,40,.35)'); brilho.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = brilho; x.fillRect(W / 2 - 200, 480, 400, 400);
+  for (let i = 0; i < 40; i++) { const a = rr() * Math.PI * 2, l = 60 + rr() * 140; x.strokeStyle = `rgba(255,210,110,${0.2 + rr() * 0.5})`; x.lineWidth = 1 + rr() * 2; x.beginPath(); x.moveTo(W / 2 + Math.cos(a) * 30, 680 + Math.sin(a) * 30); x.lineTo(W / 2 + Math.cos(a) * l, 680 + Math.sin(a) * l); x.stroke(); }
+  x.restore();
+  metal(x, 'X', W / 2, 760, 230, true);
 
-  // ---- dia, horário e (se a família quiser) local
+  // ---- faixas com o nome dos times
+  const faixa = (nome: string, cx: number) => {
+    const fw = 440, fh = 96, fy = 865, fx = cx - fw / 2;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18;
+    x.beginPath(); x.moveTo(fx, fy + 10);
+    for (let px = fx; px <= fx + fw; px += 14) x.lineTo(px, fy + rr() * 10);
+    x.lineTo(fx + fw + 20, fy + fh / 2);
+    for (let px = fx + fw; px >= fx; px -= 14) x.lineTo(px, fy + fh - rr() * 10);
+    x.lineTo(fx - 20, fy + fh / 2); x.closePath();
+    const gf = x.createLinearGradient(0, fy, 0, fy + fh); gf.addColorStop(0, '#FFFFFF'); gf.addColorStop(0.5, '#D9DCE2'); gf.addColorStop(1, '#F4F5F7');
+    x.fillStyle = gf; x.fill(); x.restore();
+    const t = nome.toUpperCase(); x.font = `900 70px ${DISPLAY}`;
+    const n = caber(x, t, fw - 50, (k) => `900 ${k}px ${DISPLAY}`, 70, 32);
+    x.save(); x.textAlign = 'center'; x.fillStyle = '#2B2F38'; x.shadowColor = 'rgba(255,255,255,.8)'; x.shadowOffsetY = 2;
+    x.fillText(encurtar(x, t, fw - 50), cx, fy + fh / 2 + n * 0.35); x.restore();
+  };
+  faixa(o.time, 255); faixa(o.adversario, W - 255);
+
+  // ---- data, horário e (se a família quiser) local
   const d = new Date(o.dataHora);
-  const semana = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').toUpperCase();
   const infos: [string, string, string][] = [
-    ['dia', 'DIA', `${semana} ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`],
-    ['hora', 'HORÁRIO', d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })],
+    ['dia', 'DATA:', d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })],
+    ['hora', 'HORÁRIO:', d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'H')],
   ];
-  if (o.local?.trim()) infos.push(['local', 'LOCAL', o.local.trim().toUpperCase()]);
-  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 1080, W, 150); x.fillStyle = OURO; x.fillRect(0, 1080, W, 4);
-  const y = 1110, cw = (W - 80) / infos.length;
+  if (o.local?.trim()) infos.push(['pino', 'LOCAL:', o.local.trim().toUpperCase()]);
+  const gap = 18, bw = (W - 60 - gap * (infos.length - 1)) / infos.length, by = 995, bh = 110;
   infos.forEach(([ico, rot, val], i) => {
-    const x0 = 40 + i * cw;
-    if (i) { x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(x0, y - 10, 3, 110); }
-    icone(x, ico, x0 + 60, y + 45);
-    x.textAlign = 'left'; x.fillStyle = OURO; x.font = `800 32px ${DISPLAY}`; x.fillText(rot, x0 + 110, y + 22);
-    x.fillStyle = '#fff'; caber(x, val, cw - 130, (k) => `900 ${k}px ${DISPLAY}`, 58, 26); x.fillText(encurtar(x, val, cw - 130), x0 + 110, y + 80);
+    const bx = 30 + i * (bw + gap);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 16;
+    x.beginPath(); x.roundRect(bx, by, bw, bh, 18); x.fillStyle = 'rgba(6,8,14,.88)'; x.fill(); x.restore();
+    x.lineWidth = 4; x.strokeStyle = OURO; x.beginPath(); x.roundRect(bx, by, bw, bh, 18); x.stroke();
+    icone(x, ico, bx + 58, by + bh / 2 + 2);
+    const tx = bx + 105 + (bw - 105) / 2 - 8;
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `800 30px ${DISPLAY}`; x.fillText(rot, tx, by + 40);
+    caber(x, val, bw - 125, (k) => `900 ${k}px ${DISPLAY}`, 54, 26); x.fillText(encurtar(x, val, bw - 125), tx, by + 92);
   });
 
-  // ---- rodapé com a marca
-  x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(0, 1240, W, 110);
-  await desenharLogo(x, W / 2 - 55, 1247, 110, 0.95);
+  // ---- chamada embaixo e bola
+  bola(x, W / 2, H + 30, 120);
+  x.save(); x.translate(W / 2 + 0.12 * 1230, 0); x.transform(1, 0, -0.12, 1, 0, 0);
+  metal(x, 'VENHA PRESTIGIAR', 0, 1180, 78, false);
+  metal(x, 'ESSE GRANDE JOGO!', 0, 1272, 104, true);
+  x.restore();
+  x.save(); x.strokeStyle = OURO; x.lineCap = 'round'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 8;
+  x.lineWidth = 7; x.beginPath(); x.moveTo(170, 1298); x.quadraticCurveTo(W / 2, 1282, W - 150, 1296); x.stroke(); x.restore();
+  await desenharLogo(x, W - 125, H - 112, 100, 0.9);
 
   return new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui gerar a imagem.'))), 'image/jpeg', 0.92));
+}
+
+/** Taça dourada simples. */
+function taca(x: CanvasRenderingContext2D, cx: number, y: number, k: number) {
+  x.save(); x.translate(cx, y); x.scale(k, k);
+  const g = x.createLinearGradient(-90, 0, 90, 0); g.addColorStop(0, '#8C5E00'); g.addColorStop(0.35, '#FFE58A'); g.addColorStop(0.6, '#D9A20E'); g.addColorStop(1, '#7A4E00');
+  x.fillStyle = g; x.strokeStyle = g; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 16;
+  x.beginPath(); x.moveTo(-80, 0); x.lineTo(80, 0); x.quadraticCurveTo(78, 80, 14, 100); x.lineTo(14, 120); x.lineTo(-14, 120); x.lineTo(-14, 100); x.quadraticCurveTo(-78, 80, -80, 0); x.fill();
+  x.lineWidth = 10; x.beginPath(); x.arc(-84, 34, 28, Math.PI * 0.5, Math.PI * 1.5); x.stroke(); x.beginPath(); x.arc(84, 34, 28, -Math.PI * 0.5, Math.PI * 0.5); x.stroke();
+  x.fillRect(-40, 118, 80, 14);
+  x.restore();
+}
+/** Ramo de louro dourado. */
+function louro(x: CanvasRenderingContext2D, cx: number, cy: number, lado: -1 | 1) {
+  x.save(); x.translate(cx, cy); x.scale(lado, 1); x.fillStyle = '#E2B227'; x.strokeStyle = '#E2B227'; x.lineWidth = 5;
+  x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 8;
+  x.beginPath(); x.moveTo(0, 30); x.quadraticCurveTo(50, 0, 40, -90); x.stroke();
+  for (let i = 0; i < 6; i++) {
+    const t = i / 6, px = 8 + 40 * t, py = 22 - 110 * t;
+    x.save(); x.translate(px, py); x.rotate(-0.9 + t * 0.4); x.beginPath(); x.ellipse(14, 0, 18, 7, 0, 0, Math.PI * 2); x.fill(); x.restore();
+    x.save(); x.translate(px, py); x.rotate(-2.3 + t * 0.4); x.beginPath(); x.ellipse(14, 0, 18, 7, 0, 0, Math.PI * 2); x.fill(); x.restore();
+  }
+  x.restore();
 }
 
 function icone(x: CanvasRenderingContext2D, t: string, cx: number, cy: number) {
@@ -217,6 +229,9 @@ function icone(x: CanvasRenderingContext2D, t: string, cx: number, cy: number) {
   } else if (t === 'hora') {
     x.beginPath(); x.arc(cx, cy, 36, 0, Math.PI * 2); x.stroke();
     x.beginPath(); x.moveTo(cx, cy - 22); x.lineTo(cx, cy); x.lineTo(cx + 16, cy + 10); x.stroke();
+  } else if (t === 'pino') {
+    x.beginPath(); x.arc(cx, cy - 12, 26, Math.PI * 0.85, Math.PI * 0.15); x.lineTo(cx, cy + 36); x.closePath(); x.fill();
+    x.fillStyle = '#06080E'; x.beginPath(); x.arc(cx, cy - 12, 10, 0, Math.PI * 2); x.fill();
   } else {
     x.beginPath(); x.ellipse(cx, cy + 6, 40, 18, 0, 0, Math.PI * 2); x.stroke();
     x.beginPath(); x.ellipse(cx, cy - 8, 40, 18, 0, Math.PI, 0); x.stroke();
