@@ -53,7 +53,7 @@ async function abrirFoto(foto: Blob): Promise<{ desenho: CanvasImageSource; w: n
 }
 
 /** Diminui a foto (fotos de celular são enormes) antes de recortar. */
-async function reduzir(foto: Blob, max = 1600): Promise<string> {
+async function reduzir(foto: Blob, max = 2400): Promise<string> {
   const f = await abrirFoto(foto);
   try {
     const k = Math.min(1, max / Math.max(f.w, f.h));

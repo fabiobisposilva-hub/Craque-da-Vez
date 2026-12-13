@@ -78,7 +78,8 @@ export async function gerarArteCampeaoRecorte(o: {
   }
 
   // rosto grande, clarinho, ao fundo
-  const f = pedaco(rec, 0, 0.58, 900, 0.55);
+  // nunca amplia o rosto do fundo além do que a foto aguenta (senão ele borra)
+  const f = pedaco(rec, 0, 0.58, Math.min(900, rec.height * 0.58 * 1.25), 0.55);
   x.save(); x.globalAlpha = 0.32; x.globalCompositeOperation = 'luminosity'; x.drawImage(f, W * 0.68 - f.width / 2, 150); x.restore();
   x.save(); x.globalAlpha = 0.18; x.drawImage(f, W * 0.68 - f.width / 2, 150); x.restore();
 
@@ -105,7 +106,10 @@ export async function gerarArteCampeaoRecorte(o: {
   const maior = () => Math.max(...linhas.map((l) => x.measureText(l).width));
   while (maior() > larg && tn > 120) { tn -= 8; x.font = `${tn}px ${CURSIVA}`; }
   const passo = tn * 0.62;
-  x.save(); x.translate(linhas.length > 1 ? W * 0.62 : W * 0.56, 880 - passo * (linhas.length - 1) * 0.6); x.rotate(-0.16);
+  // foto de grupo (mais larga): as crianças ficam grandes no meio e o nome vai na frente, embaixo
+  const grupo = rec.width / rec.height > 0.62;
+  const assinatura = (nx: number, ny: number) => {
+  x.save(); x.translate(nx, ny - passo * (linhas.length - 1) * 0.6); x.rotate(-0.16);
   x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 22; x.fillStyle = '#FFF6EA';
   linhas.forEach((l, i) => x.fillText(l, i && linhas.length > 1 ? tn * 0.12 : 0, i * passo));
   const lw = maior(), base = passo * (linhas.length - 1);
@@ -113,12 +117,15 @@ export async function gerarArteCampeaoRecorte(o: {
   x.lineWidth = 9; x.beginPath(); x.moveTo(-lw * 0.42, base + tn * 0.2); x.quadraticCurveTo(0, base + tn * 0.08, lw * 0.38, base + tn * 0.24); x.stroke();
   x.lineWidth = 5; x.beginPath(); x.moveTo(lw * 0.36, base + tn * 0.23); x.quadraticCurveTo(lw * 0.42, base + tn * 0.25, lw * 0.44, base + tn * 0.21); x.stroke();
   x.restore();
+  };
+  if (!grupo) assinatura(linhas.length > 1 ? W * 0.62 : W * 0.56, 880);
 
   // atleta de corpo inteiro, na frente do nome
-  const alto = Math.min(1000, (rec.height / rec.width) * 620);
+  const alto = grupo ? Math.min(1000, (rec.height / rec.width) * W * 0.9) : Math.min(1000, (rec.height / rec.width) * 620);
   const corpo = pedaco(rec, 0, 1, alto);
-  const cx = Math.max(corpo.width / 2 + 10, W * 0.3);
+  const cx = grupo ? W / 2 : Math.max(corpo.width / 2 + 10, W * 0.3);
   x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 35; x.drawImage(corpo, cx - corpo.width / 2, H - 20 - corpo.height); x.restore();
+  if (grupo) { x.font = `${tn}px ${CURSIVA}`; assinatura(W * 0.5, H - 230); }
 
   // time que jogou
   x.textAlign = 'right'; const bx = W - 46, by = H - 290;
