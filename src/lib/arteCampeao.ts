@@ -96,7 +96,7 @@ export async function gerarArteCampeaoRecorte(o: {
   while (x.measureText(camp).width > W - 100 && tc > 28) { tc -= 3; x.font = `800 ${tc}px ${DISPLAY}`; }
   x.save(); x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.fillText(camp, W / 2, 292); x.restore();
 
-  // nome em letra cursiva, inclinado, atrás do atleta
+  // nome em letra cursiva, inclinado, na frente do atleta
   const nome = o.apelido.trim().split(/\s+/).map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
   // nome de duas palavras vai em duas linhas, para o atleta não cobrir metade dele
   const palavras = nome.split(' ');
@@ -106,7 +106,7 @@ export async function gerarArteCampeaoRecorte(o: {
   const maior = () => Math.max(...linhas.map((l) => x.measureText(l).width));
   while (maior() > larg && tn > 120) { tn -= 8; x.font = `${tn}px ${CURSIVA}`; }
   const passo = tn * 0.62;
-  // foto de grupo (mais larga): as crianças ficam grandes no meio e o nome vai na frente, embaixo
+  // foto de grupo (mais larga): as crianças ficam maiores no meio
   const grupo = rec.width / rec.height > 0.62;
   const assinatura = (nx: number, ny: number) => {
   x.save(); x.translate(nx, ny - passo * (linhas.length - 1) * 0.6); x.rotate(-0.16);
@@ -118,14 +118,14 @@ export async function gerarArteCampeaoRecorte(o: {
   x.lineWidth = 5; x.beginPath(); x.moveTo(lw * 0.36, base + tn * 0.23); x.quadraticCurveTo(lw * 0.42, base + tn * 0.25, lw * 0.44, base + tn * 0.21); x.stroke();
   x.restore();
   };
-  if (!grupo) assinatura(linhas.length > 1 ? W * 0.62 : W * 0.56, 880);
 
-  // atleta de corpo inteiro, na frente do nome
+  // atleta de corpo inteiro, no meio
   const alto = grupo ? Math.min(1000, (rec.height / rec.width) * W * 0.9) : Math.min(1000, (rec.height / rec.width) * 620);
   const corpo = pedaco(rec, 0, 1, alto);
-  const cx = grupo ? W / 2 : Math.max(corpo.width / 2 + 10, W * 0.3);
+  const cx = W / 2;
   x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 35; x.drawImage(corpo, cx - corpo.width / 2, H - 20 - corpo.height); x.restore();
-  if (grupo) { x.font = `${tn}px ${CURSIVA}`; assinatura(W * 0.5, H - 230); }
+  // o nome vai sempre na frente do atleta, embaixo, como uma assinatura
+  x.font = `${tn}px ${CURSIVA}`; assinatura(W * 0.5, H - 230);
 
   // time que jogou
   x.textAlign = 'right'; const bx = W - 46, by = H - 290;
