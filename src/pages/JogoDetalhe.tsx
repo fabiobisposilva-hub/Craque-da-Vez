@@ -14,6 +14,7 @@ import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, emAndamento, FASES } from '../lib/tipos';
+import { ehBase } from '../lib/categorias';
 
 export function JogoDetalhe() {
   const { id } = useParams();
@@ -132,6 +133,13 @@ export function JogoDetalhe() {
 
       {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}
       {ehFuturo(jogo) && <CartazDoJogo jogo={jogo} d={d} />}
+      {ehFuturo(jogo) && time?.tipo === 'tecnico' && time.dono_id === d.meuId && (
+        <button type="button" className="btn btn-fantasma" onClick={() => {
+          const quando = `${data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} às ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+          const msg = `⚽ *Convocação ${time.nome}*\n${time.nome} x ${jogo.adversario}\n📅 ${quando}${jogo.local ? `\n📍 ${jogo.local}` : ''}\n\nConfirme sua presença aqui no grupo! ✅`;
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        }}><Ic n="whatsapp" /> Convocar o grupo no WhatsApp</button>
+      )}
 
       {jogo.local && (
         <section className="cartao linha">
@@ -211,7 +219,12 @@ export function JogoDetalhe() {
               setGerando(true); setErro(null);
               try {
                 const blob = await gerarCartaoJogo({ jogo, nomeTime: time?.nome ?? 'Nosso time', corTime: time?.cor, campeonato: camp?.nome ?? null, fase: jogo.fase,
-                  apelido: atleta ? chamarDe(atleta) : undefined, gols: meu ? golsDoJogador(jogo, meu) : 0, assistencias: meu?.assistencias ?? 0, craque: meu?.craque_do_jogo });
+                  apelido: atleta ? chamarDe(atleta) : undefined, gols: meu ? golsDoJogador(jogo, meu) : 0, assistencias: meu?.assistencias ?? 0, craque: meu?.craque_do_jogo,
+                  // time de adultos: os gols da súmula entram na arte (na base, nunca nomes de outras crianças)
+                  goleadores: time?.tipo === 'tecnico' && !ehBase(jogo.categoria)
+                    ? (jogo.escalacao ?? []).filter((e) => (e.gols ?? 0) > 0 && e.nome.trim()).sort((a, b) => (b.gols ?? 0) - (a.gols ?? 0))
+                      .map((e) => `${e.nome.trim()}${(e.gols ?? 0) > 1 ? ` (${e.gols})` : ''}`)
+                    : undefined });
                 await compartilharImagem(blob, `craque-da-vez-${jogo.adversario.replace(/\W+/g, '-').toLowerCase()}.png`, `${time?.nome ?? ''} ${jogo.gols_pro} × ${jogo.gols_contra} ${jogo.adversario}`);
               } catch (e) { if (!/abort|cancel/i.test(String(e))) setErro(mensagemDeErro(e)); } finally { setGerando(false); }
             }}><Ic n="imagem" /> {gerando ? 'Preparando…' : 'Compartilhar no WhatsApp'}</button>

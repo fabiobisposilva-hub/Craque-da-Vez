@@ -5,6 +5,8 @@ import { desenharLogo } from './artes';
 export async function gerarCartaoJogo(o: {
   jogo: Jogo; nomeTime: string; corTime?: string | null; campeonato?: string | null; fase?: string | null;
   apelido?: string; gols?: number; assistencias?: number; craque?: boolean;
+  /** Time de adultos: quem fez os gols (da súmula), ex.: ['Fábio (2)', 'João'] */
+  goleadores?: string[];
 }): Promise<Blob> {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -38,6 +40,15 @@ export async function gerarCartaoJogo(o: {
     const partes = [(o.gols ?? 0) > 0 ? `${o.gols} GOL${o.gols === 1 ? '' : 'S'}` : '', (o.assistencias ?? 0) > 0 ? `${o.assistencias} ASSIST.` : '', o.craque ? 'CRAQUE DO JOGO' : ''].filter(Boolean).join(' · ');
     x.fillText(o.apelido.toUpperCase(), W / 2, 1070);
     x.fillStyle = '#D4A93C'; x.font = `700 40px ${corpo}`; x.fillText(partes, W / 2, 1130);
+  }
+  // gols do time (súmula do técnico, só times adultos)
+  else if (o.goleadores?.length) {
+    x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(100, 1000, 880, 160);
+    x.fillStyle = '#D4A93C'; x.font = `800 40px ${display}`; x.fillText('⚽ GOLS', W / 2, 1050);
+    x.fillStyle = '#EEF2F7';
+    let tam = 44; const linha = o.goleadores.join(' · ').toUpperCase();
+    do { x.font = `700 ${tam}px ${corpo}`; tam -= 2; } while (x.measureText(linha).width > 840 && tam > 22);
+    x.fillText(linha, W / 2, 1115);
   }
   // marca
   await desenharLogo(x, W / 2 - 75, 1180, 150);

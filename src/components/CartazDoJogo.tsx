@@ -35,10 +35,12 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
 
   const atleta = meus.find((j) => j.id === (atletaId ?? meus[0]?.id));
   const time = d.times.find((t) => t.id === jogo.time_id);
+  // o técnico do time faz a chamada mesmo sem atleta dele no elenco (ex.: time de adultos que ele treina)
+  const souTecnico = !!time && time.tipo === 'tecnico' && time.dono_id === d.meuId;
 
   // monta (ou remonta, ao marcar "mostrar local") a chamada e, se tiver foto, os modelos com o atleta
   useEffect(() => {
-    if (!aberto || !atleta) return;
+    if (!aberto || (!atleta && !souTecnico)) return;
     let vivo = true;
     (async () => {
       setEtapa(recorte ? 'Montando os cartazes…' : 'Montando a chamada…');
@@ -51,7 +53,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
           campeonato: camp0?.nome ?? (jogo.tipo === 'amistoso' ? 'Amistoso' : null), fase: jogo.fase, categoria: jogo.categoria,
         });
         const feitos: Pronto[] = [{ estilo: 'chamada', blob: chamada, url: URL.createObjectURL(chamada) }];
-        if (!recorte) {
+        if (!recorte || !atleta) {
           if (!vivo) return feitos.forEach((f) => URL.revokeObjectURL(f.url));
           setProntos((velhos) => { velhos.forEach((v) => URL.revokeObjectURL(v.url)); return feitos; });
           return;
@@ -76,7 +78,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
     return () => { vivo = false; };
   }, [aberto, recorte, atleta?.id, mostrarLocal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!meus.length) return null;
+  if (!meus.length && !souTecnico) return null;
 
   async function escolherFoto(f: File) {
     setErro(null); setUsouFoto(true);
@@ -173,7 +175,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
                     Trocar a foto
                     <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) escolherFoto(f); }} />
                   </label>
-                ) : (
+                ) : atleta && (
                   <button type="button" className="btn btn-fantasma" onClick={() => setPedirFoto(true)}><Ic n="imagem" t={18} /> Fazer também com a foto de {atleta ? chamarDe(atleta) : 'o atleta'}</button>
                 )}
                 <button type="button" className="btn btn-fantasma" onClick={fechar}>Fechar</button>
