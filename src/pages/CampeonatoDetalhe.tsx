@@ -17,7 +17,7 @@ export function CampeonatoDetalhe() {
   const { id } = useParams();
   const d = useDados();
   const { premios, recarregar } = usePremios();
-  const [novo, setNovo] = useState<{ jogador: string; tipo: TipoPremio | ''; descricao: string } | null>(null);
+  const [novo, setNovo] = useState<{ jogador: string; tipos: TipoPremio[]; descricao: string } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   // foto do troféu deste campeonato (se a família guardou), para sugerir na arte
   const [fotosTrofeu, setFotosTrofeu] = useState<Record<string, string>>({});
@@ -63,15 +63,19 @@ export function CampeonatoDetalhe() {
   const editaveis = d.jogadores.filter((j) => (doTecnico ? souTecnico : podeEditar(d, j.id)) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));
 
   async function darPremio() {
-    if (!novo?.jogador || !novo.tipo) return setErro('Escolha o atleta e o prêmio.');
-    if (novo.tipo === 'outro' && !novo.descricao.trim()) return setErro('Escreva o nome do prêmio.');
+    if (!novo?.jogador || !novo.tipos.length) return setErro('Escolha o atleta e pelo menos um prêmio.');
+    if (novo.tipos.includes('outro') && !novo.descricao.trim()) return setErro('Escreva o nome do prêmio.');
     setErro(null);
-    const { error } = await supabase.from('premios').insert({
-      jogador_id: novo.jogador, campeonato_id: c!.id, tipo: novo.tipo,
-      descricao: novo.tipo === 'outro' ? novo.descricao.trim() : null,
-      gols: novo.tipo === 'artilheiro' ? nums.get(novo.jogador)?.gols ?? null : null,
-    });
-    if (error) return setErro(/duplicate|unique/i.test(error.message) ? 'Esse prêmio já foi registrado.' : mensagemDeErro(error));
+    // pode marcar vários de uma vez (ex.: artilheiro e melhor do campeonato); os que já existem são pulados
+    const ja = new Set(premios.filter((p) => p.campeonato_id === c!.id && p.jogador_id === novo.jogador && p.tipo !== 'outro').map((p) => p.tipo));
+    const novos = novo.tipos.filter((t) => t === 'outro' || !ja.has(t));
+    if (!novos.length) return setErro('Esses prêmios já foram registrados.');
+    const { error } = await supabase.from('premios').insert(novos.map((tipo) => ({
+      jogador_id: novo.jogador, campeonato_id: c!.id, tipo,
+      descricao: tipo === 'outro' ? novo.descricao.trim() : null,
+      gols: tipo === 'artilheiro' ? nums.get(novo.jogador)?.gols ?? null : null,
+    })));
+    if (error) return setErro(/duplicate|unique/i.test(error.message) ? 'Algum desses prêmios já foi registrado.' : mensagemDeErro(error));
     setNovo(null);
     recarregar();
   }
@@ -163,16 +167,20 @@ export function CampeonatoDetalhe() {
               </div>
             )}
             <div className="chips">
-              {PREMIOS_ESCOLHA.map(([k, nome]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipo === k} onClick={() => setNovo({ ...novo, tipo: k })}><Ic n={iconeDoPremio(k)} t={14} /> {nome}</button>)}
+              {PREMIOS_ESCOLHA.map(([k, nome]) => <button key={k} type="button" className="chip" aria-pressed={novo.tipos.includes(k)} onClick={() => setNovo({ ...novo, tipos: novo.tipos.includes(k) ? novo.tipos.filter((x) => x !== k) : [...novo.tipos, k] })}><Ic n={iconeDoPremio(k)} t={14} /> {nome}</button>)}
             </div>
+            <p className="muted small">Pode marcar mais de um prêmio.</p>
+            {novo.tipos.includes('outro') && (
+              <input placeholder="Nome do prêmio" value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} aria-label="Nome do prêmio" />
+            )}
             <Erro msg={erro} />
             <div className="grade-2">
               <button type="button" className="btn btn-fantasma" onClick={() => { setNovo(null); setErro(null); }}>Cancelar</button>
-              <button type="button" className="btn btn-primario" onClick={darPremio}>Salvar prêmio</button>
+              <button type="button" className="btn btn-primario" onClick={darPremio}>{novo.tipos.length > 1 ? `Salvar ${novo.tipos.length} prêmios` : 'Salvar prêmio'}</button>
             </div>
           </div>
         ) : (
-          <button type="button" className="btn btn-fantasma" onClick={() => setNovo({ jogador: editaveis.length === 1 ? editaveis[0].id : '', tipo: '', descricao: '' })}>+ Registrar prêmio</button>
+          <button type="button" className="btn btn-fantasma" onClick={() => setNovo({ jogador: editaveis.length === 1 ? editaveis[0].id : '', tipos: [], descricao: '' })}>+ Registrar prêmio</button>
         ))}
       </section>
 
