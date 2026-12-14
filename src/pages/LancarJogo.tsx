@@ -10,7 +10,7 @@ import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
 import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components/Penaltis';
 import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, temporadasDaCarreira, todasCategorias } from '../lib/categorias';
-import { escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, FASES, type Escalado, type Jogador } from '../lib/tipos';
 
@@ -129,7 +129,7 @@ export function LancarJogo() {
   const [ativoId, setAtivo] = useJogadorAtivo(meusJogadores.map((j) => j.id));
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   const timesDisponiveis = d.times.filter((t) =>
-    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || (t.dono_id === d.meuId && t.tipo === 'tecnico'));
+    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id));
   // Começa no time do último jogo lançado (ou no primeiro disponível)
   const ultimoJogo = useMemo(() => {
     const ids = new Set(timesDisponiveis.map((t) => t.id));

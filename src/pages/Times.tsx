@@ -8,7 +8,7 @@ import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
-import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
@@ -30,7 +30,7 @@ export function Times() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   // Times do jogador escolhido + times que eu administro (técnico)
   const doAtivo = new Set(ativo ? d.vinculos.filter((v) => v.jogador_id === ativo.id).map((v) => v.time_id) : []);
-  const times = d.times.filter((t) => doAtivo.has(t.id) || (t.dono_id === d.meuId && (!ativo || t.tipo === 'tecnico')));
+  const times = d.times.filter((t) => doAtivo.has(t.id) || (t.tipo === 'tecnico' ? tecnicoVisivel(d, t, ativo?.id) : t.dono_id === d.meuId && !ativo));
   const precisaEscolher = !d.carregando && !ativo && meusJogadores.length > 1;
   return (
     <main className="tela">
@@ -301,7 +301,8 @@ export function TimeDetalhe() {
       )}
       {souDono && time.tipo === 'tecnico' && (() => {
         const fora = d.jogadores.filter((j) => podeEditar(d, j.id) && !elenco.some((x) => x.j!.id === j.id));
-        if (!fora.length) return null;
+        // depois que um atleta seu entra no elenco, some (as contas não se misturam)
+        if (!fora.length || elenco.some((x) => podeEditar(d, x.j!.id))) return null;
         return (
           <div className="cartao pilha" style={{ gap: 8 }}>
             <p className="selo">Também joga neste time?</p>

@@ -73,6 +73,17 @@ export async function carregarTudo(): Promise<Dados> {
 }
 
 /** Posso editar este jogador? (família convidada só para ver não pode) */
+/**
+ * Time em que eu sou o técnico aparece para o jogador escolhido?
+ * Se algum atleta meu joga nele (ex.: o pai é técnico e jogador), só para esse atleta: as contas não se misturam.
+ * Se nenhum atleta meu joga nele (só treino), aparece sempre.
+ */
+export function tecnicoVisivel(d: Pick<Dados, 'meuId' | 'vinculos' | 'papeis'>, t: { id: string; tipo: string; dono_id: string | null }, ativoId?: string | null): boolean {
+  if (t.tipo !== 'tecnico' || t.dono_id !== d.meuId) return false;
+  const meusNoTime = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo' && d.papeis[v.jogador_id]).map((v) => v.jogador_id);
+  return !meusNoTime.length || (!!ativoId && meusNoTime.includes(ativoId));
+}
+
 export function podeEditar(d: Pick<Dados, 'papeis'>, jogadorId: string): boolean {
   const p = d.papeis[jogadorId];
   return p === 'titular' || p === 'responsavel';
