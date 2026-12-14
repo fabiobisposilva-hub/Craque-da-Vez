@@ -14,6 +14,8 @@ export function Agenda() {
   const [ativoId, setAtivo] = useJogadorAtivo(d.jogadores.map((j) => j.id));
   const j = d.jogadores.find((x) => x.id === ativoId);
   const ids = new Set(j ? d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id) : []);
+  // times em que eu sou o técnico também entram na agenda
+  for (const t of d.times) if (t.tipo === 'tecnico' && t.dono_id === d.meuId) ids.add(t.id);
   const jogos = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora));
 
   return (

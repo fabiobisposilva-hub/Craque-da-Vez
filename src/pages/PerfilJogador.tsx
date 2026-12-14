@@ -97,7 +97,9 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
   const rTime = resumir(doTime, jogador.data_nascimento, nomesG);
   const ehGoleiro = jogador.funcao === 'goleiro';
   const timeDe = (tid: string) => d.times.find((t) => t.id === tid);
-  const camps = d.campeonatos.filter((c) => doTime.some((l) => l.jogo.campeonato_id === c.id));
+  // campeonatos com jogos dele + campeonatos já encerrados dos times dele lançados só com a colocação (sem jogos)
+  const camps = d.campeonatos.filter((c) => doTime.some((l) => l.jogo.campeonato_id === c.id) ||
+    (c.situacao !== 'andamento' && (timeSel ? c.time_id === timeSel : idsDoJogador.has(c.time_id)) && !d.jogos.some((g) => g.campeonato_id === c.id)));
   const natural = categoriaNatural(jogador.data_nascimento);
   const idsTimes = new Set(timeSel ? [timeSel] : vinculos.map((v) => v.time_id));
   const proximos = d.jogos.filter((g) => idsTimes.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora));

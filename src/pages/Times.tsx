@@ -299,6 +299,24 @@ export function TimeDetalhe() {
           <p className="muted small">Passe este código às famílias. Elas entram em Times → Entrar no time de um técnico, e isso vale como a autorização do responsável.</p>
         </div>
       )}
+      {souDono && time.tipo === 'tecnico' && (() => {
+        const fora = d.jogadores.filter((j) => podeEditar(d, j.id) && !elenco.some((x) => x.j!.id === j.id));
+        if (!fora.length) return null;
+        return (
+          <div className="cartao pilha" style={{ gap: 8 }}>
+            <p className="selo">Também joga neste time?</p>
+            <p className="muted small">Se você (ou alguém da sua família) é técnico e jogador, coloque no elenco: os gols da súmula vão para o perfil dele e os jogos aparecem na agenda.</p>
+            <div className="chips">
+              {fora.map((j) => (
+                <button key={j.id} type="button" className="chip" onClick={async () => {
+                  const { error } = await supabase.rpc('entrar_no_time', { p_codigo: time.codigo, p_jogador: j.id });
+                  if (error) alert(mensagemDeErro(error)); else d.recarregar();
+                }}>+ {chamarDe(j)} joga aqui</button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
       {cats.length > 0 && (
         <div className="chips" aria-label="Categoria">
           <button className="chip" aria-pressed={!catSel} onClick={() => setCatSel('')}>Todas</button>

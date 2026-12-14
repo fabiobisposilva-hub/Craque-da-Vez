@@ -52,6 +52,9 @@ export function CampeonatoDetalhe() {
     n.gols += golsDoJogador(g, p); n.assist += p.assistencias; n.jogos++; if (p.craque_do_jogo) n.craque++;
     nums.set(p.jogador_id, n);
   }
+  // Campeonato lançado só com a colocação (sem jogos): entram os seus atletas do time, para a arte e os prêmios
+  if (!jogos.length) for (const v of d.vinculos.filter((x) => x.time_id === c.time_id && x.status === 'ativo' && podeEditar(d, x.jogador_id)))
+    if (!nums.has(v.jogador_id)) nums.set(v.jogador_id, { gols: 0, assist: 0, jogos: 0, craque: 0 });
   const meus = [...nums].map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), ...n })).filter((x) => x.j).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
   const premiosDaqui = premios.filter((p) => p.campeonato_id === c.id);
   const doTecnico = time?.tipo === 'tecnico';
