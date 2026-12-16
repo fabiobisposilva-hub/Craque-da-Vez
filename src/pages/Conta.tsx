@@ -22,6 +22,7 @@ export function Conta() {
   const [salvoCel, setSalvoCel] = useState(false);
   const [parentesco, setParentesco] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  const [avisoConvite, setAvisoConvite] = useState<string | null>(null);
   const [admin, setAdmin] = useState(false);
   const [pendentes, setPendentes] = useState(0);
   const d = useDados();
@@ -52,7 +53,13 @@ export function Conta() {
     if (deTime === true) return nav(`/times?codigo=${encodeURIComponent(codigo.trim().toUpperCase())}`);
     const { data, error } = await supabase.rpc('aceitar_convite', { p_codigo: codigo, p_parentesco: parentesco });
     if (error) setErro(mensagemDeErro(error));
-    else { esquecerConvite(); await atualizarDados(); nav(`/jogador/${data}`); }
+    else {
+      esquecerConvite(); await atualizarDados();
+      // torcida: fica aguardando a aprovação de um responsável
+      const { data: meu } = await supabase.from('jogador_responsaveis').select('status').eq('jogador_id', data).eq('usuario_id', sessao?.user.id ?? '').maybeSingle();
+      if (meu?.status === 'convidado') { setErro(null); setAvisoConvite('Pedido enviado! Assim que um responsável aprovar, você passa a acompanhar o atleta.'); return; }
+      nav(`/jogador/${data}`);
+    }
   }
 
   const [codigoAberto, setCodigoAberto] = useState(() => !!new URLSearchParams(loc.search).get('convite'));
@@ -100,6 +107,7 @@ export function Conta() {
           </div>
           <p className="muted small">Serve para convite da família e para código de time de técnico.</p>
           <Erro msg={erro} />
+          {avisoConvite && <p className="aviso">{avisoConvite}</p>}
           <button className="btn btn-primario">Usar código</button>
         </form>
       ) : (

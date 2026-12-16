@@ -8,6 +8,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
 import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
+import { useFamiliaPro } from '../lib/pro';
 import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { disciplina, golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
 import { arquivoDoLink, enviarFotoJogador } from '../lib/imagens';
@@ -188,6 +189,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
             </div>
           )}
           {rTime.extras.jogos > 0 && <p className="muted small" style={{ textAlign: 'center', marginTop: -6 }}>+ {rTime.extras.jogos} treino{rTime.extras.jogos > 1 ? 's' : ''}/pelada{rTime.extras.jogos > 1 ? 's' : ''} (fora das estatísticas)</p>}
+          {d.papeis[jogador.id] && <AtalhosPro jogadorId={jogador.id} responsavel={editor} />}
           {editor && (
             <section className="cartao pilha" style={{ gap: 10 }}>
               <div className="linha" style={{ gap: 12 }}>
@@ -205,7 +207,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                       let link: string, texto: string;
                       if (para === 'familia') {
                         const { data, error } = await supabase.from('convites_responsavel').insert({ jogador_id: jogador.id, papel: 'leitor' }).select('codigo').single();
-                        if (error) throw error;
+                        if (error) throw /row-level|policy/i.test(error.message) ? new Error('A torcida da família faz parte do Modo Pro (veja em Perfil › Planos). Os amigos continuam podendo seguir de graça.') : error;
                         link = `${location.origin}/?convite=${data.codigo}`;
                         texto = `Vem acompanhar os jogos e gols do ${chamarDe(jogador)} no Craque da Vez! ⚽\n\nToque no link, crie sua conta em 1 minuto:\n${link}\n\n(Se pedir, o código é ${data.codigo})`;
                       } else {
@@ -556,5 +558,30 @@ function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { joga
       )}
       <button type="button" className="link" onClick={() => setAberto(false)}>Cancelar</button>
     </form>
+  );
+}
+
+/** Modo Pro: atalhos para a família. Sem Pro, só o responsável vê o convite calmo para conhecer os planos. */
+function AtalhosPro({ jogadorId, responsavel }: { jogadorId: string; responsavel: boolean }) {
+  const pro = useFamiliaPro(jogadorId);
+  if (pro === null || (!pro && !responsavel)) return null;
+  const itens: [string, string, string][] = [
+    ['card', 'Card do craque', 'Cartão dourado da temporada'],
+    ['estatisticas-pro', 'Estatísticas avançadas', 'Gols por mês e como saíram'],
+    ['conquistas', 'Conquistas', 'Medalhas da temporada'],
+    ['diario', 'Diário do atleta', 'Como foi cada jogo'],
+  ];
+  return (
+    <section className="pilha" style={{ gap: 8 }}>
+      <p className="small"><b>Modo Pro</b> <span className="selo-pro">PRO</span></p>
+      <div className="pro-atalhos">
+        {itens.map(([rota, nome, desc]) => (
+          <Link key={rota} to={pro ? `/jogador/${jogadorId}/${rota}` : '/planos'} className="pro-atalho" style={{ textDecoration: 'none' }}>
+            <b>{nome}</b><small>{desc}</small>
+          </Link>
+        ))}
+      </div>
+      {pro && responsavel && <Link to="/conta" className="btn btn-fantasma btn-pequeno">Família e torcida</Link>}
+    </section>
   );
 }

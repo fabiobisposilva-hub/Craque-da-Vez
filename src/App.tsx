@@ -11,6 +11,13 @@ import { SeguirPendente } from './components/Seguidores';
 guardarConviteDoLink();
 
 // Telas usadas de vez em quando: baixadas só quando abertas (app abre mais rápido)
+const pro = () => import('./pages/Pro');
+const Planos = lazy(() => pro().then((m) => ({ default: m.Planos })));
+const CardDoCraque = lazy(() => pro().then((m) => ({ default: m.CardDoCraque })));
+const EstatisticasPro = lazy(() => pro().then((m) => ({ default: m.EstatisticasPro })));
+const Conquistas = lazy(() => pro().then((m) => ({ default: m.Conquistas })));
+const DiarioLista = lazy(() => pro().then((m) => ({ default: m.DiarioLista })));
+const DiarioJogo = lazy(() => pro().then((m) => ({ default: m.DiarioJogo })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
 const Instalar = lazy(() => import('./pages/Instalar').then((m) => ({ default: m.Instalar })));
 const PrivacidadeConfig = lazy(() => import('./pages/PrivacidadeConfig').then((m) => ({ default: m.PrivacidadeConfig })));
@@ -172,6 +179,12 @@ function Rotas() {
         <Route path="/jogador/:id" element={<PerfilJogador />} />
         <Route path="/conta" element={<Conta />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/planos" element={<Planos />} />
+        <Route path="/jogador/:id/card" element={<CardDoCraque />} />
+        <Route path="/jogador/:id/estatisticas-pro" element={<EstatisticasPro />} />
+        <Route path="/jogador/:id/conquistas" element={<Conquistas />} />
+        <Route path="/jogador/:id/diario" element={<DiarioLista />} />
+        <Route path="/jogo/:jogoId/diario/:jogadorId" element={<DiarioJogo />} />
         <Route path="/conta/privacidade" element={<PrivacidadeConfig />} />
       </Route>
       <Route path="/jogador/novo" element={<EditarJogador />} />

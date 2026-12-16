@@ -40,7 +40,15 @@ const CHAVE_VISTO = 'craque:admin-visto';
 const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 const PAPEL: Record<string, string> = { responsavel: 'edita', leitor: 'só vê', titular: 'cadastrou' };
 
-function CartaoPessoa({ p, novo, onDefinir, ocupado }: { p: Pessoa; novo: boolean; onDefinir: (id: string, s: string) => void; ocupado: boolean }) {
+type Plano = { plano: 'gratis' | 'pro'; valido_ate: string | null };
+const proValido = (x?: Plano) => !!x && x.plano === 'pro' && (!x.valido_ate || new Date(x.valido_ate) > new Date());
+const emDias = (d: number) => new Date(Date.now() + d * 86400000).toISOString();
+
+function CartaoPessoa({ p, novo, onDefinir, ocupado, plano, onPlano }: {
+  p: Pessoa; novo: boolean; onDefinir: (id: string, s: string) => void; ocupado: boolean;
+  plano?: Plano; onPlano: (id: string, plano: 'gratis' | 'pro', ate: string | null) => void;
+}) {
+  const pro = proValido(plano);
   return (
     <div className="cartao pilha" style={{ gap: 6, borderColor: p.aprovacao === 'pendente' ? 'var(--accent)' : undefined }}>
       <div className="linha" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -48,6 +56,7 @@ function CartaoPessoa({ p, novo, onDefinir, ocupado }: { p: Pessoa; novo: boolea
         {novo && <span className="selo">🆕 novo</span>}
         {p.aprovacao === 'pendente' && <span className="selo">⏳ aguardando</span>}
         {p.aprovacao === 'recusado' && <span className="selo">recusado</span>}
+        {pro && <span className="selo-pro">PRO</span>}
       </div>
       <p className="small">{p.email} {p.email_confirmado ? '' : <span className="muted">(e-mail não confirmado)</span>}</p>
       {p.telefone && <p className="small"><a className="link" href={`https://wa.me/55${p.telefone.replace(/\D/g, '').replace(/^55/, '')}`} target="_blank" rel="noopener noreferrer">{p.telefone}</a></p>}
@@ -57,6 +66,13 @@ function CartaoPessoa({ p, novo, onDefinir, ocupado }: { p: Pessoa; novo: boolea
       <div className="linha" style={{ gap: 8, flexWrap: 'wrap' }}>
         {p.aprovacao !== 'liberado' && <button className="btn btn-primario btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'liberado')}>Liberar</button>}
         {p.aprovacao !== 'recusado' && <button className="btn btn-contorno btn-pequeno" disabled={ocupado} onClick={() => onDefinir(p.id, 'recusado')}>{p.aprovacao === 'liberado' ? 'Bloquear conta' : 'Recusar'}</button>}
+      </div>
+      <p className="small">Plano: <b>{pro ? 'Pro' : 'Grátis'}</b>{pro && (plano?.valido_ate ? ` até ${dia(plano.valido_ate)}` : ' sem prazo')}</p>
+      <div className="linha" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn btn-fantasma btn-pequeno" disabled={ocupado} onClick={() => onPlano(p.id, 'pro', emDias(30))}>Pro 30 dias</button>
+        <button className="btn btn-fantasma btn-pequeno" disabled={ocupado} onClick={() => onPlano(p.id, 'pro', emDias(365))}>Pro 1 ano</button>
+        <button className="btn btn-fantasma btn-pequeno" disabled={ocupado} onClick={() => onPlano(p.id, 'pro', null)}>Pro sem prazo</button>
+        {pro && <button className="btn btn-contorno btn-pequeno" disabled={ocupado} onClick={() => onPlano(p.id, 'gratis', null)}>Desligar Pro</button>}
       </div>
     </div>
   );
@@ -70,6 +86,7 @@ export function Admin() {
   const [aba, setAba] = useState<'aguardando' | 'pessoas' | 'atletas' | 'escudos'>('pessoas');
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [planos, setPlanos] = useState<Record<string, Plano>>({});
   const [vistoAntes] = useState(() => { try { return localStorage.getItem(CHAVE_VISTO); } catch { return null; } });
   useEffect(() => { try { localStorage.setItem(CHAVE_VISTO, new Date().toISOString()); } catch { /* sem armazenamento */ } }, []);
 
@@ -78,12 +95,22 @@ export function Admin() {
     if (a.error || b.error) return setErro(mensagemDeErro(a.error ?? b.error));
     setP(a.data as Painel);
     setC(b.data as Completo);
+    const { data: pl } = await supabase.from('contas_plano').select('usuario_id, plano, valido_ate');
+    setPlanos(Object.fromEntries(((pl ?? []) as (Plano & { usuario_id: string })[]).map((x) => [x.usuario_id, x])));
   }, []);
   useEffect(() => {
     carregar();
     const t = setInterval(carregar, 60000);
     return () => clearInterval(t);
   }, [carregar]);
+
+  async function definirPlano(id: string, plano: 'gratis' | 'pro', ate: string | null) {
+    setOcupado(true); setErro(null);
+    const { error } = await supabase.rpc('definir_plano', { p_usuario: id, p_plano: plano, p_valido_ate: ate });
+    setOcupado(false);
+    if (error) return setErro(mensagemDeErro(error));
+    await carregar();
+  }
 
   async function definir(id: string, status: string) {
     if (status === 'recusado' && !confirm('Recusar/bloquear esta conta? A pessoa não consegue usar o app até você liberar.')) return;
@@ -140,9 +167,9 @@ export function Admin() {
 
       {aba === 'aguardando' && (pendentes.length === 0
         ? <p className="muted small">Ninguém aguardando liberação.</p>
-        : pendentes.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} />))}
+        : pendentes.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} plano={planos[x.id]} onPlano={definirPlano} />))}
 
-      {aba === 'pessoas' && pessoas.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} />)}
+      {aba === 'pessoas' && pessoas.map((x) => <CartaoPessoa key={x.id} p={x} novo={novo(x)} onDefinir={definir} ocupado={ocupado} plano={planos[x.id]} onPlano={definirPlano} />)}
 
       {aba === 'atletas' && (
         <section className="cartao" style={{ overflowX: 'auto' }}>
