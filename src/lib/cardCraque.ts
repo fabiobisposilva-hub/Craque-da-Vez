@@ -151,6 +151,28 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
   x.fillStyle = v; x.fillRect(0, 0, W, H);
 }
 
+/** Escudo com fundo de uma cor só (quadrado): deixa esse fundo transparente, a partir dos cantos. */
+function semFundoLiso(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+  let dados: ImageData;
+  try { dados = x.getImageData(0, 0, c.width, c.height); } catch { return c; }
+  const p = dados.data, w = c.width, h = c.height;
+  const i0 = 0; if (p[i0 + 3] < 250) return c; // já é transparente
+  const [r0, g0, b0] = [p[0], p[1], p[2]];
+  const perto = (i: number) => p[i + 3] > 0 && Math.abs(p[i] - r0) + Math.abs(p[i + 1] - g0) + Math.abs(p[i + 2] - b0) < 60;
+  const visto = new Uint8Array(w * h); const pilha = [0, w - 1, (h - 1) * w, h * w - 1];
+  while (pilha.length) {
+    const k = pilha.pop()!; if (visto[k]) continue; visto[k] = 1;
+    if (!perto(k * 4)) continue;
+    p[k * 4 + 3] = 0;
+    const px = k % w, py = (k / w) | 0;
+    if (px > 0) pilha.push(k - 1); if (px < w - 1) pilha.push(k + 1); if (py > 0) pilha.push(k - w); if (py < h - 1) pilha.push(k + w);
+  }
+  x.putImageData(dados, 0, 0);
+  return c;
+}
+
 /** Escudo sem imagem: forma de escudo na cor do time com as iniciais. */
 function escudoDesenhado(x: CanvasRenderingContext2D, nome: string, cor: string, m: ModeloCard, px: number, py: number, w: number) {
   const h = w * 1.18;
@@ -199,20 +221,15 @@ function silhueta(x: CanvasRenderingContext2D, cx: number, base: number, alt: nu
   x.restore();
 }
 
-/** Texto metálico com contorno e brilho, ajustando o tamanho para caber. */
-function textoMetal(x: CanvasRenderingContext2D, t: string, px: number, py: number, maxW: number, tam: number, m: ModeloCard, alinhar: CanvasTextAlign = 'right') {
+/** Texto no estilo do card do campeão: letra cheia com sombra (nome em branco, números na cor do modelo). */
+function textoMetal(x: CanvasRenderingContext2D, t: string, px: number, py: number, maxW: number, tam: number, m: ModeloCard, alinhar: CanvasTextAlign = 'right', cor = '#FFFFFF') {
   x.save();
   x.textAlign = alinhar;
   x.font = `800 ${tam}px ${DISPLAY}`;
   while (x.measureText(t).width > maxW && tam > 40) { tam -= 4; x.font = `800 ${tam}px ${DISPLAY}`; }
-  const g = x.createLinearGradient(0, py - tam, 0, py);
-  g.addColorStop(0, m.metal[0]); g.addColorStop(0.45, m.metal[1]); g.addColorStop(0.55, m.metal[2]); g.addColorStop(1, m.metal[1]);
-  x.lineJoin = 'round';
-  x.shadowColor = 'rgba(0,0,0,0.75)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
-  x.strokeStyle = '#1a1206'; x.lineWidth = tam * 0.12; x.strokeText(t, px, py);
-  x.shadowBlur = 0; x.shadowOffsetY = 0;
-  x.strokeStyle = m.metal[2]; x.lineWidth = tam * 0.05; x.strokeText(t, px, py);
-  x.fillStyle = g; x.fillText(t, px, py);
+  void m;
+  x.shadowColor = 'rgba(0,0,0,0.65)'; x.shadowBlur = 18; x.shadowOffsetY = 3;
+  x.fillStyle = cor; x.fillText(t, px, py);
   x.restore();
   return tam;
 }
@@ -240,23 +257,27 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   const baseAtleta = H - 330;
   const foto = d.fotoUrl ? await abrir(d.fotoUrl) : null;
   if (foto) {
-    const aw = 760, ah = 900, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 40;
+    const aw = 820, ah = 980, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 120;
     const o = document.createElement('canvas'); o.width = aw; o.height = ah;
     const ox = o.getContext('2d')!;
     const s = Math.max(aw / foto.width, ah / foto.height);
     ox.drawImage(foto, (aw - foto.width * s) / 2, (ah - foto.height * s) / 4, foto.width * s, foto.height * s);
+    // a foto vai sumindo em volta do atleta (elipse), e as bordas ganham a cor do modelo
+    ox.globalCompositeOperation = 'source-atop';
+    const tinta = ox.createRadialGradient(aw / 2, ah * 0.48, aw * 0.18, aw / 2, ah * 0.5, aw * 0.62);
+    tinta.addColorStop(0, 'rgba(0,0,0,0)'); tinta.addColorStop(1, rgba(m.base[1], 0.85));
+    ox.fillStyle = tinta; ox.fillRect(0, 0, aw, ah);
     ox.globalCompositeOperation = 'destination-in';
-    const mh = ox.createLinearGradient(0, 0, aw, 0);
-    mh.addColorStop(0, 'rgba(0,0,0,0)'); mh.addColorStop(0.18, '#000'); mh.addColorStop(0.82, '#000'); mh.addColorStop(1, 'rgba(0,0,0,0)');
-    ox.fillStyle = mh; ox.fillRect(0, 0, aw, ah);
-    const mv = ox.createLinearGradient(0, 0, 0, ah);
-    mv.addColorStop(0, 'rgba(0,0,0,0)'); mv.addColorStop(0.1, '#000'); mv.addColorStop(0.85, '#000'); mv.addColorStop(1, 'rgba(0,0,0,0)');
-    ox.fillStyle = mv; ox.fillRect(0, 0, aw, ah);
+    ox.save(); ox.translate(aw / 2, ah * 0.5); ox.scale(1, ah / aw);
+    const mk = ox.createRadialGradient(0, 0, aw * 0.22, 0, 0, aw * 0.5);
+    mk.addColorStop(0, '#000'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+    ox.fillStyle = mk; ox.fillRect(-aw, -aw, aw * 2, aw * 2); ox.restore();
     x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 50; x.drawImage(o, ax, ay); x.restore();
   } else silhueta(x, W * 0.58, baseAtleta + 40, 780, m, d.numero);
 
   // escudo do time (esquerda, em cima)
-  const esc = d.escudoUrl ? await abrir(d.escudoUrl) : null;
+  const escImg = d.escudoUrl ? await abrir(d.escudoUrl) : null;
+  const esc = escImg ? semFundoLiso(escImg) : null;
   if (esc) {
     const w = 400, h = w * (esc.height / esc.width);
     x.save(); x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 30; x.drawImage(esc, 30, 150, w, Math.min(h, 480)); x.restore();
@@ -286,7 +307,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   const passo = (W - 120) / 4;
   itens.forEach(([rot, n], i) => {
     const cx = 60 + passo * i + passo / 2;
-    textoMetal(x, String(n), cx, fy + 150, passo - 20, 120, m, 'center');
+    textoMetal(x, String(n), cx, fy + 150, passo - 20, 120, m, 'center', m.metal[1]);
     x.fillStyle = 'rgba(255,255,255,0.85)'; x.textAlign = 'center'; x.font = `800 26px ${CORPO}`; x.fillText(rot, cx, fy + 192);
   });
   x.fillStyle = 'rgba(255,255,255,0.7)'; x.textAlign = 'left'; x.font = `600 26px ${CORPO}`;
