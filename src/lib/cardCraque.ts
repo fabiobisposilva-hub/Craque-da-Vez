@@ -86,18 +86,18 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
   // nuvens de fumaça: manchas suaves + fios curvos com brilho
   x.save();
   x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 55; i++) {
     const cx = r() * W, cy = r() * H, rad = 120 + r() * 260;
     const gg = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
-    gg.addColorStop(0, rgba(i % 2 ? m.cor[0] : m.cor[1], 0.16 + r() * 0.1)); gg.addColorStop(1, rgba(m.cor[1], 0));
+    gg.addColorStop(0, rgba(i % 2 ? m.cor[0] : m.cor[1], 0.08 + r() * 0.08)); gg.addColorStop(1, rgba(m.cor[1], 0));
     x.fillStyle = gg; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
   }
   if (m.efeito === 'fumaca' || m.efeito === 'chamas') {
     x.lineCap = 'round';
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 110; i++) {
       const sx = r() * W, sy = H * (0.25 + r() * 0.8);
-      x.strokeStyle = rgba(r() > 0.4 ? m.cor[0] : tom(m.cor[0], 0.4), 0.1 + r() * 0.18);
-      x.lineWidth = 2 + r() * 7; x.shadowColor = m.cor[0]; x.shadowBlur = 18;
+      x.strokeStyle = rgba(r() > 0.4 ? m.cor[0] : tom(m.cor[0], 0.4), 0.05 + r() * 0.12);
+      x.lineWidth = 1 + r() * 9; x.shadowColor = m.cor[0]; x.shadowBlur = 28;
       x.beginPath(); x.moveTo(sx, sy);
       let px = sx, py = sy;
       for (let k = 0; k < 4; k++) {
@@ -279,11 +279,12 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   if (rec) {
     // só o atleta: corta as sobras transparentes e põe de corpo inteiro, com brilho na cor do modelo
     const corpo = aparar(rec);
-    const altMax = 960, largMax = 820;
-    const k = Math.min(altMax / corpo.height, largMax / corpo.width);
+    // como pôster de atleta: grande, do peito/cintura para cima, saindo por baixo do card
+    const topo = 300, visivel = 0.6;
+    const k = Math.min((H - topo) / (corpo.height * visivel), (W * 1.05) / corpo.width);
     const cw = corpo.width * k, ch = corpo.height * k;
     x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 45;
-    x.drawImage(corpo, W * 0.58 - cw / 2, baseAtleta + 120 - ch, cw, ch); x.restore();
+    x.drawImage(corpo, W * 0.6 - cw / 2, topo, cw, ch); x.restore();
   } else if (foto) {
     const aw = 820, ah = 980, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 120;
     const o = document.createElement('canvas'); o.width = aw; o.height = ah;
@@ -322,10 +323,12 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   {
     const nx = W - 50 - larg / 2, ny = (linhas.length > 1 ? 230 : 290);
     x.save(); x.translate(nx, ny); x.rotate(-0.12); x.textAlign = 'center';
-    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 22; x.fillStyle = '#FFF6EA';
+    const ouro = x.createLinearGradient(0, -tn * 0.7, 0, tn * 0.3 + passoN * (linhas.length - 1));
+    ouro.addColorStop(0, m.metal[0]); ouro.addColorStop(0.55, m.metal[1]); ouro.addColorStop(1, m.metal[2]);
+    x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 22; x.fillStyle = ouro;
     linhas.forEach((l, i) => x.fillText(l, i && linhas.length > 1 ? tn * 0.12 : 0, i * passoN));
     const lw = maior(), base = passoN * (linhas.length - 1);
-    x.lineCap = 'round'; x.strokeStyle = '#FFF6EA';
+    x.lineCap = 'round'; x.strokeStyle = ouro;
     x.lineWidth = 7; x.beginPath(); x.moveTo(-lw * 0.42, base + tn * 0.2); x.quadraticCurveTo(0, base + tn * 0.08, lw * 0.38, base + tn * 0.24); x.stroke();
     x.lineWidth = 4; x.beginPath(); x.moveTo(lw * 0.36, base + tn * 0.23); x.quadraticCurveTo(lw * 0.42, base + tn * 0.25, lw * 0.44, base + tn * 0.21); x.stroke();
     x.restore();
@@ -338,24 +341,24 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   }
 
   // faixa de baixo: números da temporada
-  const fy = H - 320;
+  const fy = H - 240;
   const gf = x.createLinearGradient(0, fy - 80, 0, H);
   gf.addColorStop(0, 'rgba(0,0,0,0)'); gf.addColorStop(0.35, 'rgba(0,0,0,0.78)'); gf.addColorStop(1, 'rgba(0,0,0,0.92)');
   x.fillStyle = gf; x.fillRect(0, fy - 80, W, H - fy + 80);
   const gl = x.createLinearGradient(80, 0, W - 80, 0);
   gl.addColorStop(0, rgba(m.metal[1], 0)); gl.addColorStop(0.5, m.metal[1]); gl.addColorStop(1, rgba(m.metal[1], 0));
-  x.fillStyle = gl; x.fillRect(80, fy + 20, W - 160, 3);
+  x.fillStyle = gl; x.fillRect(80, fy + 6, W - 160, 3);
 
   const itens: [string, number][] = [['JOGOS', d.jogos], ['GOLS', d.gols], ['ASSIST.', d.assistencias], ['CRAQUE', d.craque]];
   const passo = (W - 120) / 4;
   itens.forEach(([rot, n], i) => {
     const cx = 60 + passo * i + passo / 2;
-    textoMetal(x, String(n), cx, fy + 150, passo - 20, 120, m, 'center', m.metal[1]);
-    x.fillStyle = 'rgba(255,255,255,0.85)'; x.textAlign = 'center'; x.font = `800 26px ${CORPO}`; x.fillText(rot, cx, fy + 192);
+    textoMetal(x, String(n), cx, fy + 112, passo - 20, 96, m, 'center', m.metal[1]);
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.textAlign = 'center'; x.font = `800 24px ${CORPO}`; x.fillText(rot, cx, fy + 148);
   });
   x.fillStyle = 'rgba(255,255,255,0.7)'; x.textAlign = 'left'; x.font = `600 26px ${CORPO}`;
   x.fillText([d.time, d.categoria, `Temporada ${d.temporada}`].filter(Boolean).join(' · '), 60, H - 44);
-  await desenharLogo(x, W - 150, H - 112, 96, 0.9);
+  await desenharLogo(x, W - 130, H - 96, 80, 0.9);
 
   // moldura metálica fina
   const gm = x.createLinearGradient(0, 0, W, H);
