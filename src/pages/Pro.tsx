@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Erro, Topo, dataCurta } from '../components/Comuns';
 import { compartilharImagem } from '../lib/cartaoJogo';
-import { gerarCard } from '../lib/cardCraque';
+import { gerarCard, MODELOS_CARD } from '../lib/cardCraque';
 import { categoriaNatural, temporadaAtual } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
@@ -130,6 +130,9 @@ export function CardDoCraque() {
   const [erro, setErro] = useState<string | null>(null);
   const familia = !!d.papeis[id];
   const pro = useFamiliaPro(id);
+  const chaveModelo = `craque:card-modelo:${id}`;
+  const [modelo, setModelo] = useState(() => { try { return localStorage.getItem(chaveModelo) ?? 'ouro'; } catch { return 'ouro'; } });
+  const escolherModelo = (m: string) => { setModelo(m); try { localStorage.setItem(chaveModelo, m); } catch { /* sem armazenamento */ } };
 
   useEffect(() => {
     if (!j || !pro) return;
@@ -146,11 +149,12 @@ export function CardDoCraque() {
         categoria: vinc?.categoria ?? categoriaNatural(j.data_nascimento, temporada),
         temporada, jogos: r.jogos, gols: r.gols, assistencias: r.assistencias, craque: r.craque,
         fotoUrl: familia ? j.foto_link : null,
+        modelo, corTime: d.times.find((t) => t.nome === r.time)?.cor ?? null,
       });
       if (vivo) setImg((antes) => { if (antes) URL.revokeObjectURL(antes.url); return { url: URL.createObjectURL(blob), blob }; });
     })().catch((e) => vivo && setErro(mensagemDeErro(e)));
     return () => { vivo = false; };
-  }, [id, j, temporada, familia, pro, d.vinculos, d.times]);
+  }, [id, j, temporada, familia, pro, d.vinculos, d.times, modelo]);
 
   const nomeArq = `card-${(j?.apelido ?? 'craque').toLowerCase().replace(/\s+/g, '-')}-${temporada}.png`;
   function salvar() {
@@ -165,6 +169,14 @@ export function CardDoCraque() {
         <Trava jogadorId={id}>
           <div className="pilha" style={{ gap: 14 }}>
             <EscolherTemporada anos={anos} valor={temporada} onChange={setTemporada} />
+            <div className="chips" role="group" aria-label="Modelo do card" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
+              {MODELOS_CARD.map((m) => (
+                <button key={m.id} className="chip" aria-pressed={modelo === m.id} onClick={() => escolherModelo(m.id)} style={{ flexShrink: 0 }}>
+                  <i aria-hidden="true" style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 4, marginRight: 6, verticalAlign: -2, background: `linear-gradient(135deg, ${m.fundo[0]}, ${m.fundo[2]})`, border: '1px solid var(--border)' }} />
+                  {m.nome}
+                </button>
+              ))}
+            </div>
             <Erro msg={erro} />
             {img ? <img src={img.url} alt={`Card de ${j.apelido}`} style={{ width: '100%', maxWidth: 360, alignSelf: 'center', borderRadius: 18 }} /> : <p className="muted">Montando o card…</p>}
             <button className="btn btn-primario" disabled={!img} onClick={() => img && compartilharImagem(img.blob, nomeArq, `Card do craque ${j.apelido} · ${temporada}`)}>Compartilhar com a família</button>
