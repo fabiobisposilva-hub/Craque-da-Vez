@@ -50,7 +50,7 @@ export function GolsDetalhados({ autores, opcoes, valor, onChange }: {
           </div>
         );
       }))}
-      <p className="muted small">Serve para as estatísticas avançadas ("como saíram os gols"). Pode deixar em branco.</p>
+      <p className="muted small">Fica guardado no jogo e conta nas conquistas (ex.: gol de cabeça). Pode deixar em branco.</p>
     </details>
   );
 }

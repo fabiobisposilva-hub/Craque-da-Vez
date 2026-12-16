@@ -14,7 +14,6 @@ guardarConviteDoLink();
 const pro = () => import('./pages/Pro');
 const Planos = lazy(() => pro().then((m) => ({ default: m.Planos })));
 const CardDoCraque = lazy(() => pro().then((m) => ({ default: m.CardDoCraque })));
-const EstatisticasPro = lazy(() => pro().then((m) => ({ default: m.EstatisticasPro })));
 const Conquistas = lazy(() => pro().then((m) => ({ default: m.Conquistas })));
 const DiarioLista = lazy(() => pro().then((m) => ({ default: m.DiarioLista })));
 const DiarioJogo = lazy(() => pro().then((m) => ({ default: m.DiarioJogo })));
@@ -181,7 +180,6 @@ function Rotas() {
         <Route path="/admin" element={<Admin />} />
         <Route path="/planos" element={<Planos />} />
         <Route path="/jogador/:id/card" element={<CardDoCraque />} />
-        <Route path="/jogador/:id/estatisticas-pro" element={<EstatisticasPro />} />
         <Route path="/jogador/:id/conquistas" element={<Conquistas />} />
         <Route path="/jogador/:id/diario" element={<DiarioLista />} />
         <Route path="/jogo/:jogoId/diario/:jogadorId" element={<DiarioJogo />} />

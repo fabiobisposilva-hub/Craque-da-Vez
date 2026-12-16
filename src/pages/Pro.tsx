@@ -18,7 +18,6 @@ const LINHAS: [string, boolean][] = [
   ['Estatísticas básicas', true],
   ['Privacidade e segurança', true],
   ['Card do craque', false],
-  ['Estatísticas avançadas', false],
   ['Conquistas', false],
   ['Diário do atleta', false],
   ['Torcida da família', false],
@@ -170,117 +169,6 @@ export function CardDoCraque() {
             <button className="btn btn-primario" disabled={!img} onClick={() => img && compartilharImagem(img.blob, nomeArq, `Card do craque ${j.apelido} · ${temporada}`)}>Compartilhar com a família</button>
             <button className="btn btn-fantasma" disabled={!img} onClick={salvar}>Salvar imagem</button>
             {!familia && <p className="muted small">A foto aparece só para a família. Aqui vai a inicial do apelido.</p>}
-          </div>
-        </Trava>
-      )}
-    </main>
-  );
-}
-
-/* ===================== Estatísticas avançadas ===================== */
-
-interface RespEst {
-  jogos: number; gols: number; assistencias: number; gols_por_jogo: number; sequencia: number; acima: number;
-  gols_por_mes: number[]; tipos: Record<string, number>;
-  anterior: { jogos: number; gols: number; assistencias: number; gols_por_jogo: number } | null;
-  extras: { jogos: number; gols: number };
-}
-const MESES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-export const TIPO_GOL: Record<string, string> = { pe_direito: 'Pé direito', pe_esquerdo: 'Pé esquerdo', cabeca: 'Cabeça', falta: 'Falta', penalti: 'Pênalti', outro: 'Outro', sem_info: 'Sem detalhe' };
-
-export function EstatisticasPro() {
-  const { id = '' } = useParams();
-  const d = useDados();
-  const j = d.jogadores.find((x) => x.id === id);
-  const anos = useTemporadas(id);
-  const [temporada, setTemporada] = useState(temporadaAtual());
-  const [time, setTime] = useState<string>('');
-  const [e, setE] = useState<RespEst | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const pro = useFamiliaPro(id);
-  const times = d.times.filter((t) => d.vinculos.some((v) => v.jogador_id === id && v.time_id === t.id));
-
-  useEffect(() => {
-    if (!pro) return;
-    let vivo = true;
-    supabase.rpc('estatisticas_avancadas', { p_jogador: id, p_temporada: temporada, p_time: time || null }).then(({ data, error }) => {
-      if (!vivo) return;
-      if (error) { setErro(ehErroPro(error) ? null : mensagemDeErro(error)); return; }
-      setErro(null); setE(data as RespEst);
-    });
-    return () => { vivo = false; };
-  }, [id, temporada, time, pro]);
-
-  const maxMes = e ? Math.max(...e.gols_por_mes, 0) : 0;
-  const tipos = e ? Object.entries(e.tipos).sort((a, b) => b[1] - a[1]) : [];
-  const maxTipo = Math.max(1, ...tipos.map(([, n]) => n));
-  const dif = (a: number, b: number) => (a > b ? `+${+(a - b).toFixed(2)}` : a < b ? `${+(a - b).toFixed(2)}` : '=');
-
-  return (
-    <main className="tela">
-      <Topo titulo="Estatísticas avançadas" />
-      {!j ? <p className="muted">Carregando…</p> : (
-        <Trava jogadorId={id}>
-          <div className="pilha" style={{ gap: 14 }}>
-            <EscolherTemporada anos={anos} valor={temporada} onChange={setTemporada} />
-            {times.length > 1 && (
-              <div className="chips" role="group" aria-label="Time">
-                <button className="chip" aria-pressed={!time} onClick={() => setTime('')}>Todos os times</button>
-                {times.map((t) => <button key={t.id} className="chip" aria-pressed={time === t.id} onClick={() => setTime(t.id)}>{t.nome}</button>)}
-              </div>
-            )}
-            <Erro msg={erro} />
-            {!e ? <p className="muted">Carregando…</p> : (
-              <>
-                <div className="numeros">
-                  <div className="numero"><b>{e.gols_por_jogo.toLocaleString('pt-BR')}</b><span>gols por jogo</span></div>
-                  <div className="numero"><b>{e.sequencia}</b><span>jogos seguidos marcando</span></div>
-                  <div className="numero"><b>{e.acima}</b><span>jogos acima da categoria</span></div>
-                </div>
-
-                <div className="cartao pilha" style={{ gap: 10 }}>
-                  <h3 style={{ margin: 0 }}>Gols por mês</h3>
-                  <div className="barras-mes" aria-label="Gols por mês">
-                    {e.gols_por_mes.map((n, i) => (
-                      <div key={i}>
-                        {n > 0 && <b>{n}</b>}
-                        <i className={n > 0 && n === maxMes ? 'topo' : ''} style={{ height: maxMes ? `${(n / maxMes) * 100}%` : 0 }} />
-                        <span>{MESES[i]}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="cartao pilha" style={{ gap: 8 }}>
-                  <h3 style={{ margin: 0 }}>Como saíram os gols</h3>
-                  {!tipos.length ? <p className="muted small">Nenhum gol nesta temporada ainda.</p> : tipos.map(([t, n]) => (
-                    <div key={t} className="barra-h"><span>{TIPO_GOL[t] ?? t}</span><i style={{ width: `${(n / maxTipo) * 100}%`, opacity: t === 'sem_info' ? 0.35 : 1 }} /><b>{n}</b></div>
-                  ))}
-                  {tipos.some(([t]) => t === 'sem_info') && <p className="muted small">"Sem detalhe" são gols lançados sem dizer como saíram.</p>}
-                </div>
-
-                <div className="cartao pilha" style={{ gap: 8 }}>
-                  <h3 style={{ margin: 0 }}>Comparado com {temporada - 1}</h3>
-                  {!e.anterior ? <p className="muted small">Sem jogos em {temporada - 1} para comparar.</p> : (
-                    <table className="planos-tabela">
-                      <thead><tr><th style={{ textAlign: 'left' }}></th><th className="c">{temporada - 1}</th><th className="c">{temporada}</th><th className="c"></th></tr></thead>
-                      <tbody>
-                        <tr><td>Jogos</td><td className="c">{e.anterior.jogos}</td><td className="c">{e.jogos}</td><td className="c">{dif(e.jogos, e.anterior.jogos)}</td></tr>
-                        <tr><td>Gols</td><td className="c">{e.anterior.gols}</td><td className="c">{e.gols}</td><td className="c">{dif(e.gols, e.anterior.gols)}</td></tr>
-                        <tr><td>Assistências</td><td className="c">{e.anterior.assistencias}</td><td className="c">{e.assistencias}</td><td className="c">{dif(e.assistencias, e.anterior.assistencias)}</td></tr>
-                        <tr><td>Gols por jogo</td><td className="c">{e.anterior.gols_por_jogo}</td><td className="c">{e.gols_por_jogo}</td><td className="c">{dif(e.gols_por_jogo, e.anterior.gols_por_jogo)}</td></tr>
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-
-                <div className="cartao pilha" style={{ gap: 4 }}>
-                  <h3 style={{ margin: 0 }}>Treinos e peladas</h3>
-                  <p className="small">{e.extras.jogos} {e.extras.jogos === 1 ? 'jogo' : 'jogos'} · {e.extras.gols} {e.extras.gols === 1 ? 'gol' : 'gols'}</p>
-                  <p className="muted small">Ficam separados: não entram nas estatísticas oficiais.</p>
-                </div>
-              </>
-            )}
           </div>
         </Trava>
       )}

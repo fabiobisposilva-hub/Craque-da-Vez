@@ -567,7 +567,6 @@ function AtalhosPro({ jogadorId, responsavel }: { jogadorId: string; responsavel
   if (pro === null || (!pro && !responsavel)) return null;
   const itens: [string, string, string][] = [
     ['card', 'Card do craque', 'Cartão dourado da temporada'],
-    ['estatisticas-pro', 'Estatísticas avançadas', 'Gols por mês e como saíram'],
     ['conquistas', 'Conquistas', 'Medalhas da temporada'],
     ['diario', 'Diário do atleta', 'Como foi cada jogo'],
   ];
