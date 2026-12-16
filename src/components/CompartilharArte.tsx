@@ -75,6 +75,8 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
   async function compartilhar() {
     if (!pronta) return;
     setErro(null);
+    // o link vai junto no texto; e fica copiado, porque o WhatsApp (principalmente no iPhone) às vezes tira o texto da imagem
+    if (/https?:\/\//.test(pronta.texto)) { try { await navigator.clipboard?.writeText(pronta.texto); setCopiado(true); } catch { /* sem área de transferência */ } }
     // alguns apps (WhatsApp no Android) às vezes não levam o texto junto com a imagem: deixa copiado
     try { await compartilharImagem(pronta.imagem, nomeArquivo, pronta.texto); fechar(); }
     catch (e) { if ((e as Error)?.name !== 'AbortError') setErro(mensagemDeErro(e)); }
@@ -115,9 +117,9 @@ export function CompartilharArte({ rotulo, classe = 'btn btn-fantasma btn-pequen
                 <img src={pronta.url} alt="Prévia da arte" style={{ width: '100%', maxHeight: '55vh', objectFit: 'contain', borderRadius: 12 }} />
                 {/https?:\/\//.test(pronta.texto) ? (
                   <>
-                    <p className="muted small" style={{ textAlign: 'center' }}>Mande em duas partes: primeiro o link (a pessoa toca e já cai no app), depois a arte.</p>
-                    <button type="button" className="btn btn-primario" onClick={enviarLink}><Ic n="whatsapp" t={18} /> 1. Enviar o convite com link</button>
-                    <button type="button" className="btn btn-fantasma" onClick={compartilhar}><Ic n="compartilhar" t={18} /> 2. Enviar a arte</button>
+                    <button type="button" className="btn btn-primario" onClick={compartilhar}><Ic n="whatsapp" t={18} /> Enviar a arte com o link</button>
+                    <p className="aviso small" style={{ textAlign: 'center' }}>O link já fica <b>copiado</b>. Se no WhatsApp a arte chegar sem o link, é só <b>colar na conversa</b> (segure o dedo e toque em Colar): a pessoa toca no link e abre o app.</p>
+                    <button type="button" className="btn btn-fantasma" onClick={enviarLink}><Ic n="compartilhar" t={18} /> Enviar só o link</button>
                   </>
                 ) : <button type="button" className="btn btn-primario" onClick={compartilhar}><Ic n="compartilhar" t={18} /> Compartilhar</button>}
                 <button type="button" className="btn btn-fantasma" onClick={salvar}>Salvar no celular</button>

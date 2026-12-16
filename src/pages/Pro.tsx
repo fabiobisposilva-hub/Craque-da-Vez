@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Erro, Topo, dataCurta } from '../components/Comuns';
+import { EscolherImagem, Erro, Topo, dataCurta } from '../components/Comuns';
 import { compartilharImagem } from '../lib/cartaoJogo';
-import { gerarCard } from '../lib/cardCraque';
+import { gerarCard, MODELOS_CARD } from '../lib/cardCraque';
 import { categoriaNatural, temporadaAtual } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
@@ -127,9 +127,29 @@ export function CardDoCraque() {
   const anos = useTemporadas(id);
   const [temporada, setTemporada] = useState(temporadaAtual());
   const [img, setImg] = useState<{ url: string; blob: Blob } | null>(null);
+  // atleta recortado (sem fundo): feito aqui no celular, a foto não vai para ninguém
+  const [recorte, setRecorte] = useState<string | null>(null);
+  const [etapa, setEtapa] = useState<string | null>(null);
+  // posição do atleta no card: arrastar a prévia move, a barra aumenta/diminui
+  const [ajuste, setAjuste] = useState({ x: 0, y: 0, zoom: 1 });
+  const [arrasto, setArrasto] = useState<{ x: number; y: number; dx: number; dy: number; k: number } | null>(null);
+  async function recortar(f: Blob) {
+    setErro(null); setEtapa('Preparando…');
+    try {
+      const { recortarPessoa } = await import('../lib/recorte');
+      const r = await recortarPessoa(f, (fase, pct) => setEtapa(fase === 'baixando' ? `Baixando a ferramenta de recorte${pct ? ` (${pct}%)` : ''}…` : 'Recortando o atleta…'));
+      setRecorte((antes) => { if (antes) URL.revokeObjectURL(antes); return URL.createObjectURL(r); });
+      setAjuste({ x: 0, y: 0, zoom: 1 });
+    } catch (e) { setErro(mensagemDeErro(e)); }
+    finally { setEtapa(null); }
+  }
+  useEffect(() => () => { import('../lib/recorte').then((m) => m.limparRecorte()).catch(() => {}); }, []);
   const [erro, setErro] = useState<string | null>(null);
   const familia = !!d.papeis[id];
   const pro = useFamiliaPro(id);
+  const chaveModelo = `craque:card-modelo:${id}`;
+  const [modelo, setModelo] = useState(() => { try { return localStorage.getItem(chaveModelo) ?? 'fogo'; } catch { return 'fogo'; } });
+  const escolherModelo = (m: string) => { setModelo(m); try { localStorage.setItem(chaveModelo, m); } catch { /* sem armazenamento */ } };
 
   useEffect(() => {
     if (!j || !pro) return;
@@ -146,11 +166,15 @@ export function CardDoCraque() {
         categoria: vinc?.categoria ?? categoriaNatural(j.data_nascimento, temporada),
         temporada, jogos: r.jogos, gols: r.gols, assistencias: r.assistencias, craque: r.craque,
         fotoUrl: familia ? j.foto_link : null,
+        recorteUrl: familia ? recorte : null,
+        ajuste,
+        modelo, corTime: d.times.find((t) => t.nome === r.time)?.cor ?? null,
+        escudoUrl: d.times.find((t) => t.nome === r.time)?.escudo_url ?? null,
       });
       if (vivo) setImg((antes) => { if (antes) URL.revokeObjectURL(antes.url); return { url: URL.createObjectURL(blob), blob }; });
     })().catch((e) => vivo && setErro(mensagemDeErro(e)));
     return () => { vivo = false; };
-  }, [id, j, temporada, familia, pro, d.vinculos, d.times]);
+  }, [id, j, temporada, familia, pro, d.vinculos, d.times, modelo, recorte, ajuste]);
 
   const nomeArq = `card-${(j?.apelido ?? 'craque').toLowerCase().replace(/\s+/g, '-')}-${temporada}.png`;
   function salvar() {
@@ -165,11 +189,46 @@ export function CardDoCraque() {
         <Trava jogadorId={id}>
           <div className="pilha" style={{ gap: 14 }}>
             <EscolherTemporada anos={anos} valor={temporada} onChange={setTemporada} />
+            <div className="chips" role="group" aria-label="Modelo do card" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
+              {MODELOS_CARD.map((m) => (
+                <button key={m.id} className="chip" aria-pressed={modelo === m.id} onClick={() => escolherModelo(m.id)} style={{ flexShrink: 0 }}>
+                  <i aria-hidden="true" style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 4, marginRight: 6, verticalAlign: -2, background: `linear-gradient(135deg, ${m.cor[0]}, ${m.base[1]})`, border: '1px solid var(--border)' }} />
+                  {m.nome}
+                </button>
+              ))}
+            </div>
             <Erro msg={erro} />
-            {img ? <img src={img.url} alt={`Card de ${j.apelido}`} style={{ width: '100%', maxWidth: 360, alignSelf: 'center', borderRadius: 18 }} /> : <p className="muted">Montando o card…</p>}
+            {img ? (
+              <img src={img.url} alt={`Card de ${j.apelido}`} draggable={false}
+                style={{ width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 18, touchAction: recorte ? 'none' : undefined, cursor: recorte ? 'grab' : undefined,
+                  transform: arrasto ? `translate(${arrasto.dx}px, ${arrasto.dy}px)` : undefined, opacity: arrasto ? 0.85 : 1 }}
+                onPointerDown={(e) => { if (!recorte) return; e.currentTarget.setPointerCapture(e.pointerId); setArrasto({ x: e.clientX, y: e.clientY, dx: 0, dy: 0, k: 1080 / e.currentTarget.clientWidth }); }}
+                onPointerMove={(e) => { if (arrasto) setArrasto({ ...arrasto, dx: e.clientX - arrasto.x, dy: e.clientY - arrasto.y }); }}
+                onPointerUp={() => { if (!arrasto) return; const a = arrasto; setArrasto(null); if (Math.abs(a.dx) + Math.abs(a.dy) > 2) setAjuste((v) => ({ ...v, x: v.x + a.dx * a.k, y: v.y + a.dy * a.k })); }}
+                onPointerCancel={() => setArrasto(null)} />
+            ) : <p className="muted">Montando o card…</p>}
+            {img && recorte && (
+              <div className="pilha" style={{ gap: 6 }}>
+                <p className="muted small" style={{ textAlign: 'center' }}>Arraste o card para mudar a posição do atleta. Use a barra para aumentar ou diminuir.</p>
+                <label className="linha small" style={{ gap: 10 }}>
+                  <span>Tamanho</span>
+                  <input type="range" className="cresce" min={0.5} max={1.8} step={0.05} value={ajuste.zoom} aria-label="Tamanho do atleta"
+                    onChange={(e) => setAjuste((v) => ({ ...v, zoom: Number(e.target.value) }))} />
+                </label>
+                <button className="btn btn-fantasma btn-pequeno" style={{ alignSelf: 'center' }} onClick={() => setAjuste({ x: 0, y: 0, zoom: 1 })}>Voltar à posição inicial</button>
+              </div>
+            )}
             <button className="btn btn-primario" disabled={!img} onClick={() => img && compartilharImagem(img.blob, nomeArq, `Card do craque ${j.apelido} · ${temporada}`)}>Compartilhar com a família</button>
             <button className="btn btn-fantasma" disabled={!img} onClick={salvar}>Salvar imagem</button>
-            {!familia && <p className="muted small">A foto aparece só para a família. Aqui vai a inicial do apelido.</p>}
+            {familia && (
+              <div className="pilha" style={{ gap: 6 }}>
+                <EscolherImagem id="card-recorte" className="btn btn-fantasma" desativado={!!etapa} onArquivo={recortar}>
+                  {etapa ?? (recorte ? '✂️ Trocar a foto recortada' : '✂️ Usar foto de corpo inteiro (recorta o atleta)')}
+                </EscolherImagem>
+                <p className="muted small">O app tira o fundo da foto e deixa só o atleta. Tudo é feito aqui no seu celular: a foto não é enviada para ninguém.</p>
+              </div>
+            )}
+            {!familia && <p className="muted small">A foto aparece só para a família. Aqui vai uma silhueta com o número.</p>}
           </div>
         </Trava>
       )}
