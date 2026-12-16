@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Erro } from './Comuns';
 import { mensagemDeErro, supabase } from '../lib/supabase';
+import { Link } from 'react-router-dom';
+import { useFamiliaPro } from '../lib/pro';
 import { iniciais, nomeParentesco, PARENTESCOS } from '../lib/tipos';
 
 interface Membro { usuario_id: string; nome: string; parentesco: string | null; papel: string; status: string; visto_em: string | null; desde: string; sou_eu: boolean }
@@ -37,7 +39,12 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
   }, [jogadorId]);
   useEffect(() => { carregar(); }, [carregar]);
 
+  const pro = useFamiliaPro(jogadorId);
   const eu = membros.find((m) => m.sou_eu);
+  const souResp = eu?.papel === 'titular' || eu?.papel === 'responsavel';
+  const pedidos = membros.filter((m) => m.papel === 'leitor' && m.status === 'convidado');
+  const torcida = membros.filter((m) => m.papel === 'leitor' && m.status !== 'convidado');
+  const resps = membros.filter((m) => m.papel !== 'leitor');
   const souTitular = eu?.papel === 'titular';
   const ativos = membros.filter((m) => m.status === 'ativo');
   const editores = ativos.filter((m) => m.papel !== 'leitor').length;
@@ -51,6 +58,13 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
   async function acao(usuario: string, a: string) {
     setErro(null);
     const { error } = await supabase.rpc('alterar_acesso', { p_jogador: jogadorId, p_usuario: usuario, p_acao: a });
+    if (error) setErro(mensagemDeErro(error));
+    setRemovendo(null);
+    carregar();
+  }
+  async function rpcTorcida(fn: 'aprovar_torcida' | 'remover_da_torcida', usuario: string) {
+    setErro(null);
+    const { error } = await supabase.rpc(fn, { p_jogador: jogadorId, p_usuario: usuario });
     if (error) setErro(mensagemDeErro(error));
     setRemovendo(null);
     carregar();
@@ -95,8 +109,29 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
         </label>
       )}
 
-      <div className="pilha" style={{ gap: 8 }}>
-        {membros.map((m) => (
+      {pedidos.length > 0 && souResp && (
+        <div className="pilha" style={{ gap: 8 }}>
+          <span className="selo">Pedidos para entrar na torcida</span>
+          {pedidos.map((m) => (
+            <div key={m.usuario_id} className="membro">
+              <div className="avatar" style={{ width: 40, height: 40, fontSize: 14, borderWidth: 2 }}>{iniciais(m.nome)}</div>
+              <div className="cresce" style={{ minWidth: 0 }}>
+                <b>{m.nome}</b>
+                <p className="muted small">{nomeParentesco(m.parentesco)} · quer acompanhar {nome}</p>
+                <div className="chips" style={{ marginTop: 6 }}>
+                  <button className="chip" onClick={() => rpcTorcida('aprovar_torcida', m.usuario_id)}>Aprovar</button>
+                  <button className="chip" onClick={() => rpcTorcida('remover_da_torcida', m.usuario_id)}>Recusar</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {([['Responsáveis (até 4)', resps], ['Torcida (só vê)', torcida]] as const).map(([titulo, grupo]) => grupo.length > 0 && (
+      <div key={titulo} className="pilha" style={{ gap: 8 }}>
+        <span className="selo">{titulo}</span>
+        {grupo.map((m) => (
           <div key={m.usuario_id} className={'membro' + (m.status === 'bloqueado' ? ' bloqueado' : '')}>
             <div className="avatar" style={{ width: 40, height: 40, fontSize: 14, borderWidth: 2 }}>{iniciais(m.nome)}</div>
             <div className="cresce" style={{ minWidth: 0 }}>
@@ -124,10 +159,20 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
                   </div>
                 )
               )}
+              {!souTitular && souResp && m.papel === 'leitor' && !m.sou_eu && (
+                removendo === m.usuario_id ? (
+                  <div className="chips" style={{ marginTop: 6 }}>
+                    <span className="small">Tirar {m.nome} da torcida?</span>
+                    <button className="chip" onClick={() => rpcTorcida('remover_da_torcida', m.usuario_id)}>Sim, tirar</button>
+                    <button className="chip" onClick={() => setRemovendo(null)}>Cancelar</button>
+                  </div>
+                ) : <div className="chips" style={{ marginTop: 6 }}><button className="chip" onClick={() => setRemovendo(m.usuario_id)}>Tirar da torcida</button></div>
+              )}
             </div>
           </div>
         ))}
       </div>
+      ))}
 
       {convites.length > 0 && (
         <div className="pilha" style={{ gap: 6 }}>
@@ -157,12 +202,14 @@ export function Familia({ jogadorId, nome }: { jogadorId: string; nome: string }
         </div>
       ) : (
         <div className="grade-2">
-          <button className="btn btn-fantasma" onClick={() => convidar('leitor')}>Convidar: pode ver</button>
+          {pro
+            ? <button className="btn btn-fantasma" onClick={() => convidar('leitor')} disabled={torcida.length >= 10}>Convidar torcida (só vê)</button>
+            : <Link className="btn btn-fantasma" to="/planos">Torcida da família <span className="selo-pro">PRO</span></Link>}
           <button className="btn btn-fantasma" onClick={() => convidar('responsavel')} disabled={editores >= 4}>Convidar: pode lançar jogos</button>
         </div>
       )}
       <p className="muted small">
-        <b>Só para ver:</b> avós, tios, padrinhos acompanham tudo e não alteram nada. <b>Responsável:</b> lança jogos e edita (até 4, você incluído: {editores} de 4).
+        <b>Torcida:</b> avós, tios, padrinhos (adultos) veem jogos, números, fotos e o diário, sem alterar nada. Quem entra pelo link fica aguardando a aprovação de um responsável (sugestão: até 10). <b>Responsável:</b> lança jogos e edita (até 4, você incluído: {editores} de 4).
         {souTitular ? ' Você pode bloquear e liberar cada pessoa quando quiser.' : ''}
       </p>
       <Erro msg={erro} />

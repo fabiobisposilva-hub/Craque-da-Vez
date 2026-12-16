@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Contador, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { EditorEscalacao } from '../components/Escalacao';
+import { carregarGols, chaveDe, GolsDetalhados, salvarGols, type Autor, type MapaGols, type Opcao } from '../components/GolsDetalhados';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
 import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components/Penaltis';
@@ -74,6 +75,7 @@ export function LancarJogo() {
   const [aoVivo, setAoVivo] = useState(false);
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [golsDet, setGolsDet] = useState<MapaGols>({});
   useEffect(() => {
     if (erro) document.querySelector('.erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [erro]);
@@ -122,6 +124,7 @@ export function LancarJogo() {
     }
     setParts(novo);
     setCarregouEdicao(true);
+    carregarGols(g.id).then(setGolsDet);
   }, [jogoId, carregouEdicao, d.carregando, d.jogos, d.participacoes, d.vinculos]);
 
   // Jogador escolhido: times dele (e os que eu administro como técnico)
@@ -200,6 +203,25 @@ export function LancarJogo() {
   const campsDoTime = d.campeonatos.filter((c) => c.time_id === timeId);
   const padrao = (id: string): Part => ({ ...partVazia(), goleiro: d.jogadores.find((j) => j.id === id)?.funcao === 'goleiro' });
   const p = (id: string) => parts[id] ?? padrao(id);
+  // Autores de gol para "Como saíram os gols?"
+  const acharElegivel = (nome: string) => {
+    const n = nome.trim().toLowerCase();
+    return elegiveis.find((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].some((x) => x && x.trim().toLowerCase() === n));
+  };
+  const autoresGols: Autor[] = souTecnico
+    ? escalacao.filter((e) => e.nome.trim() && (e.gols ?? 0) > 0).map((e) => {
+        const j = acharElegivel(e.nome);
+        return { chave: chaveDe(j?.id ?? null, e.nome), nome: e.nome.trim(), jogador_id: j?.id ?? null, gols: e.gols ?? 0 };
+      })
+    : elegiveis.filter((j) => parts[j.id]?.jogou && (parts[j.id]?.gols ?? 0) > 0).map((j) => ({ chave: j.id, nome: chamarDe(j), jogador_id: j.id, gols: parts[j.id].gols }));
+  const opcoesAssist: Opcao[] = [
+    ...(souTecnico ? [] : elegiveis.filter((j) => parts[j.id]?.jogou).map((j) => ({ valor: 'j:' + j.id, nome: chamarDe(j) }))),
+    ...escalacao.filter((e) => e.nome.trim()).map((e) => {
+      const j = souTecnico ? acharElegivel(e.nome) : undefined;
+      return j ? { valor: 'j:' + j.id, nome: e.nome.trim() } : { valor: 'n:' + e.nome.trim().toLowerCase(), nome: e.nome.trim() };
+    }).filter((o) => souTecnico || !ehComConta(o.nome)),
+  ].filter((o, i, a) => a.findIndex((x) => x.valor === o.valor) === i);
+
   const setP = (id: string, mud: Partial<Part>) => setParts((ps) => ({ ...ps, [id]: { ...(ps[id] ?? padrao(id)), ...mud } }));
 
   // Modo ao vivo: placar e números saem dos eventos
@@ -282,6 +304,9 @@ export function LancarJogo() {
         await supabase.from('jogo_participacoes').update(dados).match({ jogo_id: idSalvo, jogador_id: j.id });
       }
       await salvarEscalacao(idSalvo);
+      // Como saíram os gols (opcional): uma falha aqui não desfaz o jogo já salvo
+      await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
+        .catch((e) => console.warn('detalhes dos gols', e));
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
       if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
       await atualizarDados();
@@ -646,6 +671,8 @@ export function LancarJogo() {
         );
       })}
 
+
+      <GolsDetalhados autores={autoresGols} opcoes={opcoesAssist} valor={golsDet} onChange={setGolsDet} />
 
       <button type="button" className="btn btn-fantasma" aria-expanded={detalhes} onClick={() => setDetalhes(!detalhes)}>
         {detalhes ? '− Menos detalhes' : '+ Mais detalhes (cartões, craque, escalação, resenha, local, escudos)'}

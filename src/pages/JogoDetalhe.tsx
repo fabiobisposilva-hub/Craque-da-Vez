@@ -1,6 +1,7 @@
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
+import { useFamiliaPro } from '../lib/pro';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { compartilharImagem, gerarCartaoJogo } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
@@ -208,6 +209,8 @@ export function JogoDetalhe() {
         const atleta = meu ? d.jogadores.find((j) => j.id === meu.jogador_id) : undefined;
         return (
           <div className="pilha">
+            {parts.filter((x) => d.papeis[x.jogador_id]).map((x) => <EntradaDiario key={x.jogador_id} jogoId={jogo.id} jogadorId={x.jogador_id} novo={novo}
+              nome={chamarDe(d.jogadores.find((j) => j.id === x.jogador_id) ?? { nome: 'atleta', apelido: '' })} />)}
             {novo && meu && d.papeis[meu.jogador_id] === 'titular' && (
               <section className="cartao pilha convite-digital">
                 <b>Quer que a família veja {atleta ? `o jogo do ${chamarDe(atleta)}` : 'este jogo'}?</b>
@@ -250,5 +253,16 @@ export function JogoDetalhe() {
       )}
       <Erro msg={erro} />
     </main>
+  );
+}
+
+/** Diário do atleta (Modo Pro): aparece depois do jogo para a família. */
+function EntradaDiario({ jogoId, jogadorId, nome, novo }: { jogoId: string; jogadorId: string; nome: string; novo: boolean }) {
+  const pro = useFamiliaPro(jogadorId);
+  if (!pro) return null;
+  return (
+    <Link to={`/jogo/${jogoId}/diario/${jogadorId}`} className={'btn ' + (novo ? 'btn-primario' : 'btn-fantasma')}>
+      📓 Diário de {nome} <span className="selo-pro">PRO</span>
+    </Link>
   );
 }
