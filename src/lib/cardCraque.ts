@@ -7,6 +7,7 @@ import { desenharLogo } from './artes';
  */
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const CORPO = 'Inter, Arial, sans-serif';
+const CURSIVA = '"Ms Madi", "Brush Script MT", cursive';
 
 type Efeito = 'fumaca' | 'raios' | 'faiscas' | 'estrelas' | 'eletrico' | 'chamas';
 export interface ModeloCard {
@@ -42,6 +43,8 @@ export interface DadosCard {
   craque: number;
   /** Só quando quem gera o card é da família. Senão, vai a silhueta. */
   fotoUrl?: string | null;
+  /** Atleta já recortado (sem fundo, PNG transparente). Tem prioridade sobre a foto. */
+  recorteUrl?: string | null;
   /** Escudo do time (imagem) — sem ele, um escudo com as iniciais na cor do time. */
   escudoUrl?: string | null;
   modelo?: string;
@@ -151,6 +154,22 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
   x.fillStyle = v; x.fillRect(0, 0, W, H);
 }
 
+/** Recorte: tira as bordas transparentes em volta do atleta. */
+function aparar(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+  let p: Uint8ClampedArray;
+  try { p = x.getImageData(0, 0, c.width, c.height).data; } catch { return c; }
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y += 2) for (let k = 0; k < c.width; k += 2) {
+    if (p[(y * c.width + k) * 4 + 3] > 20) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 <= x0 || y1 <= y0) return c;
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 2; o.height = y1 - y0 + 2;
+  o.getContext('2d')!.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o;
+}
+
 /** Escudo com fundo de uma cor só (quadrado): deixa esse fundo transparente, a partir dos cantos. */
 function semFundoLiso(img: HTMLImageElement): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -238,7 +257,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
-  try { await Promise.all([document.fonts?.load(`800 96px ${DISPLAY}`), document.fonts?.load(`600 28px ${CORPO}`)]); await document.fonts?.ready; } catch { /* sem fontes */ }
+  try { await Promise.all([document.fonts?.load(`800 96px ${DISPLAY}`), document.fonts?.load(`600 28px ${CORPO}`), document.fonts?.load(`300px ${CURSIVA}`)]); await document.fonts?.ready; } catch { /* sem fontes */ }
 
   let m = MODELOS_CARD.find((k) => k.id === d.modelo) ?? MODELOS_CARD[0];
   const corTime = d.corTime && /^#[0-9a-f]{6}$/i.test(d.corTime) ? d.corTime : '#1D4ED8';
@@ -255,8 +274,17 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
 
   // atleta: foto (família) com as bordas sumindo no fundo, ou a silhueta
   const baseAtleta = H - 330;
-  const foto = d.fotoUrl ? await abrir(d.fotoUrl) : null;
-  if (foto) {
+  const rec = d.recorteUrl ? await abrir(d.recorteUrl) : null;
+  const foto = !rec && d.fotoUrl ? await abrir(d.fotoUrl) : null;
+  if (rec) {
+    // só o atleta: corta as sobras transparentes e põe de corpo inteiro, com brilho na cor do modelo
+    const corpo = aparar(rec);
+    const altMax = 960, largMax = 820;
+    const k = Math.min(altMax / corpo.height, largMax / corpo.width);
+    const cw = corpo.width * k, ch = corpo.height * k;
+    x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 45;
+    x.drawImage(corpo, W * 0.58 - cw / 2, baseAtleta + 120 - ch, cw, ch); x.restore();
+  } else if (foto) {
     const aw = 820, ah = 980, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 120;
     const o = document.createElement('canvas'); o.width = aw; o.height = ah;
     const ox = o.getContext('2d')!;
@@ -283,11 +311,26 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     x.save(); x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 30; x.drawImage(esc, 30, 150, w, Math.min(h, 480)); x.restore();
   } else escudoDesenhado(x, d.time ?? 'Time', corTime, m, 50, 150, 340);
 
-  // nome (direita, em cima), em duas linhas se tiver dois nomes
-  const partes = d.apelido.trim().toUpperCase().split(/\s+/);
-  const linhas = partes.length > 1 ? [partes.slice(0, -1).join(' '), partes[partes.length - 1]] : partes;
-  let py = linhas.length > 1 ? 250 : 300;
-  for (const l of linhas) { const t = textoMetal(x, l, W - 50, py, 640, linhas.length > 1 ? 170 : 210, m); py += t * 0.95; }
+  // nome como assinatura (a mesma letra da arte de campeão), à direita, em cima
+  const palavras = d.apelido.trim().split(/\s+/);
+  const linhas = palavras.length > 1 ? [palavras[0], palavras.slice(1).join(' ')] : [d.apelido.trim()];
+  const larg = 600;
+  let tn = linhas.length > 1 ? 230 : 300; x.font = `${tn}px ${CURSIVA}`;
+  const maior = () => Math.max(...linhas.map((l) => x.measureText(l).width));
+  while (maior() > larg && tn > 90) { tn -= 6; x.font = `${tn}px ${CURSIVA}`; }
+  const passoN = tn * 0.62;
+  {
+    const nx = W - 50 - larg / 2, ny = (linhas.length > 1 ? 230 : 290);
+    x.save(); x.translate(nx, ny); x.rotate(-0.12); x.textAlign = 'center';
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 22; x.fillStyle = '#FFF6EA';
+    linhas.forEach((l, i) => x.fillText(l, i && linhas.length > 1 ? tn * 0.12 : 0, i * passoN));
+    const lw = maior(), base = passoN * (linhas.length - 1);
+    x.lineCap = 'round'; x.strokeStyle = '#FFF6EA';
+    x.lineWidth = 7; x.beginPath(); x.moveTo(-lw * 0.42, base + tn * 0.2); x.quadraticCurveTo(0, base + tn * 0.08, lw * 0.38, base + tn * 0.24); x.stroke();
+    x.lineWidth = 4; x.beginPath(); x.moveTo(lw * 0.36, base + tn * 0.23); x.quadraticCurveTo(lw * 0.42, base + tn * 0.25, lw * 0.44, base + tn * 0.21); x.stroke();
+    x.restore();
+  }
+  const py = (linhas.length > 1 ? 230 : 290) + passoN * (linhas.length - 1) + tn * 0.45 + 40;
   if (d.posicao) {
     x.save(); x.fillStyle = m.metal[0]; x.textAlign = 'right'; x.font = `700 34px ${CORPO}`;
     x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 10;
