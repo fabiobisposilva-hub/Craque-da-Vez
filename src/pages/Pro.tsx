@@ -131,7 +131,7 @@ export function CardDoCraque() {
   const familia = !!d.papeis[id];
   const pro = useFamiliaPro(id);
   const chaveModelo = `craque:card-modelo:${id}`;
-  const [modelo, setModelo] = useState(() => { try { return localStorage.getItem(chaveModelo) ?? 'ouro'; } catch { return 'ouro'; } });
+  const [modelo, setModelo] = useState(() => { try { return localStorage.getItem(chaveModelo) ?? 'fogo'; } catch { return 'fogo'; } });
   const escolherModelo = (m: string) => { setModelo(m); try { localStorage.setItem(chaveModelo, m); } catch { /* sem armazenamento */ } };
 
   useEffect(() => {
@@ -150,6 +150,7 @@ export function CardDoCraque() {
         temporada, jogos: r.jogos, gols: r.gols, assistencias: r.assistencias, craque: r.craque,
         fotoUrl: familia ? j.foto_link : null,
         modelo, corTime: d.times.find((t) => t.nome === r.time)?.cor ?? null,
+        escudoUrl: d.times.find((t) => t.nome === r.time)?.escudo_url ?? null,
       });
       if (vivo) setImg((antes) => { if (antes) URL.revokeObjectURL(antes.url); return { url: URL.createObjectURL(blob), blob }; });
     })().catch((e) => vivo && setErro(mensagemDeErro(e)));
@@ -172,13 +173,13 @@ export function CardDoCraque() {
             <div className="chips" role="group" aria-label="Modelo do card" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
               {MODELOS_CARD.map((m) => (
                 <button key={m.id} className="chip" aria-pressed={modelo === m.id} onClick={() => escolherModelo(m.id)} style={{ flexShrink: 0 }}>
-                  <i aria-hidden="true" style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 4, marginRight: 6, verticalAlign: -2, background: `linear-gradient(135deg, ${m.fundo[0]}, ${m.fundo[2]})`, border: '1px solid var(--border)' }} />
+                  <i aria-hidden="true" style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 4, marginRight: 6, verticalAlign: -2, background: `linear-gradient(135deg, ${m.cor[0]}, ${m.base[1]})`, border: '1px solid var(--border)' }} />
                   {m.nome}
                 </button>
               ))}
             </div>
             <Erro msg={erro} />
-            {img ? <img src={img.url} alt={`Card de ${j.apelido}`} style={{ width: '100%', maxWidth: 360, alignSelf: 'center', borderRadius: 18 }} /> : <p className="muted">Montando o card…</p>}
+            {img ? <img src={img.url} alt={`Card de ${j.apelido}`} style={{ width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 18 }} /> : <p className="muted">Montando o card…</p>}
             <button className="btn btn-primario" disabled={!img} onClick={() => img && compartilharImagem(img.blob, nomeArq, `Card do craque ${j.apelido} · ${temporada}`)}>Compartilhar com a família</button>
             <button className="btn btn-fantasma" disabled={!img} onClick={salvar}>Salvar imagem</button>
             {!familia && <p className="muted small">A foto aparece só para a família. Aqui vai a inicial do apelido.</p>}

@@ -1,41 +1,33 @@
 import { desenharLogo } from './artes';
 
-/** Card do craque (Modo Pro): cartão dourado com borda branca, exportado em PNG. */
+/**
+ * Card do craque (Modo Pro): pôster no estilo "foto de atleta" — fundo escuro com fumaça/efeito,
+ * escudo do time grande, nome em letras metálicas, o atleta na frente e os números embaixo.
+ * A foto só entra quando quem gera é da família; senão vai uma silhueta com o número.
+ */
 const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const CORPO = 'Inter, Arial, sans-serif';
 
-/** Os modelos de card: cores do fundo, do texto e um desenho de fundo. */
-export interface ModeloCard { id: string; nome: string; fundo: [string, string, string]; texto: string; borda: string; desenho: 'liso' | 'listras' | 'diagonal' | 'pontos' | 'raios' | 'ondas' }
+type Efeito = 'fumaca' | 'raios' | 'faiscas' | 'estrelas' | 'eletrico' | 'chamas';
+export interface ModeloCard {
+  id: string; nome: string;
+  base: [string, string];           // fundo escuro (centro, borda)
+  cor: [string, string];            // cor da fumaça/efeito (forte, suave)
+  metal: [string, string, string];  // letras: claro, meio, escuro
+  efeito: Efeito;
+}
 export const MODELOS_CARD: ModeloCard[] = [
-  { id: 'ouro', nome: 'Ouro', fundo: ['#F7DC82', '#F2C94C', '#D9A92E'], texto: '#3D2E00', borda: '#FFFFFF', desenho: 'liso' },
-  { id: 'prata', nome: 'Prata', fundo: ['#F4F6F8', '#C9D1DA', '#9AA6B2'], texto: '#1F2933', borda: '#FFFFFF', desenho: 'diagonal' },
-  { id: 'bronze', nome: 'Bronze', fundo: ['#F0C29A', '#C9814B', '#8A4F2A'], texto: '#2B1607', borda: '#FFFFFF', desenho: 'liso' },
-  { id: 'noite', nome: 'Noite', fundo: ['#1B2B4B', '#0E1A33', '#050B18'], texto: '#F2C94C', borda: '#F2C94C', desenho: 'pontos' },
-  { id: 'vermelho', nome: 'Vermelho craque', fundo: ['#FF5A63', '#E5202E', '#9E0F1A'], texto: '#FFFFFF', borda: '#FFFFFF', desenho: 'raios' },
-  { id: 'time', nome: 'Cor do time', fundo: ['#5B8DEF', '#1D4ED8', '#0B2A7A'], texto: '#FFFFFF', borda: '#FFFFFF', desenho: 'listras' },
-  { id: 'neon', nome: 'Neon', fundo: ['#111111', '#0A0A0A', '#000000'], texto: '#39FF88', borda: '#39FF88', desenho: 'diagonal' },
-  { id: 'retro', nome: 'Retrô', fundo: ['#F6EBD2', '#EAD8B1', '#D4BC8A'], texto: '#4A2E12', borda: '#4A2E12', desenho: 'listras' },
-  { id: 'gelo', nome: 'Gelo', fundo: ['#FFFFFF', '#DDF1FF', '#9CD3F5'], texto: '#0B3B5C', borda: '#FFFFFF', desenho: 'ondas' },
-  { id: 'diamante', nome: 'Diamante', fundo: ['#7F5AF0', '#4C2BB5', '#16C2B5'], texto: '#FFFFFF', borda: '#FFFFFF', desenho: 'raios' },
+  { id: 'fogo', nome: 'Fogo', base: ['#3a1d0c', '#0d0603'], cor: ['#ff8a2a', '#c4501a'], metal: ['#fff3c4', '#f2c94c', '#9a6a12'], efeito: 'fumaca' },
+  { id: 'chamas', nome: 'Chamas', base: ['#3b0a06', '#0c0201'], cor: ['#ff4a1c', '#ffb02e'], metal: ['#fff6d8', '#ffcf4a', '#a2461a'], efeito: 'chamas' },
+  { id: 'gelo', nome: 'Gelo', base: ['#0b2a44', '#020a14'], cor: ['#59c8ff', '#1d6fb8'], metal: ['#ffffff', '#cfe9ff', '#4a7ea6'], efeito: 'fumaca' },
+  { id: 'raio', nome: 'Raio', base: ['#20103f', '#06020f'], cor: ['#a67bff', '#5b2bd6'], metal: ['#ffffff', '#e2d4ff', '#6a48b8'], efeito: 'eletrico' },
+  { id: 'esmeralda', nome: 'Esmeralda', base: ['#0b3324', '#020d08'], cor: ['#38e08c', '#0f8a52'], metal: ['#f2fff7', '#b9f5d4', '#2f8a5c'], efeito: 'faiscas' },
+  { id: 'rubi', nome: 'Rubi', base: ['#3d0710', '#0d0104'], cor: ['#ff3348', '#a3091c'], metal: ['#fff0f0', '#ffc2c8', '#a3091c'], efeito: 'raios' },
+  { id: 'ouro', nome: 'Ouro', base: ['#33260a', '#0b0802'], cor: ['#f2c94c', '#b8860b'], metal: ['#fffbe6', '#f2c94c', '#8a6510'], efeito: 'raios' },
+  { id: 'noite', nome: 'Noite estrelada', base: ['#121a3a', '#03050f'], cor: ['#6f86ff', '#2a3a8f'], metal: ['#ffffff', '#f2c94c', '#9a6a12'], efeito: 'estrelas' },
+  { id: 'prata', nome: 'Prata', base: ['#2a2e34', '#08090b'], cor: ['#c9d1da', '#6b7682'], metal: ['#ffffff', '#d7dde4', '#6b7682'], efeito: 'fumaca' },
+  { id: 'time', nome: 'Cor do time', base: ['#0f2350', '#030817'], cor: ['#3b82f6', '#1d4ed8'], metal: ['#ffffff', '#f2c94c', '#9a6a12'], efeito: 'fumaca' },
 ];
-
-/** Um tom de cor misturado com branco (p > 0) ou preto (p < 0). */
-function tom(hex: string, p: number) {
-  const n = parseInt(hex.replace('#', ''), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(p >= 0 ? v + (255 - v) * p : v * (1 + p)));
-  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
-}
-
-function desenharFundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number) {
-  x.save();
-  x.globalAlpha = 0.1; x.strokeStyle = m.texto; x.fillStyle = m.texto; x.lineWidth = 14;
-  if (m.desenho === 'listras') for (let px = -40; px < W; px += 70) x.fillRect(px, 0, 28, H);
-  if (m.desenho === 'diagonal') for (let k = -H; k < W; k += 60) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + H, H); x.stroke(); }
-  if (m.desenho === 'pontos') for (let py = 30; py < H; py += 36) for (let px = 30; px < W; px += 36) { x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill(); }
-  if (m.desenho === 'raios') { x.globalAlpha = 0.08; for (let a = 0; a < 24; a += 2) { x.beginPath(); x.moveTo(W / 2, 430); x.arc(W / 2, 430, H, (a * Math.PI) / 12, ((a + 1) * Math.PI) / 12); x.closePath(); x.fill(); } }
-  if (m.desenho === 'ondas') { x.lineWidth = 6; for (let py = 60; py < H; py += 70) { x.beginPath(); for (let px = 0; px <= W; px += 10) x.lineTo(px, py + Math.sin(px / 40) * 14); x.stroke(); } }
-  x.restore();
-}
 
 export interface DadosCard {
   apelido: string;
@@ -48,11 +40,12 @@ export interface DadosCard {
   gols: number;
   assistencias: number;
   craque: number;
-  /** Só quando quem gera o card é da família. Senão, vai a inicial do apelido. */
+  /** Só quando quem gera o card é da família. Senão, vai a silhueta. */
   fotoUrl?: string | null;
-  /** Modelo do card (padrão: ouro). */
+  /** Escudo do time (imagem) — sem ele, um escudo com as iniciais na cor do time. */
+  escudoUrl?: string | null;
   modelo?: string;
-  /** Cor do time, usada no modelo "Cor do time". */
+  /** Cor do time, usada no escudo sem imagem e no modelo "Cor do time". */
   corTime?: string | null;
 }
 
@@ -60,76 +53,250 @@ async function abrir(url: string): Promise<HTMLImageElement | null> {
   try { const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode(); return img; } catch { return null; }
 }
 
+/** Sorteio repetível: o mesmo card sai sempre igual. */
+function sorteio(semente: number) {
+  let s = semente >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function tom(hex: string, p: number) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(p >= 0 ? v + (255 - v) * p : v * (1 + p)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+const rgba = (hex: string, a: number) => {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
 function cantos(x: CanvasRenderingContext2D, px: number, py: number, w: number, h: number, r: number) {
   x.beginPath();
   x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r);
   x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath();
 }
 
+function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number, r: () => number) {
+  const g = x.createRadialGradient(W * 0.55, H * 0.45, 60, W * 0.5, H * 0.5, H * 0.8);
+  g.addColorStop(0, m.base[0]); g.addColorStop(1, m.base[1]);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+
+  // nuvens de fumaça: manchas suaves + fios curvos com brilho
+  x.save();
+  x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const cx = r() * W, cy = r() * H, rad = 120 + r() * 260;
+    const gg = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    gg.addColorStop(0, rgba(i % 2 ? m.cor[0] : m.cor[1], 0.16 + r() * 0.1)); gg.addColorStop(1, rgba(m.cor[1], 0));
+    x.fillStyle = gg; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+  }
+  if (m.efeito === 'fumaca' || m.efeito === 'chamas') {
+    x.lineCap = 'round';
+    for (let i = 0; i < 34; i++) {
+      const sx = r() * W, sy = H * (0.25 + r() * 0.8);
+      x.strokeStyle = rgba(r() > 0.4 ? m.cor[0] : tom(m.cor[0], 0.4), 0.1 + r() * 0.18);
+      x.lineWidth = 2 + r() * 7; x.shadowColor = m.cor[0]; x.shadowBlur = 18;
+      x.beginPath(); x.moveTo(sx, sy);
+      let px = sx, py = sy;
+      for (let k = 0; k < 4; k++) {
+        const nx = px + (r() - 0.5) * 220, ny = py - 60 - r() * 160;
+        x.bezierCurveTo(px + (r() - 0.5) * 200, py - 60, nx + (r() - 0.5) * 200, ny + 60, nx, ny);
+        px = nx; py = ny;
+      }
+      x.stroke();
+    }
+  }
+  if (m.efeito === 'chamas') {
+    x.shadowBlur = 30; x.shadowColor = m.cor[0];
+    for (let i = 0; i < 18; i++) {
+      const bx = r() * W, alt = 260 + r() * 420, larg = 60 + r() * 90;
+      const gg = x.createLinearGradient(bx, H, bx, H - alt);
+      gg.addColorStop(0, rgba(m.cor[1], 0.55)); gg.addColorStop(0.5, rgba(m.cor[0], 0.3)); gg.addColorStop(1, rgba(m.cor[0], 0));
+      x.fillStyle = gg; x.beginPath(); x.moveTo(bx - larg, H);
+      x.quadraticCurveTo(bx - larg * 0.2, H - alt * 0.6, bx + (r() - 0.5) * 40, H - alt);
+      x.quadraticCurveTo(bx + larg * 0.3, H - alt * 0.5, bx + larg, H); x.fill();
+    }
+  }
+  if (m.efeito === 'raios') {
+    x.shadowBlur = 0;
+    for (let a = 0; a < 28; a++) {
+      const ang = (a / 28) * Math.PI * 2, larg = 0.035 + r() * 0.03;
+      const gg = x.createRadialGradient(W * 0.62, H * 0.42, 0, W * 0.62, H * 0.42, H);
+      gg.addColorStop(0, rgba(m.cor[0], 0.22)); gg.addColorStop(1, rgba(m.cor[0], 0));
+      x.fillStyle = gg; x.beginPath(); x.moveTo(W * 0.62, H * 0.42);
+      x.arc(W * 0.62, H * 0.42, H * 1.2, ang, ang + larg); x.closePath(); x.fill();
+    }
+  }
+  if (m.efeito === 'faiscas' || m.efeito === 'estrelas') {
+    x.shadowColor = m.efeito === 'estrelas' ? '#ffffff' : m.cor[0];
+    for (let i = 0; i < (m.efeito === 'estrelas' ? 180 : 90); i++) {
+      const px = r() * W, py = r() * H, t = m.efeito === 'estrelas' ? 0.6 + r() * 2.2 : 1.5 + r() * 4;
+      x.shadowBlur = t * 4; x.fillStyle = m.efeito === 'estrelas' ? rgba('#ffffff', 0.5 + r() * 0.5) : rgba(tom(m.cor[0], 0.5), 0.6 + r() * 0.4);
+      x.beginPath(); x.arc(px, py, t, 0, Math.PI * 2); x.fill();
+    }
+  }
+  if (m.efeito === 'eletrico') {
+    x.shadowColor = m.cor[0]; x.shadowBlur = 24; x.lineJoin = 'round';
+    for (let i = 0; i < 7; i++) {
+      x.strokeStyle = rgba(tom(m.cor[0], 0.5), 0.5 + r() * 0.4); x.lineWidth = 2 + r() * 3;
+      let px = r() * W, py = 0; x.beginPath(); x.moveTo(px, py);
+      while (py < H) { px += (r() - 0.5) * 120; py += 40 + r() * 70; x.lineTo(px, py); }
+      x.stroke();
+    }
+  }
+  x.restore();
+
+  // vinheta para escurecer as bordas
+  const v = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.65)');
+  x.fillStyle = v; x.fillRect(0, 0, W, H);
+}
+
+/** Escudo sem imagem: forma de escudo na cor do time com as iniciais. */
+function escudoDesenhado(x: CanvasRenderingContext2D, nome: string, cor: string, m: ModeloCard, px: number, py: number, w: number) {
+  const h = w * 1.18;
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 30;
+  const forma = (k: number) => {
+    x.beginPath();
+    x.moveTo(px + k, py + k); x.lineTo(px + w - k, py + k); x.lineTo(px + w - k, py + h * 0.55);
+    x.quadraticCurveTo(px + w - k, py + h * 0.85, px + w / 2, py + h - k);
+    x.quadraticCurveTo(px + k, py + h * 0.85, px + k, py + h * 0.55); x.closePath();
+  };
+  const gm = x.createLinearGradient(px, py, px + w, py + h);
+  gm.addColorStop(0, m.metal[0]); gm.addColorStop(0.5, m.metal[1]); gm.addColorStop(1, m.metal[2]);
+  forma(0); x.fillStyle = gm; x.fill();
+  x.shadowBlur = 0;
+  forma(14); x.fillStyle = cor; x.fill();
+  x.fillStyle = '#ffffff'; x.textAlign = 'center';
+  x.font = `800 ${w * 0.36}px ${DISPLAY}`;
+  x.fillText(nome.trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 3).toUpperCase(), px + w / 2, py + h * 0.6);
+  x.restore();
+}
+
+/** Silhueta de jogador (quando não há foto da família). */
+function silhueta(x: CanvasRenderingContext2D, cx: number, base: number, alt: number, m: ModeloCard, numero: number | null) {
+  const s = alt / 1000;
+  x.save();
+  const g = x.createLinearGradient(0, base - alt, 0, base);
+  g.addColorStop(0, rgba(tom(m.cor[1], -0.3), 0.95)); g.addColorStop(1, rgba(tom(m.base[1], 0), 1));
+  x.fillStyle = g; x.shadowColor = m.cor[0]; x.shadowBlur = 40;
+  // cabeça
+  x.beginPath(); x.ellipse(cx, base - 820 * s, 120 * s, 145 * s, 0, 0, Math.PI * 2); x.fill();
+  // pescoço + tronco com braços cruzados
+  x.beginPath();
+  x.moveTo(cx - 60 * s, base - 690 * s); x.lineTo(cx + 60 * s, base - 690 * s);
+  x.quadraticCurveTo(cx + 300 * s, base - 640 * s, cx + 330 * s, base - 520 * s);
+  x.lineTo(cx + 360 * s, base - 260 * s); x.lineTo(cx + 300 * s, base);
+  x.lineTo(cx - 300 * s, base); x.lineTo(cx - 360 * s, base - 260 * s);
+  x.lineTo(cx - 330 * s, base - 520 * s);
+  x.quadraticCurveTo(cx - 300 * s, base - 640 * s, cx - 60 * s, base - 690 * s);
+  x.fill();
+  x.shadowBlur = 0;
+  if (numero != null) {
+    x.fillStyle = rgba(m.metal[1], 0.55); x.textAlign = 'center';
+    x.font = `800 ${220 * s}px ${DISPLAY}`; x.fillText(String(numero), cx, base - 80 * s);
+  }
+  x.restore();
+}
+
+/** Texto metálico com contorno e brilho, ajustando o tamanho para caber. */
+function textoMetal(x: CanvasRenderingContext2D, t: string, px: number, py: number, maxW: number, tam: number, m: ModeloCard, alinhar: CanvasTextAlign = 'right') {
+  x.save();
+  x.textAlign = alinhar;
+  x.font = `800 ${tam}px ${DISPLAY}`;
+  while (x.measureText(t).width > maxW && tam > 40) { tam -= 4; x.font = `800 ${tam}px ${DISPLAY}`; }
+  const g = x.createLinearGradient(0, py - tam, 0, py);
+  g.addColorStop(0, m.metal[0]); g.addColorStop(0.45, m.metal[1]); g.addColorStop(0.55, m.metal[2]); g.addColorStop(1, m.metal[1]);
+  x.lineJoin = 'round';
+  x.shadowColor = 'rgba(0,0,0,0.75)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+  x.strokeStyle = '#1a1206'; x.lineWidth = tam * 0.12; x.strokeText(t, px, py);
+  x.shadowBlur = 0; x.shadowOffsetY = 0;
+  x.strokeStyle = m.metal[2]; x.lineWidth = tam * 0.05; x.strokeText(t, px, py);
+  x.fillStyle = g; x.fillText(t, px, py);
+  x.restore();
+  return tam;
+}
+
 export async function gerarCard(d: DadosCard): Promise<Blob> {
-  const W = 720, H = 1000;
+  const W = 1080, H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   try { await Promise.all([document.fonts?.load(`800 96px ${DISPLAY}`), document.fonts?.load(`600 28px ${CORPO}`)]); await document.fonts?.ready; } catch { /* sem fontes */ }
 
   let m = MODELOS_CARD.find((k) => k.id === d.modelo) ?? MODELOS_CARD[0];
-  if (m.id === 'time' && d.corTime && /^#[0-9a-f]{6}$/i.test(d.corTime)) {
-    const cor = d.corTime;
-    const claro = ['#FFFFFF', '#FFC928'].includes(cor.toUpperCase()) || parseInt(cor.slice(1, 3), 16) * 0.3 + parseInt(cor.slice(3, 5), 16) * 0.59 + parseInt(cor.slice(5, 7), 16) * 0.11 > 170;
-    m = { ...m, fundo: [tom(cor, 0.3), cor, tom(cor, -0.45)], texto: claro ? '#14213D' : '#FFFFFF' };
+  const corTime = d.corTime && /^#[0-9a-f]{6}$/i.test(d.corTime) ? d.corTime : '#1D4ED8';
+  if (m.id === 'time') m = { ...m, base: [tom(corTime, -0.55), tom(corTime, -0.88)], cor: [tom(corTime, 0.25), corTime] };
+  const r = sorteio([...(d.apelido + m.id)].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7));
+
+  fundo(x, m, W, H, r);
+
+  // número gigante, apagado, atrás do atleta
+  if (d.numero != null) {
+    x.save(); x.globalAlpha = 0.09; x.fillStyle = m.metal[1]; x.textAlign = 'center';
+    x.font = `800 760px ${DISPLAY}`; x.fillText(String(d.numero), W * 0.6, H * 0.78); x.restore();
   }
-  const OURO = m.fundo[1];
-  const TEXTO = m.texto;
 
-  // borda + cartão no modelo escolhido
-  x.fillStyle = m.borda; cantos(x, 0, 0, W, H, 48); x.fill();
-  const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, m.fundo[0]); g.addColorStop(0.5, OURO); g.addColorStop(1, m.fundo[2]);
-  x.fillStyle = g; cantos(x, 18, 18, W - 36, H - 36, 36); x.fill();
-  x.save(); cantos(x, 18, 18, W - 36, H - 36, 36); x.clip(); desenharFundo(x, m, W, H); x.restore();
-
-  // número e posição (canto esquerdo), símbolo do app (canto direito)
-  x.fillStyle = TEXTO; x.textAlign = 'left';
-  x.font = `800 104px ${DISPLAY}`; x.fillText(d.numero != null ? String(d.numero) : '—', 60, 150);
-  x.font = `800 34px ${CORPO}`; x.fillText((d.posicao ?? '').toUpperCase().slice(0, 14), 64, 196);
-  await desenharLogo(x, W - 200, 52, 140, 0.95);
-
-  // área da imagem
-  const ix = 150, iy = 230, iw = W - 300, ih = 400;
-  x.save(); cantos(x, ix, iy, iw, ih, 28); x.clip();
-  x.globalAlpha = 0.14; x.fillStyle = TEXTO; x.fillRect(ix, iy, iw, ih); x.globalAlpha = 1;
+  // atleta: foto (família) com as bordas sumindo no fundo, ou a silhueta
+  const baseAtleta = H - 330;
   const foto = d.fotoUrl ? await abrir(d.fotoUrl) : null;
   if (foto) {
-    const s = Math.max(iw / foto.width, ih / foto.height);
-    const fw = foto.width * s, fh = foto.height * s;
-    x.drawImage(foto, ix + (iw - fw) / 2, iy + (ih - fh) / 3, fw, fh);
-  } else {
-    x.fillStyle = TEXTO; x.textAlign = 'center';
-    x.font = `800 240px ${DISPLAY}`; x.fillText((d.apelido.trim()[0] ?? '?').toUpperCase(), W / 2, iy + ih / 2 + 85);
+    const aw = 760, ah = 900, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 40;
+    const o = document.createElement('canvas'); o.width = aw; o.height = ah;
+    const ox = o.getContext('2d')!;
+    const s = Math.max(aw / foto.width, ah / foto.height);
+    ox.drawImage(foto, (aw - foto.width * s) / 2, (ah - foto.height * s) / 4, foto.width * s, foto.height * s);
+    ox.globalCompositeOperation = 'destination-in';
+    const mh = ox.createLinearGradient(0, 0, aw, 0);
+    mh.addColorStop(0, 'rgba(0,0,0,0)'); mh.addColorStop(0.18, '#000'); mh.addColorStop(0.82, '#000'); mh.addColorStop(1, 'rgba(0,0,0,0)');
+    ox.fillStyle = mh; ox.fillRect(0, 0, aw, ah);
+    const mv = ox.createLinearGradient(0, 0, 0, ah);
+    mv.addColorStop(0, 'rgba(0,0,0,0)'); mv.addColorStop(0.1, '#000'); mv.addColorStop(0.85, '#000'); mv.addColorStop(1, 'rgba(0,0,0,0)');
+    ox.fillStyle = mv; ox.fillRect(0, 0, aw, ah);
+    x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 50; x.drawImage(o, ax, ay); x.restore();
+  } else silhueta(x, W * 0.58, baseAtleta + 40, 780, m, d.numero);
+
+  // escudo do time (esquerda, em cima)
+  const esc = d.escudoUrl ? await abrir(d.escudoUrl) : null;
+  if (esc) {
+    const w = 400, h = w * (esc.height / esc.width);
+    x.save(); x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 30; x.drawImage(esc, 30, 150, w, Math.min(h, 480)); x.restore();
+  } else escudoDesenhado(x, d.time ?? 'Time', corTime, m, 50, 150, 340);
+
+  // nome (direita, em cima), em duas linhas se tiver dois nomes
+  const partes = d.apelido.trim().toUpperCase().split(/\s+/);
+  const linhas = partes.length > 1 ? [partes.slice(0, -1).join(' '), partes[partes.length - 1]] : partes;
+  let py = linhas.length > 1 ? 250 : 300;
+  for (const l of linhas) { const t = textoMetal(x, l, W - 50, py, 640, linhas.length > 1 ? 170 : 210, m); py += t * 0.95; }
+  if (d.posicao) {
+    x.save(); x.fillStyle = m.metal[0]; x.textAlign = 'right'; x.font = `700 34px ${CORPO}`;
+    x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 10;
+    x.fillText(`${d.posicao.toUpperCase()}${d.numero != null ? '  ·  #' + d.numero : ''}`, W - 56, py - 40); x.restore();
   }
-  x.restore();
 
-  // apelido e linha do time
-  x.fillStyle = TEXTO; x.textAlign = 'center';
-  let tam = 96; x.font = `800 ${tam}px ${DISPLAY}`;
-  const nome = d.apelido.toUpperCase();
-  while (x.measureText(nome).width > W - 120 && tam > 48) { tam -= 4; x.font = `800 ${tam}px ${DISPLAY}`; }
-  x.fillText(nome, W / 2, 730);
-  x.font = `600 28px ${CORPO}`;
-  x.fillText([d.time, d.categoria, String(d.temporada)].filter(Boolean).join(' · '), W / 2, 776);
+  // faixa de baixo: números da temporada
+  const fy = H - 320;
+  const gf = x.createLinearGradient(0, fy - 80, 0, H);
+  gf.addColorStop(0, 'rgba(0,0,0,0)'); gf.addColorStop(0.35, 'rgba(0,0,0,0.78)'); gf.addColorStop(1, 'rgba(0,0,0,0.92)');
+  x.fillStyle = gf; x.fillRect(0, fy - 80, W, H - fy + 80);
+  const gl = x.createLinearGradient(80, 0, W - 80, 0);
+  gl.addColorStop(0, rgba(m.metal[1], 0)); gl.addColorStop(0.5, m.metal[1]); gl.addColorStop(1, rgba(m.metal[1], 0));
+  x.fillStyle = gl; x.fillRect(80, fy + 20, W - 160, 3);
 
-  // separador
-  x.globalAlpha = 0.4; x.fillStyle = TEXTO; x.fillRect(90, 810, W - 180, 3); x.globalAlpha = 1;
-
-  // números
-  const itens: [string, number][] = [['JOG', d.jogos], ['GOL', d.gols], ['AST', d.assistencias], ['CRQ', d.craque]];
+  const itens: [string, number][] = [['JOGOS', d.jogos], ['GOLS', d.gols], ['ASSIST.', d.assistencias], ['CRAQUE', d.craque]];
   const passo = (W - 120) / 4;
   itens.forEach(([rot, n], i) => {
     const cx = 60 + passo * i + passo / 2;
-    x.fillStyle = TEXTO; x.textAlign = 'center';
-    x.font = `800 76px ${DISPLAY}`; x.fillText(String(n), cx, 900);
-    x.font = `800 24px ${CORPO}`; x.fillText(rot, cx, 936);
+    textoMetal(x, String(n), cx, fy + 150, passo - 20, 120, m, 'center');
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.textAlign = 'center'; x.font = `800 26px ${CORPO}`; x.fillText(rot, cx, fy + 192);
   });
+  x.fillStyle = 'rgba(255,255,255,0.7)'; x.textAlign = 'left'; x.font = `600 26px ${CORPO}`;
+  x.fillText([d.time, d.categoria, `Temporada ${d.temporada}`].filter(Boolean).join(' · '), 60, H - 44);
+  await desenharLogo(x, W - 150, H - 112, 96, 0.9);
+
+  // moldura metálica fina
+  const gm = x.createLinearGradient(0, 0, W, H);
+  gm.addColorStop(0, m.metal[0]); gm.addColorStop(0.5, m.metal[2]); gm.addColorStop(1, m.metal[1]);
+  x.strokeStyle = gm; x.lineWidth = 10; cantos(x, 14, 14, W - 28, H - 28, 30); x.stroke();
 
   return new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui gerar a imagem.'))), 'image/png'));
 }
