@@ -45,6 +45,8 @@ export interface DadosCard {
   fotoUrl?: string | null;
   /** Atleta já recortado (sem fundo, PNG transparente). Tem prioridade sobre a foto. */
   recorteUrl?: string | null;
+  /** Posição escolhida pela família: deslocamento (em pixels do card) e tamanho (1 = padrão). */
+  ajuste?: { x: number; y: number; zoom: number };
   /** Escudo do time (imagem) — sem ele, um escudo com as iniciais na cor do time. */
   escudoUrl?: string | null;
   modelo?: string;
@@ -281,10 +283,11 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     const corpo = aparar(rec);
     // como pôster de atleta: grande, do peito/cintura para cima, saindo por baixo do card
     const topo = 300, visivel = 0.6;
-    const k = Math.min((H - topo) / (corpo.height * visivel), (W * 1.05) / corpo.width);
+    const aj = d.ajuste ?? { x: 0, y: 0, zoom: 1 };
+    const k = Math.min((H - topo) / (corpo.height * visivel), (W * 1.05) / corpo.width) * aj.zoom;
     const cw = corpo.width * k, ch = corpo.height * k;
     x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 45;
-    x.drawImage(corpo, W * 0.6 - cw / 2, topo, cw, ch); x.restore();
+    x.drawImage(corpo, W * 0.6 - cw / 2 + aj.x, topo + aj.y, cw, ch); x.restore();
   } else if (foto) {
     const aw = 820, ah = 980, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 120;
     const o = document.createElement('canvas'); o.width = aw; o.height = ah;

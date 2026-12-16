@@ -130,12 +130,16 @@ export function CardDoCraque() {
   // atleta recortado (sem fundo): feito aqui no celular, a foto não vai para ninguém
   const [recorte, setRecorte] = useState<string | null>(null);
   const [etapa, setEtapa] = useState<string | null>(null);
+  // posição do atleta no card: arrastar a prévia move, a barra aumenta/diminui
+  const [ajuste, setAjuste] = useState({ x: 0, y: 0, zoom: 1 });
+  const [arrasto, setArrasto] = useState<{ x: number; y: number; dx: number; dy: number; k: number } | null>(null);
   async function recortar(f: Blob) {
     setErro(null); setEtapa('Preparando…');
     try {
       const { recortarPessoa } = await import('../lib/recorte');
       const r = await recortarPessoa(f, (fase, pct) => setEtapa(fase === 'baixando' ? `Baixando a ferramenta de recorte${pct ? ` (${pct}%)` : ''}…` : 'Recortando o atleta…'));
       setRecorte((antes) => { if (antes) URL.revokeObjectURL(antes); return URL.createObjectURL(r); });
+      setAjuste({ x: 0, y: 0, zoom: 1 });
     } catch (e) { setErro(mensagemDeErro(e)); }
     finally { setEtapa(null); }
   }
@@ -163,13 +167,14 @@ export function CardDoCraque() {
         temporada, jogos: r.jogos, gols: r.gols, assistencias: r.assistencias, craque: r.craque,
         fotoUrl: familia ? j.foto_link : null,
         recorteUrl: familia ? recorte : null,
+        ajuste,
         modelo, corTime: d.times.find((t) => t.nome === r.time)?.cor ?? null,
         escudoUrl: d.times.find((t) => t.nome === r.time)?.escudo_url ?? null,
       });
       if (vivo) setImg((antes) => { if (antes) URL.revokeObjectURL(antes.url); return { url: URL.createObjectURL(blob), blob }; });
     })().catch((e) => vivo && setErro(mensagemDeErro(e)));
     return () => { vivo = false; };
-  }, [id, j, temporada, familia, pro, d.vinculos, d.times, modelo, recorte]);
+  }, [id, j, temporada, familia, pro, d.vinculos, d.times, modelo, recorte, ajuste]);
 
   const nomeArq = `card-${(j?.apelido ?? 'craque').toLowerCase().replace(/\s+/g, '-')}-${temporada}.png`;
   function salvar() {
@@ -193,7 +198,26 @@ export function CardDoCraque() {
               ))}
             </div>
             <Erro msg={erro} />
-            {img ? <img src={img.url} alt={`Card de ${j.apelido}`} style={{ width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 18 }} /> : <p className="muted">Montando o card…</p>}
+            {img ? (
+              <img src={img.url} alt={`Card de ${j.apelido}`} draggable={false}
+                style={{ width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 18, touchAction: recorte ? 'none' : undefined, cursor: recorte ? 'grab' : undefined,
+                  transform: arrasto ? `translate(${arrasto.dx}px, ${arrasto.dy}px)` : undefined, opacity: arrasto ? 0.85 : 1 }}
+                onPointerDown={(e) => { if (!recorte) return; e.currentTarget.setPointerCapture(e.pointerId); setArrasto({ x: e.clientX, y: e.clientY, dx: 0, dy: 0, k: 1080 / e.currentTarget.clientWidth }); }}
+                onPointerMove={(e) => { if (arrasto) setArrasto({ ...arrasto, dx: e.clientX - arrasto.x, dy: e.clientY - arrasto.y }); }}
+                onPointerUp={() => { if (!arrasto) return; const a = arrasto; setArrasto(null); if (Math.abs(a.dx) + Math.abs(a.dy) > 2) setAjuste((v) => ({ ...v, x: v.x + a.dx * a.k, y: v.y + a.dy * a.k })); }}
+                onPointerCancel={() => setArrasto(null)} />
+            ) : <p className="muted">Montando o card…</p>}
+            {img && recorte && (
+              <div className="pilha" style={{ gap: 6 }}>
+                <p className="muted small" style={{ textAlign: 'center' }}>Arraste o card para mudar a posição do atleta. Use a barra para aumentar ou diminuir.</p>
+                <label className="linha small" style={{ gap: 10 }}>
+                  <span>Tamanho</span>
+                  <input type="range" className="cresce" min={0.5} max={1.8} step={0.05} value={ajuste.zoom} aria-label="Tamanho do atleta"
+                    onChange={(e) => setAjuste((v) => ({ ...v, zoom: Number(e.target.value) }))} />
+                </label>
+                <button className="btn btn-fantasma btn-pequeno" style={{ alignSelf: 'center' }} onClick={() => setAjuste({ x: 0, y: 0, zoom: 1 })}>Voltar à posição inicial</button>
+              </div>
+            )}
             <button className="btn btn-primario" disabled={!img} onClick={() => img && compartilharImagem(img.blob, nomeArq, `Card do craque ${j.apelido} · ${temporada}`)}>Compartilhar com a família</button>
             <button className="btn btn-fantasma" disabled={!img} onClick={salvar}>Salvar imagem</button>
             {familia && (
