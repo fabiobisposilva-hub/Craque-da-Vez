@@ -57,3 +57,6 @@ export async function iniciarAssinatura(cfg: ConfigPagamento): Promise<'desligad
 
 export const precoTexto = (centavos: number | null) =>
   centavos ? (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '[PREÇO]';
+
+/** Como saiu o gol (tabela gols.tipo). */
+export const TIPO_GOL: Record<string, string> = { pe_direito: 'Pé direito', pe_esquerdo: 'Pé esquerdo', cabeca: 'Cabeça', falta: 'Falta', penalti: 'Pênalti', outro: 'Outro', sem_info: 'Sem detalhe' };

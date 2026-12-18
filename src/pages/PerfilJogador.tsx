@@ -5,9 +5,9 @@ import { gerarArteConvite } from '../lib/artes';
 import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, Topo } from '../components/Comuns';
+import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, SeloDecisivo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
-import { categoriaNatural, categoriasDaCarreira } from '../lib/categorias';
+import { categoriaNatural, categoriasDaCarreira, temporadaAtual } from '../lib/categorias';
 import { useFamiliaPro } from '../lib/pro';
 import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { disciplina, golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
@@ -17,13 +17,13 @@ import { definirJogadorAtivo } from '../lib/ativo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, iniciais, POSICOES, type TemporadaAntiga } from '../lib/tipos';
 import { Trajetoria } from '../components/Trajetoria';
+import { PainelEstatisticas } from '../components/Painel';
 import { SalaDoAtleta } from '../components/SalaDoAtleta';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { AjustarFoto } from '../components/AjustarFoto';
 import { PeriodoNoTime } from '../components/PeriodoNoTime';
 import { usePremios } from '../lib/premios';
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 type Aba = 'resumo' | 'jogos' | 'estatisticas' | 'trofeus';
 const POR_PAGINA = 10;
 
@@ -40,14 +40,13 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
   const [timeSel, setTimeSel] = useState('');
   const [aba, setAbaEstado] = useState<Aba>(lerAba);
   const setAba = (a: Aba) => { setAbaEstado(a); try { sessionStorage.setItem('craque:aba-jogador', a); } catch { /* ignora */ } };
-  const [filtro, setFiltro] = useState({ categoria: '', campeonato: '', temporada: '' });
+  const [filtro, setFiltro] = useState({ categoria: '', campeonato: '', temporada: String(temporadaAtual()) });
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [enviando, setEnviando] = useState<'' | 'foto' | 'papel'>('');
   const [erroFoto, setErroFoto] = useState<string | null>(null);
   const [recortar, setRecortar] = useState<File | null>(null);
   const { premios } = usePremios();
   const [antigas, setAntigas] = useState<TemporadaAntiga[]>([]);
-  const [detalhesStats, setDetalhesStats] = useState(false);
   const carregarAntigas = () => { if (id) supabase.from('temporadas_antigas').select('*').eq('jogador_id', id).then(({ data }) => setAntigas((data as TemporadaAntiga[]) ?? [])); };
   useEffect(carregarAntigas, [id]);
   useEffect(() => setMostrar(POR_PAGINA), [timeSel, filtro]);
@@ -85,14 +84,18 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
   const vinculos = d.vinculos.filter((v) => v.jogador_id === jogador.id);
   const timesDoJogador = vinculos.map((v) => ({ v, t: d.times.find((t) => t.id === v.time_id)! })).filter((x) => x.t);
   const doTime = todas.filter(({ jogo }) => !timeSel || jogo.time_id === timeSel);
+  // temporada do painel: começa na atual; se não houver jogos nela, mostra todas
+  const anosStats = [...new Set(doTime.map((l) => l.jogo.data_hora.slice(0, 4)))].sort().reverse();
+  const tempEf = anosStats.includes(filtro.temporada) ? filtro.temporada : filtro.temporada === '' ? '' : (anosStats[0] ?? '');
+  const categoriasStats = [...new Set(doTime.map((l) => l.jogo.categoria))];
   const linhas = doTime.filter(({ jogo }) =>
     (!filtro.categoria || jogo.categoria === filtro.categoria) &&
     (!filtro.campeonato || jogo.campeonato_id === filtro.campeonato) &&
-    (!filtro.temporada || jogo.data_hora.startsWith(filtro.temporada)));
+    (!tempEf || jogo.data_hora.startsWith(tempEf)));
   const idsDoJogador = new Set(vinculos.map((v) => v.time_id));
   const disc = disciplina(linhas, d.jogos.filter((g) => (timeSel ? g.time_id === timeSel : idsDoJogador.has(g.time_id)) &&
     (!filtro.categoria || g.categoria === filtro.categoria) && (!filtro.campeonato || g.campeonato_id === filtro.campeonato) &&
-    (!filtro.temporada || g.data_hora.startsWith(filtro.temporada))), d.jogos, d.participacoes, jogador.id);
+    (!tempEf || g.data_hora.startsWith(tempEf))), d.jogos, d.participacoes, jogador.id);
   const nomesG = [jogador.apelido, jogador.nome, jogador.nome.split(' ')[0]];
   const r = resumir(linhas, jogador.data_nascimento, nomesG);
   const rTime = resumir(doTime, jogador.data_nascimento, nomesG);
@@ -323,66 +326,49 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
 
       {aba === 'estatisticas' && (
         <>
-          <Trajetoria linhas={doTime} times={d.times} antigas={timeSel ? [] : antigas} jogadorId={jogador.id} podeLancar={editor && !timeSel} onMudou={carregarAntigas} />
           {doTime.length > 0 && (
-            <button type="button" className="mais-detalhes" aria-expanded={detalhesStats} onClick={() => setDetalhesStats(!detalhesStats)}>
-              <b>{detalhesStats ? 'Fechar detalhes ▴' : 'Ver mais detalhes ›'}</b>
-              {!detalhesStats && <small>vitórias · por mês · por categoria · goleiro · treinos e peladas</small>}
-            </button>
-          )}
-          {!timeSel && antigas.length > 0 && detalhesStats && (
-            <section className="cartao pilha" style={{ gap: 6 }}>
-              <h3>Temporadas antigas</h3>
-              {antigas.sort((a, b) => b.ano - a.ano).map((a) => (
-                <div key={a.id} className="linha small" style={{ gap: 8 }}>
-                  <span className="cresce"><b>{a.ano}</b> · {a.time_nome} <span className="muted">({a.modalidade})</span><br /><span className="muted">{a.jogos} jogos · {a.gols} gols · {a.assistencias} assist.{a.titulos ? ` · ${a.titulos} título(s)` : ''}{a.vices ? ` · ${a.vices} vice(s)` : ''}</span></span>
-                  {editor && <button className="btn-icone" aria-label="Apagar temporada antiga" onClick={async () => { if (confirm(`Apagar a temporada ${a.ano} do ${a.time_nome}?`)) { await supabase.from('temporadas_antigas').delete().eq('id', a.id); carregarAntigas(); } }}><Ic n="lixeira" t={18} /></button>}
-                </div>
-              ))}
-            </section>
-          )}
-          {detalhesStats && doTime.length > 0 && (
             <>
-              <div className="grade-2">
-                <select id="f-temp" aria-label="Temporada" value={filtro.temporada} onChange={(e) => setFiltro({ ...filtro, temporada: e.target.value })}>
-                  <option value="">Todas as temporadas</option>
-                  {[...new Set(doTime.map((l) => l.jogo.data_hora.slice(0, 4)))].sort().reverse().map((t) => <option key={t}>{t}</option>)}
-                </select>
-                <select id="f-cat" aria-label="Categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
-                  <option value="">Todas as categorias</option>
-                  {[...new Set(doTime.map((l) => l.jogo.categoria))].map((c) => <option key={c}>{c}</option>)}
-                </select>
-                {camps.length > 0 && (
-                  <select id="f-camp" aria-label="Campeonato" style={{ gridColumn: '1 / -1' }} value={filtro.campeonato} onChange={(e) => setFiltro({ ...filtro, campeonato: e.target.value })}>
-                    <option value="">Todos os campeonatos</option>
-                    {camps.map((c) => <option key={c.id} value={c.id}>{c.nome} {c.temporada}</option>)}
-                  </select>
-                )}
+              <div className="chips" role="group" aria-label="Temporada" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
+                {anosStats.map((t) => <button key={t} className="chip" aria-pressed={tempEf === t} onClick={() => setFiltro({ ...filtro, temporada: t })} style={{ flexShrink: 0 }}>{t}</button>)}
+                <button className="chip" aria-pressed={tempEf === ''} onClick={() => setFiltro({ ...filtro, temporada: '' })} style={{ flexShrink: 0 }}>Todas</button>
               </div>
-
-              <div className="numeros">
-                <div className="numero"><b>{r.jogos}</b><span>Jogos</span></div>
-                <div className="numero"><b>{r.gols}</b><span>Gols</span></div>
-                <div className="numero"><b>{r.assistencias}</b><span>Assist.</span></div>
-                <div className="numero"><b>{r.cartoes}</b><span>Cartões</span></div>
-              </div>
-
-              <section className="cartao pilha">
-                <div className="linha" style={{ flexWrap: 'wrap', gap: 16 }}>
-                  <span className="linha" style={{ gap: 6 }}><Resultado r="V" /> <b className="num">{r.v}</b></span>
-                  <span className="linha" style={{ gap: 6 }}><Resultado r="E" /> <b className="num">{r.e}</b></span>
-                  <span className="linha" style={{ gap: 6 }}><Resultado r="D" /> <b className="num">{r.d}</b></span>
-                  <span className="cresce" style={{ textAlign: 'right' }}><b className="num">{r.aproveitamento}%</b> <span className="muted small">aproveitamento</span></span>
+              {(categoriasStats.length > 1 || camps.length > 0) && (
+                <div className="grade-2">
+                  {categoriasStats.length > 1 && (
+                    <select id="f-cat" aria-label="Categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
+                      <option value="">Todas as categorias</option>
+                      {categoriasStats.map((c) => <option key={c}>{c}</option>)}
+                    </select>
+                  )}
+                  {camps.length > 0 && (
+                    <select id="f-camp" aria-label="Campeonato" value={filtro.campeonato} onChange={(e) => setFiltro({ ...filtro, campeonato: e.target.value })}>
+                      <option value="">Todos os campeonatos</option>
+                      {camps.map((c) => <option key={c.id} value={c.id}>{c.nome} {c.temporada}</option>)}
+                    </select>
+                  )}
                 </div>
-                <ul className="lista-stats">
-                  <li><span>Média de gols por jogo</span><b className="num">{r.media.toFixed(2).replace('.', ',')}</b></li>
-                  <li><span>Maior sequência marcando</span><b className="num">{r.maiorSequencia} jogo{r.maiorSequencia === 1 ? '' : 's'}</b></li>
-                  {r.craque > 0 && <li><span>Craque do jogo</span><b className="num">{r.craque}×</b></li>}
-                  {r.penaltisBatidos > 0 && <li><span>Pênaltis na disputa</span><b className="num">{r.penaltisBatidos} batido{r.penaltisBatidos === 1 ? '' : 's'} · {r.golsPenaltis} convertido{r.golsPenaltis === 1 ? '' : 's'} ({Math.round((r.golsPenaltis / r.penaltisBatidos) * 100)}%)</b></li>}
-                  {r.acima.jogos > 0 && <li><span>Jogando acima da categoria ({r.acima.categorias.join(', ')})</span><b className="num">{r.acima.gols} gols em {r.acima.jogos}</b></li>}
-                </ul>
-              </section>
+              )}
 
+              {r.jogos === 0 ? <p className="muted small" style={{ textAlign: 'center' }}>Nenhum jogo com esses filtros.</p> : (
+                <PainelEstatisticas linhas={linhas} r={r} jogadorId={jogador.id} responsavel={editor}
+                  temporada={tempEf ? Number(tempEf) : null} timeId={timeSel || null}
+                  onTime={setTimeSel}
+                  porTime={timeSel ? [] : timesDoJogador.flatMap(({ t }) => {
+                    const rt = resumir(linhas.filter((l) => l.jogo.time_id === t.id), jogador.data_nascimento);
+                    return rt.jogos > 0 ? [{ t, jogos: rt.jogos, gols: rt.gols, assistencias: rt.assistencias, aproveitamento: rt.aproveitamento }] : [];
+                  }).sort((x, y) => y.jogos - x.jogos)} />
+              )}
+
+              {r.jogos > 0 && (
+                <section className="cartao pilha">
+                  <h3>Destaques</h3>
+                  <ul className="lista-stats">
+                    <li><span>Maior sequência marcando</span><b className="num">{r.maiorSequencia} jogo{r.maiorSequencia === 1 ? '' : 's'}</b></li>
+                    {r.penaltisBatidos > 0 && <li><span>Pênaltis na disputa</span><b className="num">{r.penaltisBatidos} batido{r.penaltisBatidos === 1 ? '' : 's'} · {r.golsPenaltis} convertido{r.golsPenaltis === 1 ? '' : 's'} ({Math.round((r.golsPenaltis / r.penaltisBatidos) * 100)}%)</b></li>}
+                    {r.acima.jogos > 0 && <li><span>Jogando acima da categoria ({r.acima.categorias.join(', ')})</span><b className="num">{r.acima.gols} gols em {r.acima.jogos}</b></li>}
+                  </ul>
+                </section>
+              )}
               {r.jogos > 0 && (
                 <section className="cartao pilha">
                   <h3>Disciplina</h3>
@@ -422,41 +408,19 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                 </section>
               )}
 
-              {r.porMes.length > 1 && (
-                <section className="cartao">
-                  <h3>Gols mês a mês</h3>
-                  <div className="barras" role="img" aria-label={r.porMes.map((m) => `${m.mes}: ${m.gols} gols`).join(', ')}>
-                    {r.porMes.slice(-12).map((m) => (
-                      <div className="barra" key={m.mes}>
-                        <b className="num">{m.gols}</b>
-                        <i style={{ height: `${(m.gols / Math.max(1, ...r.porMes.map((x) => x.gols))) * 100}%` }} />
-                        <small>{MESES[Number(m.mes.slice(5)) - 1]}</small>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {!timeSel && timesDoJogador.length > 1 && (
-                <section className="cartao" style={{ overflowX: 'auto' }}>
-                  <h3 style={{ marginBottom: 8 }}>Comparar times</h3>
-                  <table className="tabela">
-                    <thead><tr><th>Time</th><th className="n">J</th><th className="n">Gols</th><th className="n">Assist.</th><th className="n">Aprov.</th></tr></thead>
-                    <tbody>
-                      {timesDoJogador.map(({ t }) => {
-                        const rt = resumir(todas.filter((l) => l.jogo.time_id === t.id), jogador.data_nascimento);
-                        return rt.jogos > 0 && (
-                          <tr key={t.id} onClick={() => setTimeSel(t.id)} style={{ cursor: 'pointer' }}>
-                            <td><span className="vs"><Escudo nome={t.nome} url={t.escudo_url} cor={t.cor} tamanho={22} /> {t.nome}</span></td>
-                            <td className="n">{rt.jogos}</td><td className="n"><b>{rt.gols}</b></td><td className="n">{rt.assistencias}</td><td className="n">{rt.aproveitamento}%</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </section>
-              )}
             </>
+          )}
+          <Trajetoria linhas={doTime} times={d.times} antigas={timeSel ? [] : antigas} jogadorId={jogador.id} podeLancar={editor && !timeSel} onMudou={carregarAntigas} />
+          {!timeSel && antigas.length > 0 && (
+            <section className="cartao pilha" style={{ gap: 6 }}>
+              <h3>Temporadas antigas</h3>
+              {antigas.sort((a, b) => b.ano - a.ano).map((a) => (
+                <div key={a.id} className="linha small" style={{ gap: 8 }}>
+                  <span className="cresce"><b>{a.ano}</b> · {a.time_nome} <span className="muted">({a.modalidade})</span><br /><span className="muted">{a.jogos} jogos · {a.gols} gols · {a.assistencias} assist.{a.titulos ? ` · ${a.titulos} título(s)` : ''}{a.vices ? ` · ${a.vices} vice(s)` : ''}</span></span>
+                  {editor && <button className="btn-icone" aria-label="Apagar temporada antiga" onClick={async () => { if (confirm(`Apagar a temporada ${a.ano} do ${a.time_nome}?`)) { await supabase.from('temporadas_antigas').delete().eq('id', a.id); carregarAntigas(); } }}><Ic n="lixeira" t={18} /></button>}
+                </div>
+              ))}
+            </section>
           )}
         </>
       )}
