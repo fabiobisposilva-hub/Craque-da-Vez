@@ -6,6 +6,7 @@ import { gerarCard, MODELOS_CARD } from '../lib/cardCraque';
 import { categoriaNatural, temporadaAtual } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
+import { contaNasEstatisticas } from '../lib/tipos';
 import { configPagamento, ehErroPro, iniciarAssinatura, precoTexto, useFamiliaPro, type ConfigPagamento } from '../lib/pro';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { CONTATO_WHATSAPP_LINK } from './contato';
@@ -151,6 +152,28 @@ export function CardDoCraque() {
   const [modelo, setModelo] = useState(() => { try { return localStorage.getItem(chaveModelo) ?? 'fogo'; } catch { return 'fogo'; } });
   const escolherModelo = (m: string) => { setModelo(m); try { localStorage.setItem(chaveModelo, m); } catch { /* sem armazenamento */ } };
 
+  // times do atleta na temporada (o com mais jogos primeiro); o card usa o time escolhido
+  const [timeEsc, setTimeEsc] = useState<string | null>(null);
+  const timesCard = useMemo(() => {
+    const jogosPorId = new Map(d.jogos.map((x) => [x.id, x]));
+    const ids = new Set(d.vinculos.filter((v) => v.jogador_id === id && v.status === 'ativo').map((v) => v.time_id));
+    const est = new Map<string, { jogos: number; gols: number; assistencias: number; craque: number }>();
+    for (const p of d.participacoes) {
+      if (p.jogador_id !== id) continue;
+      const jg = jogosPorId.get(p.jogo_id);
+      if (!jg || !contaNasEstatisticas(jg) || Number(jg.data_hora.slice(0, 4)) !== temporada) continue;
+      ids.add(jg.time_id);
+      const e = est.get(jg.time_id) ?? { jogos: 0, gols: 0, assistencias: 0, craque: 0 };
+      e.jogos++; e.gols += golsDoJogador(jg, p); e.assistencias += p.assistencias; if (p.craque_do_jogo) e.craque++;
+      est.set(jg.time_id, e);
+    }
+    return [...ids].flatMap((tid) => {
+      const t = d.times.find((x) => x.id === tid);
+      return t ? [{ t, est: est.get(tid) ?? { jogos: 0, gols: 0, assistencias: 0, craque: 0 } }] : [];
+    }).sort((a, b) => b.est.jogos - a.est.jogos);
+  }, [d.jogos, d.vinculos, d.participacoes, d.times, id, temporada]);
+  const timeCard = timesCard.find((x) => x.t.id === timeEsc) ?? timesCard[0] ?? null;
+
   useEffect(() => {
     if (!j || !pro) return;
     let vivo = true;
@@ -159,22 +182,24 @@ export function CardDoCraque() {
       const { data, error } = await supabase.rpc('card_do_craque', { p_jogador: id, p_temporada: temporada });
       if (error) { if (vivo) setErro(ehErroPro(error) ? null : mensagemDeErro(error)); return; }
       const r = data as RespCard;
-      const vinc = d.vinculos.find((v) => v.jogador_id === id && v.status === 'ativo' && d.times.find((t) => t.id === v.time_id)?.nome === r.time);
+      const tc = timeCard;
+      const vinc = tc ? d.vinculos.find((v) => v.jogador_id === id && v.time_id === tc.t.id) : undefined;
+      const e = tc?.est ?? r;
       const blob = await gerarCard({
         apelido: j.apelido || j.nome.split(' ')[0],
-        numero: r.numero, posicao: r.posicao, time: r.time,
+        numero: tc ? vinc?.numero_camisa ?? null : r.numero, posicao: tc ? vinc?.posicao ?? null : r.posicao, time: tc?.t.nome ?? r.time,
         categoria: vinc?.categoria ?? categoriaNatural(j.data_nascimento, temporada),
-        temporada, jogos: r.jogos, gols: r.gols, assistencias: r.assistencias, craque: r.craque,
+        temporada, jogos: e.jogos, gols: e.gols, assistencias: e.assistencias, craque: e.craque,
         fotoUrl: familia ? j.foto_link : null,
         recorteUrl: familia ? recorte : null,
         ajuste,
-        modelo, corTime: d.times.find((t) => t.nome === r.time)?.cor ?? null,
-        escudoUrl: d.times.find((t) => t.nome === r.time)?.escudo_url ?? null,
+        modelo, corTime: tc?.t.cor ?? null,
+        escudoUrl: tc?.t.escudo_url ?? null,
       });
       if (vivo) setImg((antes) => { if (antes) URL.revokeObjectURL(antes.url); return { url: URL.createObjectURL(blob), blob }; });
     })().catch((e) => vivo && setErro(mensagemDeErro(e)));
     return () => { vivo = false; };
-  }, [id, j, temporada, familia, pro, d.vinculos, d.times, modelo, recorte, ajuste]);
+  }, [id, j, temporada, familia, pro, d.vinculos, timeCard, modelo, recorte, ajuste]);
 
   const nomeArq = `card-${(j?.apelido ?? 'craque').toLowerCase().replace(/\s+/g, '-')}-${temporada}.png`;
   function salvar() {
@@ -189,6 +214,16 @@ export function CardDoCraque() {
         <Trava jogadorId={id}>
           <div className="pilha" style={{ gap: 14 }}>
             <EscolherTemporada anos={anos} valor={temporada} onChange={setTemporada} />
+            {timesCard.length > 1 && (
+              <div className="chips" role="group" aria-label="Time do card" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
+                {timesCard.map(({ t, est }) => (
+                  <button key={t.id} className="chip" aria-pressed={timeCard?.t.id === t.id} onClick={() => setTimeEsc(t.id)} style={{ flexShrink: 0 }}>
+                    {t.escudo_url && <img src={t.escudo_url} alt="" style={{ width: 16, height: 16, objectFit: 'contain', marginRight: 6, verticalAlign: -3 }} />}
+                    {t.nome} · {est.jogos} {est.jogos === 1 ? 'jogo' : 'jogos'}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="chips" role="group" aria-label="Modelo do card" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
               {MODELOS_CARD.map((m) => (
                 <button key={m.id} className="chip" aria-pressed={modelo === m.id} onClick={() => escolherModelo(m.id)} style={{ flexShrink: 0 }}>
