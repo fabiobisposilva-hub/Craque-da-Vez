@@ -49,22 +49,32 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
   }
   async function salvarFotosTitulo(c: Campeonato, r: ResultadoFotos) {
     setErro(null);
-    try {
-      for (const [lado, chave] of [['fundo', 'fundo:' + c.id], ['atleta', 'camp:' + c.id]] as const) {
+    // se a foto antiga do atleta era do time, ela passa a ser o fundo (sem enviar de novo)
+    if (r.atletaVaiParaFundo) {
+      const f = fotos.find((x) => x.chave === 'camp:' + c.id);
+      if (f && !r.fundo.arquivo) {
+        await supabase.from('trofeu_fotos').delete().match({ jogador_id: jogadorId, chave: 'fundo:' + c.id });
+        const { error } = await supabase.from('trofeu_fotos').update({ chave: 'fundo:' + c.id, ajuste: r.fundo.ajuste }).match({ jogador_id: jogadorId, chave: 'camp:' + c.id });
+        if (error) throw new Error(mensagemDeErro(error));
+        await carregar();
+        r = { ...r, fundo: { ajuste: r.fundo.ajuste } };
+      }
+    }
+    for (const [lado, chave] of [['fundo', 'fundo:' + c.id], ['atleta', 'camp:' + c.id]] as const) {
         const o = r[lado];
         if (o.tirar) { await supabase.from('trofeu_fotos').delete().match({ jogador_id: jogadorId, chave }); continue; }
+        const existe = (await supabase.from('trofeu_fotos').select('chave').match({ jogador_id: jogadorId, chave })).data?.length;
         if (o.arquivo) {
           const caminho = await enviarFotoTrofeu(jogadorId, o.arquivo);
           const { error } = await supabase.from('trofeu_fotos').upsert({ jogador_id: jogadorId, chave, caminho, ajuste: o.ajuste, enviado_em: new Date().toISOString() });
-          if (error) throw error;
-        } else if (fotos.some((f) => f.chave === chave)) {
+          if (error) throw new Error(mensagemDeErro(error));
+        } else if (existe) {
           const { error } = await supabase.from('trofeu_fotos').update({ ajuste: o.ajuste }).match({ jogador_id: jogadorId, chave });
-          if (error) throw error;
+          if (error) throw new Error(mensagemDeErro(error));
         }
       }
-      setEditando(null);
-      await carregar();
-    } catch (e) { setErro(mensagemDeErro(e)); }
+    setEditando(null);
+    await carregar();
   }
   async function tirarFoto(chave: string) {
     if (!confirm('Tirar a foto deste troféu?')) return;

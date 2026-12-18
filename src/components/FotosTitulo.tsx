@@ -22,7 +22,7 @@ export function estiloAjuste(a: Ajuste): CSSProperties {
 
 type Lado = 'fundo' | 'atleta';
 export type FotoEditavel = { link?: string; ajuste: Ajuste };
-export type ResultadoFotos = Record<Lado, { arquivo?: File; tirar?: boolean; ajuste: Ajuste }>;
+export type ResultadoFotos = Record<Lado, { arquivo?: File; tirar?: boolean; ajuste: Ajuste }> & { atletaVaiParaFundo?: boolean };
 
 /**
  * Tela para escolher e posicionar as 2 fotos do título: a do time (fundo do cartão)
@@ -37,6 +37,8 @@ export function EditorFotosTitulo({ titulo, sub, fundo, atleta, onSalvar, onFech
     fundo: { link: fundo.link, ajuste: fundo.ajuste }, atleta: { link: atleta.link, ajuste: atleta.ajuste },
   });
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [moveu, setMoveu] = useState(false);
   const [tam, setTam] = useState<Record<string, { w: number; h: number }>>({});
   const moldura = useRef<HTMLDivElement>(null);
   const toques = useRef(new Map<number, { x: number; y: number }>());
@@ -149,17 +151,27 @@ export function EditorFotosTitulo({ titulo, sub, fundo, atleta, onSalvar, onFech
             ? <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => mudar({ link: undefined, arquivo: undefined, tirar: true, ajuste: AJUSTE_PADRAO })}><Ic n="lixeira" t={16} /> Tirar foto</button>
             : <span />}
         </div>
+        {aba === 'atleta' && atual.link && !atual.arquivo && !fundoVisivel && (
+          <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => {
+            setEstado((s) => ({ fundo: { link: s.atleta.link, ajuste: AJUSTE_PADRAO }, atleta: { link: undefined, ajuste: AJUSTE_PADRAO } }));
+            setMoveu(true); setAba('fundo');
+          }}>É foto do time? Usar no fundo</button>
+        )}
+        {erro && <p className="erro small" role="alert" style={{ margin: 0 }}>{erro}</p>}
         {!fundoVisivel && !atletaVisivel && <p className="muted small" style={{ margin: 0 }}>As fotos aparecem só para a família e a torcida do atleta.</p>}
         <div className="grade-2">
           <button type="button" className="btn btn-fantasma" onClick={onFechar} disabled={salvando}>Cancelar</button>
           <button type="button" className="btn btn-primario" disabled={salvando}
             onClick={async () => {
-              setSalvando(true);
+              setSalvando(true); setErro(null);
               try {
                 await onSalvar({
+                  atletaVaiParaFundo: moveu,
                   fundo: { arquivo: estado.fundo.arquivo, tirar: estado.fundo.tirar && !estado.fundo.link, ajuste: estado.fundo.ajuste },
                   atleta: { arquivo: estado.atleta.arquivo, tirar: estado.atleta.tirar && !estado.atleta.link, ajuste: estado.atleta.ajuste },
                 });
+              } catch (e) {
+                setErro(e instanceof Error && e.message ? e.message : 'Não consegui salvar. Confira a internet e tente de novo.');
               } finally { setSalvando(false); }
             }}>{salvando ? 'Salvando…' : 'Salvar'}</button>
         </div>
