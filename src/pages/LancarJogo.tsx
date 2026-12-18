@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Contador, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { EditorEscalacao } from '../components/Escalacao';
+import { meuPlano } from '../lib/pro';
 import { carregarGols, chaveDe, GolsDetalhados, salvarGols, type Autor, type MapaGols, type Opcao } from '../components/GolsDetalhados';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
@@ -76,6 +77,9 @@ export function LancarJogo() {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [golsDet, setGolsDet] = useState<MapaGols>({});
+  // "Como saíram os gols?" é do Modo Pro (o banco também confere)
+  const [contaPro, setContaPro] = useState(false);
+  useEffect(() => { meuPlano().then((p) => setContaPro(p.plano === 'pro')).catch(() => {}); }, []);
   useEffect(() => {
     if (erro) document.querySelector('.erro')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [erro]);
@@ -305,7 +309,7 @@ export function LancarJogo() {
       }
       await salvarEscalacao(idSalvo);
       // Como saíram os gols (opcional): uma falha aqui não desfaz o jogo já salvo
-      await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
+      if (contaPro) await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
         .catch((e) => console.warn('detalhes dos gols', e));
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
       if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
@@ -672,7 +676,7 @@ export function LancarJogo() {
       })}
 
 
-      <GolsDetalhados autores={autoresGols} opcoes={opcoesAssist} valor={golsDet} onChange={setGolsDet} />
+      {contaPro && <GolsDetalhados autores={autoresGols} opcoes={opcoesAssist} valor={golsDet} onChange={setGolsDet} />}
 
       <button type="button" className="btn btn-fantasma" aria-expanded={detalhes} onClick={() => setDetalhes(!detalhes)}>
         {detalhes ? '− Menos detalhes' : '+ Mais detalhes (cartões, craque, escalação, resenha, local, escudos)'}
