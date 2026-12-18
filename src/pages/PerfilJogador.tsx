@@ -18,6 +18,7 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, iniciais, POSICOES, type TemporadaAntiga } from '../lib/tipos';
 import { Trajetoria } from '../components/Trajetoria';
 import { PainelEstatisticas } from '../components/Painel';
+import { MomentoAtleta } from '../components/MomentoAtleta';
 import { SalaDoAtleta } from '../components/SalaDoAtleta';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { AjustarFoto } from '../components/AjustarFoto';
@@ -98,7 +99,6 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
     (!tempEf || g.data_hora.startsWith(tempEf))), d.jogos, d.participacoes, jogador.id);
   const nomesG = [jogador.apelido, jogador.nome, jogador.nome.split(' ')[0]];
   const r = resumir(linhas, jogador.data_nascimento, nomesG);
-  const rTime = resumir(doTime, jogador.data_nascimento, nomesG);
   const ehGoleiro = jogador.funcao === 'goleiro';
   const timeDe = (tid: string) => d.times.find((t) => t.id === tid);
   // campeonatos com jogos dele + campeonatos já encerrados dos times dele lançados só com a colocação (sem jogos)
@@ -130,7 +130,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
           </label>
         ) : <Avatar jogador={jogador} grande />}
         <div className="cresce" style={{ minWidth: 0 }}>
-          <h1 style={{ fontSize: 22 }}>{jogador.apelido || jogador.nome.split(' ')[0]}</h1>
+          <h1 className="nome-atleta">{jogador.apelido || jogador.nome.split(' ')[0]}</h1>
           {jogador.apelido && <p className="muted small">{jogador.nome}</p>}
           <p className="muted small">
             {natural} · {jogador.data_nascimento.slice(0, 4)}
@@ -169,29 +169,30 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
 
       {/* Abas */}
       <div className="abas" role="tablist">
-        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Estatísticas'], ['trofeus', 'Troféus']] as const).map(([k, v]) => (
+        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Números'], ['trofeus', 'Vitórias']] as const).map(([k, v]) => (
           <button key={k} role="tab" aria-selected={aba === k} className={'aba' + (aba === k ? ' ativa' : '')} onClick={() => setAba(k)}>{v}</button>
         ))}
       </div>
 
       {aba === 'resumo' && (
         <>
-          {ehGoleiro ? (
-            <div className="numeros">
-              <div className="numero"><b>{rTime.jogos}</b><span>Jogos</span></div>
-              <div className="numero"><b>{rTime.goleiro.defesas}</b><span>Defesas</span></div>
-              <div className="numero"><b>{rTime.goleiro.golsSofridos}</b><span>Sofridos</span></div>
-              <div className="numero"><b>{rTime.goleiro.semSofrer}</b><span>Sem sofrer</span></div>
-            </div>
-          ) : (
-            <div className="numeros">
-              <div className="numero"><b>{rTime.jogos}</b><span>Jogos</span></div>
-              <div className="numero"><b>{rTime.gols}</b><span>Gols</span>{rTime.golsPenaltis > 0 && <small className="numero-extra">{rTime.golsPenaltis} nos pênaltis</small>}</div>
-              <div className="numero"><b>{rTime.assistencias}</b><span>Assist.</span></div>
-              <div className="numero"><b>{rTime.cartoes}</b><span>Cartões</span></div>
-            </div>
-          )}
-          {rTime.extras.jogos > 0 && <p className="muted small" style={{ textAlign: 'center', marginTop: -6 }}>+ {rTime.extras.jogos} treino{rTime.extras.jogos > 1 ? 's' : ''}/pelada{rTime.extras.jogos > 1 ? 's' : ''} (fora das estatísticas)</p>}
+          <MomentoAtleta jogadorId={jogador.id} nascimento={jogador.data_nascimento} linhas={doTime} times={d.times} campeonatos={d.campeonatos}
+            familia={!!d.papeis[jogador.id]} goleiro={ehGoleiro} escudoAdversario={(n) => escudoDoAdversario(d, n)} onNumeros={() => setAba('estatisticas')}
+            depois={proximos[0] ? (
+                    <Link to={`/jogo/${proximos[0].id}`} className={'cartao clicavel pilha' + classeDecisivo(proximos[0].fase)} style={{ gap: 10 }}>
+                  <span className="selo">Próximo jogo</span>
+                  <SeloDecisivo fase={proximos[0].fase} />
+                  <SeloAgendado data={proximos[0].data_hora} />
+                  <Confronto jogo={proximos[0]} time={d.times.find((t) => t.id === proximos[0].time_id)} escudoAdversario={escudoDoAdversario(d, proximos[0].adversario)} />
+                  <AvisoSuspensao jogo={proximos[0]} d={d} so={jogador.id} />
+                </Link>
+            ) : editor && (
+              <Link to="/lancar" className="sem-proximo">
+                <Ic n="agenda" t={22} />
+                <span className="cresce"><b>Nenhum jogo marcado</b><br /><span className="pn-rotulo">Agende o próximo e a torcida recebe o aviso</span></span>
+                <span className="btn btn-primario btn-pequeno">Agendar</span>
+              </Link>
+            )} />
           {d.papeis[jogador.id] && <AtalhosPro jogadorId={jogador.id} responsavel={editor} />}
           {editor && (
             <section className="cartao pilha" style={{ gap: 10 }}>
@@ -234,35 +235,6 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
               </div>
             </section>
           )}
-
-          {proximos[0] && (
-            <Link to={`/jogo/${proximos[0].id}`} className={'cartao clicavel pilha' + classeDecisivo(proximos[0].fase)} style={{ gap: 10 }}>
-              <span className="selo">Próximo jogo</span>
-              <SeloDecisivo fase={proximos[0].fase} />
-              <SeloAgendado data={proximos[0].data_hora} />
-              <Confronto jogo={proximos[0]} time={d.times.find((t) => t.id === proximos[0].time_id)} escudoAdversario={escudoDoAdversario(d, proximos[0].adversario)} />
-              <AvisoSuspensao jogo={proximos[0]} d={d} so={jogador.id} />
-            </Link>
-          )}
-
-          {(() => {
-            const ultimo = [...doTime].reverse()[0];
-            if (!ultimo) return null;
-            return (
-              <Link to={`/jogo/${ultimo.jogo.id}`} className="cartao clicavel pilha" style={{ gap: 10 }}>
-                <span className="selo">Último jogo</span>
-                <Confronto jogo={ultimo.jogo} time={d.times.find((t) => t.id === ultimo.jogo.time_id)} escudoAdversario={escudoDoAdversario(d, ultimo.jogo.adversario)} />
-                {(golsDoJogador(ultimo.jogo, ultimo.part) > 0 || ultimo.part.assistencias > 0 || ultimo.part.craque_do_jogo) && (
-                  <p className="small" style={{ textAlign: 'center' }}>
-                    {ultimo.part.craque_do_jogo && 'Craque do jogo · '}
-                    {golsDoJogador(ultimo.jogo, ultimo.part) > 0 && `${golsDoJogador(ultimo.jogo, ultimo.part)} gol${golsDoJogador(ultimo.jogo, ultimo.part) > 1 ? 's' : ''} `}
-                    {ultimo.part.assistencias > 0 && `· ${ultimo.part.assistencias} assist.`}
-                  </p>
-                )}
-              </Link>
-            );
-          })()}
-
 
           {todas.length === 0 && (
             <div className="vazio">
@@ -529,23 +501,23 @@ function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { joga
 function AtalhosPro({ jogadorId, responsavel }: { jogadorId: string; responsavel: boolean }) {
   const pro = useFamiliaPro(jogadorId);
   if (pro === null || (!pro && !responsavel)) return null;
-  const itens: [string, string, string][] = [
-    ['card', 'Card do craque', 'Cartão dourado da temporada'],
-    ['estatisticas-pro', 'Estatísticas avançadas', 'Gols por mês e como saíram'],
-    ['conquistas', 'Conquistas', 'Medalhas da temporada'],
-    ['diario', 'Diário do atleta', 'Como foi cada jogo'],
-  ];
+  const para = (rota: string) => (pro ? `/jogador/${jogadorId}/${rota}` : '/planos');
   return (
     <section className="pilha" style={{ gap: 8 }}>
-      <p className="small"><b>Modo Pro</b> <span className="selo-pro">PRO</span></p>
-      <div className="pro-atalhos">
-        {itens.map(([rota, nome, desc]) => (
-          <Link key={rota} to={pro ? `/jogador/${jogadorId}/${rota}` : '/planos'} className="pro-atalho" style={{ textDecoration: 'none' }}>
-            <b>{nome}</b><small>{desc}</small>
+      <div className="pn-topo"><b>Modo Pro</b><span className="selo-pro">PRO</span></div>
+      <div className="atalhos-pro">
+        <Link to={para('card')} className="atalho-pro dourado">
+          <Ic n="estrela" t={26} /><b>Card do craque</b><small>Pôster da temporada</small>
+        </Link>
+        <Link to={para('diario')} className="atalho-pro">
+          <Ic n="documento" t={26} /><b>Diário</b><small>Como foi cada jogo</small>
+        </Link>
+        {responsavel && (
+          <Link to={pro ? '/conta' : '/planos'} className="atalho-pro">
+            <Ic n="usuarios" t={26} /><b>Família e torcida</b><small>Quem acompanha</small>
           </Link>
-        ))}
+        )}
       </div>
-      {pro && responsavel && <Link to="/conta" className="btn btn-fantasma btn-pequeno">Família e torcida</Link>}
     </section>
   );
 }
