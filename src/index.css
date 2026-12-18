@@ -605,3 +605,48 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .etiqueta-vde.V { background: var(--vitoria); } .etiqueta-vde.E { background: var(--empate); } .etiqueta-vde.D { background: var(--derrota); }
 .gol-detalhe { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
 .gol-detalhe:first-of-type { border-top: 0; }
+
+/* ===================== Painel de estatísticas (dashboard) ===================== */
+.pn-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pn-kpis > div { background: var(--surface); border-radius: 14px; padding: 12px 4px 10px; text-align: center; }
+.pn-kpis b { display: block; font-family: var(--display); font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.pn-kpis span { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.pn-kpis .ouro b { color: var(--ouro); }
+.pn-caixa { display: block; background: var(--surface); border-radius: 14px; padding: 14px; color: inherit; text-decoration: none; }
+.pn-linha { display: flex; align-items: center; gap: 14px; }
+.pn-linha > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pn-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pn-rotulo { font-size: 12px; color: var(--text-muted); }
+.pn-grande { font-family: var(--display); font-size: 32px; font-weight: 800; line-height: 1; }
+.pn-medio { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; }
+.pn-anel { width: 88px; height: 88px; flex: none; }
+.pn-anel circle { fill: none; stroke-width: 4; }
+.pn-anel .fundo { stroke: var(--surface-2); }
+.pn-anel .valor { stroke: var(--ouro); stroke-linecap: round; }
+.pn-anel text { fill: var(--text); font-family: var(--display); font-weight: 800; font-size: 10px; }
+.pn-vde { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 8px; background: var(--surface-2); }
+.pn-vde i { display: block; }
+.pn-vde .v { background: var(--vitoria); } .pn-vde .e { background: var(--empate); } .pn-vde .d { background: var(--derrota); }
+.pn-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+.pn-legenda b { color: var(--text); }
+.c-gol { color: var(--ouro); } .c-ast { color: #5b9bff; }
+.pn-barras { display: flex; align-items: flex-end; gap: 6px; height: 130px; margin-top: 10px; }
+.pn-barras > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.pn-barras b { font-size: 11px; }
+.pn-barras small { font-size: 10px; color: var(--text-muted); }
+.pilha-barra { width: 72%; max-width: 34px; display: flex; flex-direction: column-reverse; border-radius: 5px 5px 0 0; overflow: hidden; min-height: 3px; background: var(--surface-2); }
+.pilha-barra i { display: block; flex-basis: 0; }
+.pilha-barra .g { background: var(--ouro); } .pilha-barra .a { background: #5b9bff; }
+.pn-tabela { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.pn-tabela th { font-size: 11px; font-weight: 600; color: var(--text-muted); text-align: right; padding: 4px 0 6px 8px; }
+.pn-tabela th:first-child, .pn-tabela td:first-child { text-align: left; padding-left: 0; }
+.pn-tabela td { text-align: right; padding: 8px 0 8px 8px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.pn-tabela tr { cursor: pointer; }
+.pn-pro { font-size: 10px; font-weight: 700; color: var(--ouro); background: rgba(212, 169, 60, 0.16); border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
+.pn-comp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.pn-comp > div { display: flex; flex-direction: column; gap: 3px; }
+.pn-comp .sobe { color: var(--vitoria); font-size: 12px; font-weight: 600; }
+.pn-comp .desce { color: var(--derrota); font-size: 12px; font-weight: 600; }
+.pn-comp .igual { color: var(--text-muted); font-size: 12px; }
+.pn-trava { display: flex; flex-direction: column; gap: 2px; border: 1px dashed rgba(212, 169, 60, 0.45); }
+.pn-trava .pn-rotulo { color: var(--ouro); font-weight: 700; }

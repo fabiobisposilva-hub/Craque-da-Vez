@@ -7,7 +7,7 @@ import { categoriaNatural, temporadaAtual } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { contaNasEstatisticas } from '../lib/tipos';
-import { configPagamento, ehErroPro, iniciarAssinatura, precoTexto, useFamiliaPro, type ConfigPagamento } from '../lib/pro';
+import { TIPO_GOL, configPagamento, ehErroPro, iniciarAssinatura, precoTexto, useFamiliaPro, type ConfigPagamento } from '../lib/pro';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { CONTATO_WHATSAPP_LINK } from './contato';
 
@@ -280,7 +280,6 @@ interface RespEst {
   extras: { jogos: number; gols: number };
 }
 const MESES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-export const TIPO_GOL: Record<string, string> = { pe_direito: 'Pé direito', pe_esquerdo: 'Pé esquerdo', cabeca: 'Cabeça', falta: 'Falta', penalti: 'Pênalti', outro: 'Outro', sem_info: 'Sem detalhe' };
 
 export function EstatisticasPro() {
   const { id = '' } = useParams();
