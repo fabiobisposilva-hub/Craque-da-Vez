@@ -157,7 +157,7 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
 }
 
 /** Recorte: tira as bordas transparentes em volta do atleta. */
-function aparar(img: HTMLImageElement): HTMLCanvasElement {
+export function aparar(img: HTMLImageElement): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
   let p: Uint8ClampedArray;
@@ -255,6 +255,14 @@ function textoMetal(x: CanvasRenderingContext2D, t: string, px: number, py: numb
   return tam;
 }
 
+/** Onde o atleta recortado fica no card (1080×1350): usado no desenho e na prévia do arrasto. */
+export function caixaDoAtleta(largura: number, altura: number, aj: { x: number; y: number; zoom: number }) {
+  const W = 1080, H = 1350, topo = 300, visivel = 0.6;
+  const k = Math.min((H - topo) / (altura * visivel), (W * 1.05) / largura) * aj.zoom;
+  const w = largura * k, h = altura * k;
+  return { x: W * 0.6 - w / 2 + aj.x, y: topo + aj.y, w, h };
+}
+
 export async function gerarCard(d: DadosCard): Promise<Blob> {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -282,12 +290,9 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     // só o atleta: corta as sobras transparentes e põe de corpo inteiro, com brilho na cor do modelo
     const corpo = aparar(rec);
     // como pôster de atleta: grande, do peito/cintura para cima, saindo por baixo do card
-    const topo = 300, visivel = 0.6;
-    const aj = d.ajuste ?? { x: 0, y: 0, zoom: 1 };
-    const k = Math.min((H - topo) / (corpo.height * visivel), (W * 1.05) / corpo.width) * aj.zoom;
-    const cw = corpo.width * k, ch = corpo.height * k;
+    const cx = caixaDoAtleta(corpo.width, corpo.height, d.ajuste ?? { x: 0, y: 0, zoom: 1 });
     x.save(); x.shadowColor = m.cor[0]; x.shadowBlur = 45;
-    x.drawImage(corpo, W * 0.6 - cw / 2 + aj.x, topo + aj.y, cw, ch); x.restore();
+    x.drawImage(corpo, cx.x, cx.y, cx.w, cx.h); x.restore();
   } else if (foto) {
     const aw = 820, ah = 980, ax = W * 0.58 - aw / 2, ay = baseAtleta - ah + 120;
     const o = document.createElement('canvas'); o.width = aw; o.height = ah;

@@ -7,11 +7,12 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { golsDoJogador, type Linha } from '../lib/estatisticas';
 import { CompartilharArte } from './CompartilharArte';
 import { Medalhas } from './Medalhas';
+import { EditorFotosTitulo, estiloAjuste, lerAjuste, type ResultadoFotos } from './FotosTitulo';
 import { temporadaAtual } from '../lib/categorias';
 import { gerarArteCampeao, type Colocacao } from '../lib/artes';
 import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
-type Foto = { chave: string; caminho: string };
+type Foto = { chave: string; caminho: string; ajuste?: unknown };
 
 /** Aba "Sala de troféus" do atleta: números, títulos/vices por ano, títulos do time e prêmios individuais. */
 export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas, antigas, nomeDoTime, podeEditar, timeDe }: {
@@ -24,11 +25,13 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
   const [links, setLinks] = useState<Record<string, string>>({});
   const [aberta, setAberta] = useState<string | null>(null);
   const [verCraque, setVerCraque] = useState(false);
+  const [editando, setEditando] = useState<Campeonato | null>(null);
+  const [verFundo, setVerFundo] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   async function carregar() {
-    const { data } = await supabase.from('trofeu_fotos').select('chave, caminho').eq('jogador_id', jogadorId);
+    const { data } = await supabase.from('trofeu_fotos').select('chave, caminho, ajuste').eq('jogador_id', jogadorId);
     const lista = (data as Foto[]) ?? [];
     setFotos(lista);
     setLinks(await linksDasFotos(lista.map((f) => f.caminho)));
@@ -43,6 +46,25 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
       if (error) throw error;
       await carregar();
     } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviando(null); }
+  }
+  async function salvarFotosTitulo(c: Campeonato, r: ResultadoFotos) {
+    setErro(null);
+    try {
+      for (const [lado, chave] of [['fundo', 'fundo:' + c.id], ['atleta', 'camp:' + c.id]] as const) {
+        const o = r[lado];
+        if (o.tirar) { await supabase.from('trofeu_fotos').delete().match({ jogador_id: jogadorId, chave }); continue; }
+        if (o.arquivo) {
+          const caminho = await enviarFotoTrofeu(jogadorId, o.arquivo);
+          const { error } = await supabase.from('trofeu_fotos').upsert({ jogador_id: jogadorId, chave, caminho, ajuste: o.ajuste, enviado_em: new Date().toISOString() });
+          if (error) throw error;
+        } else if (fotos.some((f) => f.chave === chave)) {
+          const { error } = await supabase.from('trofeu_fotos').update({ ajuste: o.ajuste }).match({ jogador_id: jogadorId, chave });
+          if (error) throw error;
+        }
+      }
+      setEditando(null);
+      await carregar();
+    } catch (e) { setErro(mensagemDeErro(e)); }
   }
   async function tirarFoto(chave: string) {
     if (!confirm('Tirar a foto deste troféu?')) return;
@@ -80,6 +102,7 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
     ...Array<'ouro'>(Math.min(nTit, 4)).fill('ouro'), ...Array<'prata'>(Math.min(nVice, 2)).fill('prata'), ...Array<'bronze'>(Math.min(nTerc, 2)).fill('bronze'),
   ];
   const fotoDe = (chave: string) => { const f = fotos.find((x) => x.chave === chave); return f ? links[f.caminho] : undefined; };
+  const ajusteDe = (chave: string) => lerAjuste(fotos.find((x) => x.chave === chave)?.ajuste);
   const rotulo = (s: string) => (s === 'campeao' ? 'Campeão' : s === 'vice' ? 'Vice' : '3º lugar');
 
   return (
@@ -102,20 +125,31 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
         <div className="vit-grade">
           {titulos.map((c) => {
             const foto = fotoDe('camp:' + c.id);
+            const fundo = fotoDe('fundo:' + c.id);
             const t = timeDe?.(c.time_id);
             return (
-              <div key={c.id} className={'vit vit-' + c.situacao}>
-                {foto ? <img className="vit-fundo" src={foto} alt="" loading="lazy" /> : (
+              <div key={c.id} className={'vit vit-' + c.situacao + (foto ? ' vit-com-mini' : '')}>
+                {fundo ? <div className="vit-fundo"><img src={fundo} alt="" loading="lazy" style={estiloAjuste(ajusteDe('fundo:' + c.id))} /></div> : (
                   <div className="vit-fundo vit-sem-foto" style={{ ['--cor' as string]: t?.cor ?? '#1f3f6b' }}>
-                    {t?.escudo_url && <img src={t.escudo_url} alt="" loading="lazy" />}
+                    {t?.escudo_url && !foto && <img src={t.escudo_url} alt="" loading="lazy" />}
                   </div>
+                )}
+                {foto && (
+                  <button type="button" className="vit-mini" aria-label="Ver a foto do atleta" onClick={() => { setVerFundo(false); setAberta('camp:' + c.id); }}>
+                    <img src={foto} alt="" loading="lazy" style={estiloAjuste(ajusteDe('camp:' + c.id))} />
+                    <span aria-hidden="true">⤢</span>
+                  </button>
                 )}
                 <div className="vit-texto">
                   <span className="vit-tag"><Ic n={c.situacao === 'campeao' ? 'trofeu' : 'medalha'} t={13} /> {rotulo(c.situacao).toUpperCase()} · {c.temporada}</span>
                   <Link to={`/campeonato/${c.id}`} className="vit-nome">{c.nome}</Link>
                   <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
                   <div className="vit-acoes">
-                    {miniatura('camp:' + c.id)}
+                    {podeEditar && (
+                      <button type="button" className="trofeu-mini" onClick={() => setEditando(c)}>
+                        <Ic n={foto || fundo ? 'editar' : 'camera'} t={14} /> {foto || fundo ? 'Ajustar fotos' : 'Pôr fotos'}
+                      </button>
+                    )}
                     <CompartilharArte rotulo={<><Ic n="compartilhar" t={14} /> Arte</>} classe="trofeu-mini" nomeArquivo={`craque-da-vez-${c.nome}.jpg`}
                       fotoSugerida={foto ?? null}
                       montar={async (fotoArte) => {
@@ -171,18 +205,36 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
       )}
 
       <Medalhas jogadorId={jogadorId} anos={anosMedalhas} responsavel={podeEditar} />
+      {editando && (
+        <EditorFotosTitulo titulo={editando.nome} sub={`${rotulo(editando.situacao)} · ${editando.temporada}`}
+          fundo={{ link: fotoDe('fundo:' + editando.id), ajuste: ajusteDe('fundo:' + editando.id) }}
+          atleta={{ link: fotoDe('camp:' + editando.id), ajuste: ajusteDe('camp:' + editando.id) }}
+          onSalvar={(r) => salvarFotosTitulo(editando, r)} onFechar={() => setEditando(null)} />
+      )}
       <Erro msg={erro} />
 
       {aberta && (() => {
         const f = fotos.find((x) => x.chave === aberta);
-        return f && links[f.caminho] ? (
+        const titulo = aberta.startsWith('camp:') ? campeonatos.find((c) => 'camp:' + c.id === aberta) : undefined;
+        const fundo = titulo ? fotoDe('fundo:' + titulo.id) : undefined;
+        const mostrar = verFundo && fundo ? fundo : f && links[f.caminho];
+        return mostrar ? (
           <div className="ajustar-foto" role="dialog" aria-modal="true" onClick={() => setAberta(null)}>
-            <div className="pilha" style={{ alignItems: 'center', gap: 10 }} onClick={(e) => e.stopPropagation()}>
-              <img src={links[f.caminho]} alt="Foto da conquista" style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 14 }} />
+            <div className="pilha" style={{ alignItems: 'center', gap: 10, width: '100%', maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+              <img src={mostrar} alt="Foto da conquista" className="vit-grande" />
+              {titulo && (
+                <div style={{ textAlign: 'center' }}>
+                  <b className="vit-grande-nome">{apelido} · {rotulo(titulo.situacao)}</b>
+                  <small className="muted">{titulo.nome} {titulo.temporada} · {nomeDoTime(titulo.time_id)}</small>
+                </div>
+              )}
               <div className="grade-2" style={{ width: '100%' }}>
-                {podeEditar ? <button className="btn btn-fantasma" onClick={() => tirarFoto(aberta)}><Ic n="lixeira" t={16} /> Tirar foto</button> : <span />}
+                {titulo
+                  ? (fundo ? <button className="btn btn-fantasma" onClick={() => setVerFundo(!verFundo)}><Ic n="imagem" t={16} /> {verFundo ? 'Foto do atleta' : 'Foto do time'}</button> : <span />)
+                  : podeEditar ? <button className="btn btn-fantasma" onClick={() => tirarFoto(aberta)}><Ic n="lixeira" t={16} /> Tirar foto</button> : <span />}
                 <button className="btn btn-primario" onClick={() => setAberta(null)}>Fechar</button>
               </div>
+              <small className="muted">Toque fora para fechar</small>
             </div>
           </div>
         ) : null;

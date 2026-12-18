@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EscolherImagem, Erro, Topo, dataCurta } from '../components/Comuns';
 import { compartilharImagem } from '../lib/cartaoJogo';
-import { gerarCard, MODELOS_CARD } from '../lib/cardCraque';
+import { aparar, caixaDoAtleta, gerarCard, MODELOS_CARD } from '../lib/cardCraque';
 import { categoriaNatural, temporadaAtual } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
@@ -134,6 +134,21 @@ export function CardDoCraque() {
   // posição do atleta no card: arrastar a prévia move, a barra aumenta/diminui
   const [ajuste, setAjuste] = useState({ x: 0, y: 0, zoom: 1 });
   const [arrasto, setArrasto] = useState<{ x: number; y: number; dx: number; dy: number; k: number } | null>(null);
+  // o atleta recortado e aparado, para mostrar enquanto arrasta
+  const [fantasma, setFantasma] = useState<{ url: string; w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (!recorte) { setFantasma(null); return; }
+    let vivo = true, url = '';
+    (async () => {
+      const i = new Image(); i.src = recorte; await i.decode();
+      const c = aparar(i);
+      const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      if (!b || !vivo) return;
+      url = URL.createObjectURL(b);
+      setFantasma({ url, w: c.width, h: c.height });
+    })().catch(() => {});
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+  }, [recorte]);
   async function recortar(f: Blob) {
     setErro(null); setEtapa('Preparando…');
     try {
@@ -234,13 +249,19 @@ export function CardDoCraque() {
             </div>
             <Erro msg={erro} />
             {img ? (
-              <img src={img.url} alt={`Card de ${j.apelido}`} draggable={false}
-                style={{ width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 18, touchAction: recorte ? 'none' : undefined, cursor: recorte ? 'grab' : undefined,
-                  transform: arrasto ? `translate(${arrasto.dx}px, ${arrasto.dy}px)` : undefined, opacity: arrasto ? 0.85 : 1 }}
+              <div className="card-palco" style={{ touchAction: recorte ? 'none' : undefined, cursor: recorte ? 'grab' : undefined }}
                 onPointerDown={(e) => { if (!recorte) return; e.currentTarget.setPointerCapture(e.pointerId); setArrasto({ x: e.clientX, y: e.clientY, dx: 0, dy: 0, k: 1080 / e.currentTarget.clientWidth }); }}
-                onPointerMove={(e) => { if (arrasto) setArrasto({ ...arrasto, dx: e.clientX - arrasto.x, dy: e.clientY - arrasto.y }); }}
+                onPointerMove={(e) => { if (arrasto) { e.preventDefault(); setArrasto({ ...arrasto, dx: e.clientX - arrasto.x, dy: e.clientY - arrasto.y }); } }}
                 onPointerUp={() => { if (!arrasto) return; const a = arrasto; setArrasto(null); if (Math.abs(a.dx) + Math.abs(a.dy) > 2) setAjuste((v) => ({ ...v, x: v.x + a.dx * a.k, y: v.y + a.dy * a.k })); }}
-                onPointerCancel={() => setArrasto(null)} />
+                onPointerCancel={() => setArrasto(null)}>
+                <img src={img.url} alt={`Card de ${j.apelido}`} draggable={false} style={{ opacity: arrasto && fantasma ? 0.6 : 1 }} />
+                {arrasto && fantasma && (() => {
+                  // o card fica parado; só o atleta acompanha o dedo
+                  const c = caixaDoAtleta(fantasma.w, fantasma.h, { ...ajuste, x: ajuste.x + arrasto.dx * arrasto.k, y: ajuste.y + arrasto.dy * arrasto.k });
+                  return <img src={fantasma.url} alt="" draggable={false} className="card-fantasma"
+                    style={{ left: `${(c.x / 1080) * 100}%`, top: `${(c.y / 1350) * 100}%`, width: `${(c.w / 1080) * 100}%` }} />;
+                })()}
+              </div>
             ) : <p className="muted">Montando o card…</p>}
             {img && recorte && (
               <div className="pilha" style={{ gap: 6 }}>

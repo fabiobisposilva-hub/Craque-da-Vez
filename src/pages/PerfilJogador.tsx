@@ -169,7 +169,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
 
       {/* Abas */}
       <div className="abas" role="tablist">
-        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Números'], ['trofeus', 'Vitórias']] as const).map(([k, v]) => (
+        {([['resumo', 'Resumo'], ['jogos', 'Jogos'], ['estatisticas', 'Estatística'], ['trofeus', 'Títulos']] as const).map(([k, v]) => (
           <button key={k} role="tab" aria-selected={aba === k} className={'aba' + (aba === k ? ' ativa' : '')} onClick={() => setAba(k)}>{v}</button>
         ))}
       </div>

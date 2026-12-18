@@ -758,3 +758,39 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .md span { font-size: 11px; color: var(--text-muted); }
 .md.falta svg { opacity: 0.3; filter: grayscale(1); }
 .md.nova b { color: #f3d27a; }
+
+/* Fotos do título: fundo do time + miniatura do atleta */
+.vit-fundo { overflow: hidden; }
+div.vit-fundo > img { display: block; }
+.vit-mini { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 84px; aspect-ratio: 3 / 4; padding: 0; border-radius: 13px; overflow: hidden;
+  border: 3px solid #f3d27a; background: #0b2038; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6); transform: rotate(3deg); cursor: zoom-in; }
+.vit-mini img { display: block; }
+.vit-mini span { position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ouro); color: #1a1200;
+  display: grid; place-items: center; font-size: 12px; font-weight: 900; }
+.vit:not(.vit-campeao) .vit-mini { width: 54px; right: 8px; top: 8px; bottom: auto; border-width: 2px; }
+.vit:not(.vit-campeao) .vit-mini span { display: none; }
+.vit-campeao.vit-com-mini .vit-texto { padding-right: 108px; }
+.vit-grande { width: 100%; max-height: 66vh; object-fit: contain; border-radius: 16px; box-shadow: 0 0 0 3px #f3d27a; background: #000; }
+.vit-grande-nome { display: block; font-family: var(--display); font-size: 22px; font-weight: 800; text-transform: uppercase; }
+.ft-editor { gap: 12px; max-width: 380px; width: 100%; max-height: 94dvh; overflow-y: auto; }
+.ft-abas { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); }
+.ft-abas button { flex: 1; padding: 8px 4px; border: 0; border-radius: 9px; background: none; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.ft-abas button[aria-selected='true'] { background: var(--text); color: var(--bg); font-weight: 700; }
+.ft-moldura { position: relative; overflow: hidden; border-radius: 18px; background: #0e2541; outline: 2px dashed #f3d27a; outline-offset: 3px;
+  user-select: none; cursor: grab; overscroll-behavior: contain; }
+.ft-m-fundo { width: 100%; aspect-ratio: 16 / 10; }
+.ft-m-atleta { width: 62%; aspect-ratio: 3 / 4; align-self: center; }
+.ft-moldura > img { display: block; pointer-events: none; }
+.ft-grade { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px); background-size: 33.33% 33.33%; }
+.ft-guia { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: flex-end; padding: 12px;
+  background: linear-gradient(180deg, transparent 45%, rgba(1, 22, 44, 0.8)); }
+.ft-guia span { font-family: var(--display); font-weight: 800; font-size: 20px; opacity: 0.85; }
+.ft-lugar-mini { position: absolute; right: 12px; bottom: 12px; width: 26%; aspect-ratio: 3 / 4; border-radius: 12px; border: 2px dashed rgba(255,255,255,.6); pointer-events: none; }
+.ft-vazio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  padding: 16px; color: var(--text-muted); font-size: 13px; cursor: pointer; }
+.vit-campeao { aspect-ratio: 16 / 10; }
+/* Card do craque: o card fica parado e só o atleta acompanha o dedo */
+.card-palco { position: relative; width: 100%; max-width: 420px; align-self: center; border-radius: 18px; overflow: hidden; user-select: none; overscroll-behavior: contain; }
+.card-palco > img:first-child { display: block; width: 100%; transition: opacity 0.15s; }
+.card-fantasma { position: absolute; max-width: none; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5)); }
