@@ -650,3 +650,15 @@ input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.
 .pn-comp .igual { color: var(--text-muted); font-size: 12px; }
 .pn-trava { display: flex; flex-direction: column; gap: 2px; border: 1px dashed rgba(212, 169, 60, 0.45); }
 .pn-trava .pn-rotulo { color: var(--ouro); font-weight: 700; }
+/* Trajetória no estilo do painel */
+.traj-total { font-family: var(--display); font-size: 64px; font-weight: 800; line-height: 0.9; color: var(--ouro); flex: none; min-width: 64px; text-align: center; }
+.traj-sub { font-size: 14px; font-weight: 600; }
+.traj-carreira .traj-legenda { margin-top: 4px; font-size: 12px; }
+.traj-anos { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.traj-ano { display: grid; grid-template-columns: 44px minmax(0, 1fr) 30px; align-items: center; gap: 10px; }
+.traj-ano > span { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.traj-ano > b { font-family: var(--display); font-size: 22px; font-weight: 800; text-align: right; }
+.traj-trilho { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.traj-cheio { height: 100%; display: flex; border-radius: 7px; overflow: hidden; }
+.traj-cheio i { display: block; flex-basis: 0; }
+.pn-topo .traj-cresc { padding: 3px 9px; font-size: 11px; }
