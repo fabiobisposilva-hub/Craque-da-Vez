@@ -6,6 +6,8 @@ import { enviarFotoTrofeu, linksDasFotos } from '../lib/imagens';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { golsDoJogador, type Linha } from '../lib/estatisticas';
 import { CompartilharArte } from './CompartilharArte';
+import { Medalhas } from './Medalhas';
+import { temporadaAtual } from '../lib/categorias';
 import { gerarArteCampeao, type Colocacao } from '../lib/artes';
 import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
@@ -57,11 +59,6 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
   const nVice = titulos.filter((c) => c.situacao === 'vice').length + antigas.reduce((s, a) => s + a.vices, 0);
   const nPremios = premios.length + craques.length;
 
-  const porAno = new Map<number, { t: number; v: number }>();
-  const conta = (ano: number, t: number, v: number) => { const x = porAno.get(ano) ?? { t: 0, v: 0 }; x.t += t; x.v += v; porAno.set(ano, x); };
-  for (const c of titulos) conta(c.temporada, c.situacao === 'campeao' ? 1 : 0, c.situacao === 'vice' ? 1 : 0);
-  for (const a of antigas) if (a.titulos || a.vices) conta(a.ano, a.titulos, a.vices);
-  const anos = [...porAno].sort((a, b) => a[0] - b[0]);
 
   const miniatura = (chave: string) => {
     const f = fotos.find((x) => x.chave === chave);
@@ -77,86 +74,103 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
     );
   };
 
+  const nTerc = titulos.filter((c) => c.situacao === 'terceiro').length;
+  const anosMedalhas = [...new Set([temporadaAtual(), ...linhas.map((l) => Number(l.jogo.data_hora.slice(0, 4)))])].sort((x, y) => y - x);
+  const tacas: ('ouro' | 'prata' | 'bronze')[] = [
+    ...Array<'ouro'>(Math.min(nTit, 4)).fill('ouro'), ...Array<'prata'>(Math.min(nVice, 2)).fill('prata'), ...Array<'bronze'>(Math.min(nTerc, 2)).fill('bronze'),
+  ];
+  const fotoDe = (chave: string) => { const f = fotos.find((x) => x.chave === chave); return f ? links[f.caminho] : undefined; };
+  const rotulo = (s: string) => (s === 'campeao' ? 'Campeão' : s === 'vice' ? 'Vice' : '3º lugar');
+
   return (
     <>
-      <div className="numeros numeros-3">
-        <div className="numero"><b>{nTit}</b><span>Título{nTit === 1 ? '' : 's'}</span></div>
-        <div className="numero"><b style={{ color: '#c8d2e1' }}>{nVice}</b><span>Vice{nVice === 1 ? '' : 's'}</span></div>
-        <div className="numero"><b style={{ color: 'var(--traj-society)' }}>{nPremios}</b><span>Prêmio{nPremios === 1 ? '' : 's'}</span></div>
-      </div>
+      <section className="estante">
+        <h2>Sala das vitórias</h2>
+        <div className="estante-tacas" aria-hidden="true">
+          {tacas.length ? tacas.map((m, i) => <Taca key={i} metal={m} grande={i === 0 && m === 'ouro'} />) : <Taca metal="vazia" />}
+        </div>
+        <div className="estante-prat" />
+        <div className="estante-cont">
+          <div className="ouro"><b>{nTit}</b><span>título{nTit === 1 ? '' : 's'}</span></div>
+          <div className="prata"><b>{nVice}</b><span>vice{nVice === 1 ? '' : 's'}</span></div>
+          {nTerc > 0 && <div className="bronze"><b>{nTerc}</b><span>3º lugar</span></div>}
+          <div><b>{nPremios}{craques.length && !premios.length ? '×' : ''}</b><span>{premios.length ? 'prêmios' : 'craque'}</span></div>
+        </div>
+      </section>
 
-      {anos.length > 0 && (
-        <section className="cartao pilha">
-          <span className="selo">Títulos / vices por ano</span>
-          <div className="trofeus-anos">
-            {anos.map(([ano, x]) => <div key={ano}><span className="muted small">{ano}</span><b className="num">{x.t} / {x.v}</b></div>)}
-          </div>
+      {titulos.length ? (
+        <div className="vit-grade">
+          {titulos.map((c) => {
+            const foto = fotoDe('camp:' + c.id);
+            const t = timeDe?.(c.time_id);
+            return (
+              <div key={c.id} className={'vit vit-' + c.situacao}>
+                {foto ? <img className="vit-fundo" src={foto} alt="" loading="lazy" /> : (
+                  <div className="vit-fundo vit-sem-foto" style={{ ['--cor' as string]: t?.cor ?? '#1f3f6b' }}>
+                    {t?.escudo_url && <img src={t.escudo_url} alt="" loading="lazy" />}
+                  </div>
+                )}
+                <div className="vit-texto">
+                  <span className="vit-tag"><Ic n={c.situacao === 'campeao' ? 'trofeu' : 'medalha'} t={13} /> {rotulo(c.situacao).toUpperCase()} · {c.temporada}</span>
+                  <Link to={`/campeonato/${c.id}`} className="vit-nome">{c.nome}</Link>
+                  <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
+                  <div className="vit-acoes">
+                    {miniatura('camp:' + c.id)}
+                    <CompartilharArte rotulo={<><Ic n="compartilhar" t={14} /> Arte</>} classe="trofeu-mini" nomeArquivo={`craque-da-vez-${c.nome}.jpg`}
+                      fotoSugerida={foto ?? null}
+                      montar={async (fotoArte) => {
+                        const ls = linhas.filter((l) => l.jogo.campeonato_id === c.id);
+                        const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
+                        return {
+                          imagem: await gerarArteCampeao({ foto: fotoArte, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
+                            colocacao: c.situacao as Colocacao, jogos: ls.length, gols: ls.reduce((s2, l) => s2 + golsDoJogador(l.jogo, l.part), 0), craque: ls.filter((l) => l.part.craque_do_jogo).length }),
+                          texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+                        };
+                      }}
+                      recortar={async (recorte) => {
+                        const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
+                        return {
+                          imagem: await (await import('../lib/arteCampeao')).gerarArteCampeaoRecorte({ recorte, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria,
+                            campeonato: c.nome, temporada: c.temporada, colocacao: c.situacao as Colocacao, escudoTime: t?.escudo_url, corTime: t?.cor }),
+                          texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
+                        };
+                      }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : <p className="muted small" style={{ textAlign: 'center' }}>Quando um campeonato terminar com título, marque “Campeão” na tela do campeonato e o troféu entra na estante.</p>}
+
+      {craques.length > 0 && (
+        <button type="button" className="pn-caixa vit-craque" onClick={() => setVerCraque(!verCraque)}>
+          <b className="pn-grande">{craques.length}×</b>
+          <span className="cresce"><b>Craque da partida</b><br /><span className="pn-rotulo">Último: {craques[0].jogo.gols_pro} × {craques[0].jogo.gols_contra} {craques[0].jogo.adversario}</span></span>
+          <span className="pn-rotulo">{verCraque ? 'fechar' : 'ver ›'}</span>
+        </button>
+      )}
+      {verCraque && craques.map((l) => (
+        <Link key={l.jogo.id} to={`/jogo/${l.jogo.id}`} className="muted small premio-jogo">{dataCurta(l.jogo.data_hora)} · {l.jogo.gols_pro}×{l.jogo.gols_contra} {l.jogo.adversario}</Link>
+      ))}
+
+      {premios.length > 0 && (
+        <section className="pn-caixa pilha" style={{ gap: 4 }}>
+          <span className="pn-rotulo">Prêmios individuais</span>
+          {premios.map((p) => {
+            const c = campeonatos.find((x) => x.id === p.campeonato_id);
+            return (
+              <div key={p.id} className="premio-linha">
+                <span className="premio-icone"><Ic n={iconeDoPremio(p.tipo)} t={22} /></span>
+                <span className="cresce"><b>{nomePremio(p)}</b><small className="muted"> · {c ? `${c.nome} ${c.temporada}` : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gols` : ''}</small></span>
+                {miniatura('premio:' + p.id)}
+              </div>
+            );
+          })}
         </section>
       )}
 
-      <section className="cartao pilha">
-        <span className="selo">Títulos do time</span>
-        {titulos.length ? (
-          <div className="trofeus">
-            {titulos.map((c) => (
-              <div key={c.id} className={'trofeu ' + (c.situacao === 'campeao' ? 'trofeu-campeao' : c.situacao === 'vice' ? 'trofeu-vice' : 'trofeu-terceiro')}>
-                <span className="trofeu-icone"><Ic n={c.situacao === 'campeao' ? 'trofeu' : 'medalha'} t={40} /></span>
-                <Link to={`/campeonato/${c.id}`} className="trofeu-titulo" style={{ color: 'inherit' }}>{c.nome}</Link>
-                <small>{c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice' : '3º lugar'} · {c.temporada}</small>
-                <small>{nomeDoTime(c.time_id)}{c.categoria ? ` · ${c.categoria}` : ''}</small>
-                {miniatura('camp:' + c.id)}
-                <CompartilharArte rotulo={<><Ic n="compartilhar" t={15} /> Arte</>} classe="trofeu-mini" nomeArquivo={`craque-da-vez-${c.nome}.jpg`}
-                  fotoSugerida={(() => { const f = fotos.find((x) => x.chave === 'camp:' + c.id); return f ? links[f.caminho] : null; })()}
-                  montar={async (foto) => {
-                    const ls = linhas.filter((l) => l.jogo.campeonato_id === c.id);
-                    const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
-                    return {
-                      imagem: await gerarArteCampeao({ foto, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria, campeonato: c.nome, temporada: c.temporada,
-                        colocacao: c.situacao as Colocacao, jogos: ls.length, gols: ls.reduce((t, l) => t + golsDoJogador(l.jogo, l.part), 0), craque: ls.filter((l) => l.part.craque_do_jogo).length }),
-                      texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
-                    };
-                  }}
-                  recortar={async (recorte) => {
-                    const titulo = c.situacao === 'campeao' ? 'Campeão' : c.situacao === 'vice' ? 'Vice-campeão' : '3º lugar';
-                    const t = timeDe?.(c.time_id);
-                    return {
-                      imagem: await (await import('../lib/arteCampeao')).gerarArteCampeaoRecorte({ recorte, apelido, time: nomeDoTime(c.time_id) ?? '', categoria: c.categoria,
-                        campeonato: c.nome, temporada: c.temporada, colocacao: c.situacao as Colocacao, escudoTime: t?.escudo_url, corTime: t?.cor }),
-                      texto: `${titulo} da ${c.nome} ${c.temporada}! 🏆 #CraqueDaVez`,
-                    };
-                  }} />
-              </div>
-            ))}
-          </div>
-        ) : <p className="muted small">Quando um campeonato terminar com título, marque “Campeão” na tela do campeonato e o troféu aparece aqui.</p>}
-      </section>
-
-      <section className="cartao pilha">
-        <span className="selo">Prêmios individuais</span>
-        {craques.length > 0 && (
-          <button type="button" className="premio-linha" onClick={() => setVerCraque(!verCraque)}>
-            <span className="premio-icone"><Ic n="estrela" t={22} /></span>
-            <span className="cresce"><b>Craque da partida</b><small className="muted"> · {craques.length}×</small></span>
-            <span className="muted small">{verCraque ? 'fechar' : 'ver jogos ›'}</span>
-          </button>
-        )}
-        {verCraque && craques.map((l) => (
-          <Link key={l.jogo.id} to={`/jogo/${l.jogo.id}`} className="muted small premio-jogo">{dataCurta(l.jogo.data_hora)} · {l.jogo.gols_pro}×{l.jogo.gols_contra} {l.jogo.adversario}</Link>
-        ))}
-        {premios.map((p) => {
-          const c = campeonatos.find((x) => x.id === p.campeonato_id);
-          return (
-            <div key={p.id} className="premio-linha">
-              <span className="premio-icone"><Ic n={iconeDoPremio(p.tipo)} t={22} /></span>
-              <span className="cresce"><b>{nomePremio(p)}</b><small className="muted"> · {c ? `${c.nome} ${c.temporada}` : ''}{p.tipo === 'artilheiro' && p.gols != null ? ` · ${p.gols} gols` : ''}</small></span>
-              {miniatura('premio:' + p.id)}
-            </div>
-          );
-        })}
-        {!craques.length && !premios.length && (
-          <p className="muted small">Melhor do campeonato, melhor goleiro, destaque, artilheiro, revelação… Registre na tela do campeonato e o prêmio aparece aqui. O craque da partida vem sozinho dos jogos.</p>
-        )}
-      </section>
+      <Medalhas jogadorId={jogadorId} anos={anosMedalhas} responsavel={podeEditar} />
       <Erro msg={erro} />
 
       {aberta && (() => {
@@ -174,5 +188,20 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
         ) : null;
       })()}
     </>
+  );
+}
+
+/** Taça desenhada para a estante. */
+function Taca({ metal, grande }: { metal: 'ouro' | 'prata' | 'bronze' | 'vazia'; grande?: boolean }) {
+  const cor = { ouro: '#e3bb54', prata: '#b9c3d0', bronze: '#c08457', vazia: 'rgba(255,255,255,0.15)' }[metal];
+  const w = grande ? 50 : 38;
+  return (
+    <svg viewBox="0 0 40 48" width={w} height={(w * 48) / 40} style={{ color: cor }} className="taca">
+      <path d="M10 4h20v12c0 7-4.5 12-10 12S10 23 10 16z" fill="currentColor" />
+      <path d="M10 8H4c0 7 3 10 7 11M30 8h6c0 7-3 10-7 11" fill="none" stroke="currentColor" strokeWidth="3" />
+      <rect x="17" y="27" width="6" height="9" fill="currentColor" />
+      <path d="M11 44h18l-2-8H13z" fill="currentColor" />
+      {metal !== 'vazia' && <path d="M14 7v9c0 3 1 5 3 7" stroke="#fff" strokeOpacity=".5" strokeWidth="2" fill="none" />}
+    </svg>
   );
 }

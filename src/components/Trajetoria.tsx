@@ -34,74 +34,44 @@ export function Trajetoria({ linhas, times, antigas, jogadorId, podeLancar, onMu
   const [penultimo, ultimo] = lista.slice(-2);
   const cresc = lista.length >= 2 && penultimo.total > 0 ? Math.round(((ultimo.total - penultimo.total) / penultimo.total) * 100) : null;
 
-  // Temporada mais recente: gols por time
-  const anoAtual = lista.length ? lista[lista.length - 1].ano : new Date().getFullYear();
-  const porTime = new Map<string, { nome: string; mod: Mod; gols: number }>();
-  for (const l of oficiais.filter((x) => x.jogo.data_hora.startsWith(String(anoAtual)))) {
-    const t = timeDe(l.jogo.time_id);
-    const k = l.jogo.time_id;
-    const x = porTime.get(k) ?? { nome: t?.nome ?? 'Time', mod: (t?.modalidade ?? 'futsal') as Mod, gols: 0 };
-    x.gols += golsDoJogador(l.jogo, l.part); porTime.set(k, x);
-  }
-  for (const a of antigas.filter((x) => x.ano === anoAtual)) {
-    const k = 'antiga:' + a.time_nome.toLowerCase();
-    const x = porTime.get(k) ?? { nome: a.time_nome, mod: a.modalidade, gols: 0 };
-    x.gols += a.gols; porTime.set(k, x);
-  }
-  const atual = lista.find((x) => x.ano === anoAtual);
-
   if (!lista.length && !podeLancar) return null;
   return (
     <>
-      <section className="cartao pilha">
-        <span className="selo">Trajetória em números</span>
-        <div className="traj-hero">
-          <b className="num">{gols}</b>
-          <span><strong>GOLS NA CARREIRA</strong><small>{modsUsadas.length > 1 && <>{modsUsadas.map((m) => `${lista.reduce((s, x) => s + x.m[m], 0)} no ${NOME[m].toLowerCase()}`).join(' · ')}<br /></>}{jogos} jogo{jogos === 1 ? '' : 's'} · {assist} assistência{assist === 1 ? '' : 's'} · {lista.length} temporada{lista.length === 1 ? '' : 's'}</small></span>
+      <section className="pn-caixa traj-carreira">
+        <div className="pn-linha">
+          <b className="traj-total">{gols}</b>
+          <div>
+            <span className="pn-rotulo">Gols na carreira</span>
+            <span className="traj-sub">{jogos} jogo{jogos === 1 ? '' : 's'} · {assist} assist. · {lista.length} temporada{lista.length === 1 ? '' : 's'}</span>
+            {modsUsadas.length > 1 && (
+              <span className="traj-legenda">{modsUsadas.map((m) => <span key={m}><i style={{ background: COR[m] }} />{NOME[m]} <b>{lista.reduce((s, x) => s + x.m[m], 0)}</b></span>)}</span>
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="cartao pilha">
-        <div className="secao-titulo">
-          <span className="selo">Gols por temporada</span>
-          <span className="traj-legenda">{modsUsadas.map((m) => <span key={m}><i style={{ background: COR[m] }} />{NOME[m]} <b>{lista.reduce((s, x) => s + x.m[m], 0)}</b></span>)}</span>
-        </div>
-        <div className="traj-barras" role="img" aria-label={lista.map((x) => `${x.ano}: ${x.total} gols`).join(', ')}>
-          {lista.map((x) => (
-            <div key={x.ano} className="traj-barra">
-              <b className="num">{x.total}</b>
-              <div className="traj-pilha" style={{ height: `${Math.max(4, (x.total / maximo) * 100)}%` }}>
-                {(['campo', 'society', 'futsal'] as Mod[]).map((m) => x.m[m] > 0 && <i key={m} style={{ flexGrow: x.m[m], background: COR[m] }} />)}
+      {lista.length > 0 && (
+        <section className="pn-caixa">
+          <div className="pn-topo">
+            <span className="pn-rotulo">Gols por temporada</span>
+            {cresc != null && <span className={'traj-cresc' + (cresc < 0 ? ' baixo' : '')}>{cresc >= 0 ? '▲ +' : '▼ '}{cresc}% vs {penultimo.ano}</span>}
+          </div>
+          <div className="traj-anos" role="img" aria-label={lista.map((x) => `${x.ano}: ${x.total} gols`).join(', ')}>
+            {[...lista].reverse().map((x) => (
+              <div key={x.ano} className="traj-ano">
+                <span>{x.ano}</span>
+                <div className="traj-trilho">
+                  <div className="traj-cheio" style={{ width: `${Math.max(3, (x.total / maximo) * 100)}%` }}>
+                    {(['futsal', 'campo', 'society'] as Mod[]).map((m) => x.m[m] > 0 && <i key={m} style={{ flexGrow: x.m[m], background: COR[m] }} title={`${NOME[m]}: ${x.m[m]}`} />)}
+                  </div>
+                </div>
+                <b>{x.total}</b>
               </div>
-              <small>{x.ano}</small>
-              {modsUsadas.length > 1 && (
-                <span className="traj-mods">{modsUsadas.filter((m) => x.m[m] > 0).map((m) => <span key={m}><i style={{ background: COR[m] }} />{x.m[m]}</span>)}</span>
-              )}
-            </div>
-          ))}
-          {podeLancar && (
-            <button type="button" className="traj-barra traj-nova" onClick={() => setAbrir(true)} aria-label="Lançar uma temporada antiga">
-              <b>+</b><div className="traj-pilha traj-tracejada" style={{ height: '22%' }} /><small>Ano antigo</small>
-            </button>
-          )}
-        </div>
-        {cresc != null && (
-          <span className={'traj-cresc' + (cresc < 0 ? ' baixo' : '')}>{cresc >= 0 ? '▲' : '▼'} {cresc >= 0 ? '+' : ''}{cresc}% em relação a {penultimo.ano}</span>
-        )}
-      </section>
-
-      {atual && porTime.size > 0 && (
-        <section className="cartao pilha" style={{ gap: 6 }}>
-          <span className="selo">Temporada {anoAtual}</span>
-          <div className="traj-mod">{(['futsal', 'campo', 'society'] as Mod[]).map((m) => atual.m[m] > 0 && <i key={m} style={{ flexGrow: atual.m[m], background: COR[m] }} />)}</div>
-          <p className="muted small">{modsUsadas.map((m) => `${atual.m[m]} ${NOME[m].toLowerCase()}`).join(' · ')}</p>
-          <ul className="lista-stats">
-            {[...porTime.values()].sort((a, b) => b.gols - a.gols).map((x) => (
-              <li key={x.nome}><span>{x.nome}{modsUsadas.length > 1 && <span className="muted small"> ({NOME[x.mod].toLowerCase()})</span>}</span><b className="num">{x.gols} gol{x.gols === 1 ? '' : 's'}</b></li>
             ))}
-          </ul>
+          </div>
         </section>
       )}
+      {podeLancar && <button type="button" className="btn btn-fantasma btn-pequeno" style={{ alignSelf: 'center' }} onClick={() => setAbrir(true)}>+ Lançar temporada antiga</button>}
 
       {abrir && <NovaTemporada jogadorId={jogadorId} onFechar={() => setAbrir(false)} onSalvo={() => { setAbrir(false); onMudou(); }} />}
     </>

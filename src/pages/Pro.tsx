@@ -452,7 +452,7 @@ export function Conquistas() {
 
 type Sentimento = 'muito_bem' | 'bem' | 'normal' | 'cansado';
 const SENTIMENTOS: [Sentimento, string][] = [['muito_bem', '😄 Muito bem'], ['bem', '🙂 Bem'], ['normal', '😐 Normal'], ['cansado', '😮‍💨 Cansado']];
-interface Entrada { jogo_id: string; jogador_id: string; sentimento: Sentimento | null; aprendizado: string | null; momento: string | null }
+interface Entrada { jogo_id: string; jogador_id: string; sentimento: Sentimento | null; sensacao: string | null; aprendizado: string | null; momento: string | null }
 const TIPO_TXT: Record<string, string> = { amistoso: 'Amistoso', treino: 'Treino', pelada: 'Pelada', campeonato: 'Campeonato' };
 
 function CartaoDoJogo({ jogoId, jogadorId }: { jogoId: string; jogadorId: string }) {
@@ -478,7 +478,7 @@ export function DiarioJogo() {
   const d = useDados();
   const j = d.jogadores.find((x) => x.id === jogadorId);
   const podeEscrever = d.papeis[jogadorId] === 'titular' || d.papeis[jogadorId] === 'responsavel';
-  const [ent, setEnt] = useState<Entrada>({ jogo_id: jogoId, jogador_id: jogadorId, sentimento: null, aprendizado: '', momento: '' });
+  const [ent, setEnt] = useState<Entrada>({ jogo_id: jogoId, jogador_id: jogadorId, sentimento: null, sensacao: '', aprendizado: '', momento: '' });
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -486,14 +486,14 @@ export function DiarioJogo() {
 
   useEffect(() => {
     if (!pro) return;
-    supabase.from('diario').select('jogo_id, jogador_id, sentimento, aprendizado, momento').eq('jogo_id', jogoId).eq('jogador_id', jogadorId).maybeSingle()
-      .then(({ data }) => { if (data) setEnt({ ...(data as Entrada), aprendizado: data.aprendizado ?? '', momento: data.momento ?? '' }); });
+    supabase.from('diario').select('jogo_id, jogador_id, sentimento, sensacao, aprendizado, momento').eq('jogo_id', jogoId).eq('jogador_id', jogadorId).maybeSingle()
+      .then(({ data }) => { if (data) setEnt({ ...(data as Entrada), sensacao: data.sensacao ?? '', aprendizado: data.aprendizado ?? '', momento: data.momento ?? '' }); });
   }, [jogoId, jogadorId, pro]);
 
   async function salvar() {
     setSalvando(true); setErro(null); setOk(false);
     const { error } = await supabase.from('diario').upsert({
-      jogo_id: jogoId, jogador_id: jogadorId, sentimento: ent.sentimento,
+      jogo_id: jogoId, jogador_id: jogadorId, sentimento: ent.sentimento, sensacao: ent.sensacao?.trim() || null,
       aprendizado: ent.aprendizado?.trim() || null, momento: ent.momento?.trim() || null, atualizado_em: new Date().toISOString(),
     }, { onConflict: 'jogo_id,jogador_id' });
     setSalvando(false);
@@ -514,6 +514,11 @@ export function DiarioJogo() {
               {SENTIMENTOS.map(([v, t]) => <button key={v} className="chip" disabled={!podeEscrever} aria-pressed={ent.sentimento === v} onClick={() => setEnt({ ...ent, sentimento: v })}>{t}</button>)}
             </div>
           </div>
+          <label className="pilha" style={{ gap: 6 }}>
+            <b>O que você sentiu durante a partida?</b>
+            <textarea rows={4} maxLength={1000} disabled={!podeEscrever} value={ent.sensacao ?? ''} onChange={(e) => setEnt({ ...ent, sensacao: e.target.value })}
+              placeholder="Conte do seu jeito: o frio na barriga antes de começar, a alegria do gol, a vontade de virar o jogo…" />
+          </label>
           <label className="pilha" style={{ gap: 6 }}>
             <b>O que você aprendeu hoje?</b>
             <textarea rows={4} maxLength={1000} disabled={!podeEscrever} value={ent.aprendizado ?? ''} onChange={(e) => setEnt({ ...ent, aprendizado: e.target.value })} />
@@ -544,7 +549,7 @@ export function DiarioLista() {
 
   useEffect(() => {
     if (!pro) return;
-    supabase.from('diario').select('jogo_id, jogador_id, sentimento, aprendizado, momento').eq('jogador_id', id)
+    supabase.from('diario').select('jogo_id, jogador_id, sentimento, sensacao, aprendizado, momento').eq('jogador_id', id)
       .then(({ data }) => setEntradas((data ?? []) as Entrada[]));
   }, [id, pro]);
 
@@ -570,6 +575,7 @@ export function DiarioLista() {
                 {e ? (
                   <>
                     {e.sentimento && <p className="small">{SENT[e.sentimento]}</p>}
+                    {e.sensacao && <p className="small"><b>Na partida:</b> {e.sensacao}</p>}
                     {e.momento && <p className="small"><b>Momento:</b> {e.momento}</p>}
                     {e.aprendizado && <p className="small muted">{e.aprendizado}</p>}
                   </>
