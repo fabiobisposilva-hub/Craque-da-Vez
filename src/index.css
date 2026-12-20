@@ -854,3 +854,30 @@ div.vit-fundo > img { display: block; }
 .dj-bloco { gap: 8px; }
 .dj-bloco > b { font-size: 15px; }
 .dj-selos .etiqueta-vde { width: auto; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
+
+/* Modo técnico */
+.troca-modo { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
+.troca-modo button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.troca-modo button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tec-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.tec-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tec-kpis > div { background: var(--surface); border: 1px solid var(--border); border-radius: var(--raio); padding: 10px 4px; text-align: center; }
+.tec-kpis b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.tec-kpis span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.tec-vde { display: flex !important; justify-content: center; gap: 4px; }
+.tec-vde i { font-style: normal; min-width: 26px; border-radius: 6px; font-size: 17px; }
+.tec-vde .V { background: var(--vitoria); } .tec-vde .E { background: var(--empate); } .tec-vde .D { background: var(--derrota); }
+.tec-bolas { display: flex; justify-content: center; gap: 10px; }
+.tec-bola { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; align-content: center; color: #fff; text-decoration: none; line-height: 1.05; }
+.tec-bola b { font-size: 18px; } .tec-bola small { font-size: 10px; font-weight: 700; opacity: .9; }
+.tec-bola.V { background: var(--vitoria); } .tec-bola.E { background: var(--empate); } .tec-bola.D { background: var(--derrota); }
+.tec-rankings { display: grid; gap: 10px; }
+.tec-rank { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.tec-rank span { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.tec-rank:first-of-type span { background: #F5C518; color: #01162c; }
+.tec-rank strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.tec-atleta { gap: 12px; padding: 12px 14px; }
+.tec-ini { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+.tec-mini { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
+.tec-mini span { display: flex; flex-direction: column; align-items: center; }
+.tec-mini b { color: var(--text); font-size: 16px; }
