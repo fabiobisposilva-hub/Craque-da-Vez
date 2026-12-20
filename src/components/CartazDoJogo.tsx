@@ -50,7 +50,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
         const chamada = await gerarChamadaJogo({
           time: time?.nome ?? 'Meu time', escudoTime: time?.escudo_url, corTime: time?.cor, adversario: jogo.adversario,
           escudoAdversario: escudoDoAdversario(d, jogo.adversario), dataHora: jogo.data_hora, local: mostrarLocal ? jogo.local : null,
-          campeonato: camp0?.nome ?? (jogo.tipo === 'amistoso' ? 'Amistoso' : null), fase: jogo.fase, categoria: jogo.categoria,
+          campeonato: camp0?.nome ?? (jogo.tipo === 'amistoso' ? 'Amistoso' : null), fase: jogo.fase, categoria: jogo.categoria, modalidade: time?.modalidade,
         });
         const feitos: Pronto[] = [{ estilo: 'chamada', blob: chamada, url: URL.createObjectURL(chamada) }];
         if (!recorte || !atleta) {
