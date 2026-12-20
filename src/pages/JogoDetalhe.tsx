@@ -14,7 +14,7 @@ import { golsDoJogador, golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, emAndamento, FASES } from '../lib/tipos';
+import { agregado, chamarDe, emAndamento, FASES, NOME_CONFRONTO } from '../lib/tipos';
 import { ehBase } from '../lib/categorias';
 
 export function JogoDetalhe() {
@@ -130,6 +130,14 @@ export function JogoDetalhe() {
           {jogo.categoria} · {camp ? `${camp.nome} ${camp.temporada}${fase ? ` · ${fase}` : ''}` : jogo.tipo === 'treino' ? 'Treino' : jogo.tipo === 'pelada' ? 'Pelada' : 'Amistoso'}
           {jogo.casa_fora && ` · ${jogo.casa_fora === 'casa' ? 'em casa' : 'fora'}`}
         </p>
+        {jogo.confronto && jogo.confronto !== 'unico' && (() => {
+          const a = agregado(jogo, d.jogos);
+          return (
+            <p className="small" style={{ textAlign: 'center', margin: 0 }}>
+              {NOME_CONFRONTO[jogo.confronto]} · {a ? <>Agregado <b>{a.pro} × {a.contra}</b></> : <span className="muted">Agregado aparece depois da {jogo.confronto === 'ida' ? 'volta' : 'ida'}</span>}
+            </p>
+          );
+        })()}
       </section>
 
       {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}

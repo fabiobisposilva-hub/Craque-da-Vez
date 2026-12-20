@@ -14,7 +14,7 @@ import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components
 import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, temporadasDaCarreira, todasCategorias } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, FASES, type Escalado, type Jogador } from '../lib/tipos';
+import { chamarDe, FASES, outroJogoDoConfronto, type Escalado, type Jogador } from '../lib/tipos';
 
 interface Part {
   jogou: boolean;
@@ -66,6 +66,9 @@ export function LancarJogo() {
   const [campId, setCampId] = useState('');
   const [novoCamp, setNovoCamp] = useState<string | null>(null);
   const [fase, setFase] = useState('');
+  const [confronto, setConfronto] = useState<'unico' | 'ida' | 'volta'>('unico');
+  // Jogo de hoje: já aconteceu? (null = ainda não respondeu)
+  const [jaTerminou, setJaTerminou] = useState<boolean | null>(null);
   const [dataHora, setDataHora] = useState(agoraLocal());
   const [adversario, setAdversario] = useState('');
   const [local, setLocal] = useState('');
@@ -107,6 +110,8 @@ export function LancarJogo() {
     setTipo(g.tipo);
     setCampId(g.campeonato_id ?? '');
     setFase(g.fase ?? '');
+    setConfronto(g.confronto ?? 'unico');
+    if (g.encerrado !== false) setJaTerminou(true);
     setDataHora(paraCampoData(new Date(g.data_hora)));
     setAdversario(g.adversario);
     setLocal(g.local ?? '');
@@ -250,6 +255,21 @@ export function LancarJogo() {
     else if (ev.tipo === 'vermelho') setP(ev.jogador, { vermelho: false, suspenso_proximo: false });
   }
 
+  // Futuro, hoje ou passado (pela data do jogo)
+  const diaJogo = dataHora.slice(0, 10);
+  const diaHoje = agoraLocal().slice(0, 10);
+  const momento = diaJogo > diaHoje ? 'futuro' : diaJogo < diaHoje ? 'passado' : 'hoje';
+  const comResultado = momento === 'passado' || (momento === 'hoje' && jaTerminou === true);
+  const agendar = momento === 'futuro' || (momento === 'hoje' && jaTerminou === false);
+  // Mata-mata: jogo único, ida ou volta. A disputa de pênaltis vale no empate do jogo único ou do agregado.
+  const mataMata = tipo === 'campeonato' && ['oitavas', 'quartas', 'semifinal', 'terceiro', 'final'].includes(fase);
+  const formato = mataMata ? confronto : 'unico';
+  const jogoIda = formato === 'volta'
+    ? outroJogoDoConfronto({ id: jogoId ?? '', time_id: timeId, campeonato_id: campId || null, fase, adversario, confronto: 'volta' }, d.jogos)
+    : undefined;
+  const agg = jogoIda ? { pro: jogoIda.gols_pro + golsPro, contra: jogoIda.gols_contra + golsContra } : null;
+  const podePenaltis = formato === 'ida' ? false : agg ? agg.pro === agg.contra : golsPro === golsContra;
+
   function validar(): string | null {
     if (!time) return 'Escolha o time.';
     if (!categoria) return 'Escolha a categoria.';
@@ -257,8 +277,9 @@ export function LancarJogo() {
     if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return 'Escolha o campeonato ou crie um novo.';
     const golsDosMeus = golsComConta() + golsSemConta(escalacao);
     // Mata-mata não termina empatado: precisa da disputa de pênaltis com vencedor
-    const mataMata = tipo === 'campeonato' && ['oitavas', 'quartas', 'semifinal', 'terceiro', 'final'].includes(fase);
-    if (mataMata && golsPro === golsContra && new Date(dataHora).getTime() <= Date.now()
+    if (momento === 'hoje' && jaTerminou === null) return 'Conte se o jogo já aconteceu ou ainda vai acontecer.';
+    if (!comResultado) return null;
+    if (mataMata && podePenaltis && formato !== 'ida'
         && !(pen.penaltis && pen.penaltis_pro != null && pen.penaltis_contra != null && pen.penaltis_pro !== pen.penaltis_contra))
       return 'Jogo de mata-mata empatado: toque em "Foi para os pênaltis" e coloque o placar da disputa.';
     if (golsDosMeus > golsPro) return `O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'}, mas você marcou ${golsDosMeus}. Ajuste um dos dois.`;
@@ -280,12 +301,13 @@ export function LancarJogo() {
       const jogo = {
         resumo: resumo.trim(),
         time_id: timeId, categoria, data_hora: new Date(dataHora).toISOString(), adversario: adversario.trim().replace(/\s+/g, ' '), tipo,
-        campeonato_id, fase: tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora, gols_pro: golsPro, gols_contra: golsContra, ao_vivo: aoVivo,
+        campeonato_id, fase: tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora,
+        gols_pro: agendar ? 0 : golsPro, gols_contra: agendar ? 0 : golsContra, ao_vivo: aoVivo,
       };
       // No time do técnico, quem manda é a súmula (o banco lança os números de cada atleta pelo nome)
       const participacoes = (souTecnico ? [] : elegiveis).filter((j) => p(j.id).jogou).map((j) => {
         const { jogou: _jogou, goleiro: _g, gols_sofridos: _gs, defesas: _d, defesas_dificeis: _dd, penaltis_defendidos: _pd, relato_defesas: _r, ...resto } = p(j.id);
-        return { jogador_id: j.id, ...resto };
+        return { jogador_id: j.id, ...resto, ...(agendar ? { gols: 0, assistencias: 0, amarelos: 0, vermelho: false, suspenso_proximo: false, craque_do_jogo: false } : {}) };
       });
       let idSalvo: string;
       if (jogoId) {
@@ -308,11 +330,13 @@ export function LancarJogo() {
         await supabase.from('jogo_participacoes').update(dados).match({ jogo_id: idSalvo, jogador_id: j.id });
       }
       await salvarEscalacao(idSalvo);
+      const { error: errConf } = await supabase.from('jogos').update({ confronto: mataMata ? confronto : null }).eq('id', idSalvo);
+      if (errConf) console.warn('confronto', errConf);
       // Como saíram os gols (opcional): uma falha aqui não desfaz o jogo já salvo
-      if (contaPro) await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
+      if (contaPro && comResultado) await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
         .catch((e) => console.warn('detalhes dos gols', e));
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
-      if (!aoVivo && new Date(dataHora).getTime() <= Date.now()) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
+      if (!aoVivo && comResultado) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
       await atualizarDados();
       nav(`/jogo/${idSalvo}${jogoId ? '' : '?novo=1'}`, { replace: true });
     } catch (e) {
@@ -324,7 +348,7 @@ export function LancarJogo() {
   // Escalação: grava no jogo e guarda os nomes novos no elenco do time
   async function salvarEscalacao(id: string) {
     // Pênaltis só valem com empate no tempo normal
-    const temPen = pen.penaltis && golsPro === golsContra;
+    const temPen = pen.penaltis && podePenaltis && comResultado;
     if (temPen || jogoId) {
       const { error } = await supabase.from('jogos').update({
         penaltis: temPen,
@@ -559,6 +583,16 @@ export function LancarJogo() {
             <option value="">Fase do campeonato (opcional)</option>
             {FASES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
+          {mataMata && (
+            <>
+              <span className="selo">Formato do confronto</span>
+              <div className="chips">
+                {([['unico', 'Jogo único'], ['ida', 'Jogo de ida'], ['volta', 'Jogo de volta']] as const).map(([k, v]) => (
+                  <button key={k} type="button" className="chip" aria-pressed={confronto === k} onClick={() => setConfronto(k)}>{v}</button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -583,11 +617,11 @@ export function LancarJogo() {
           Data e horário
           <input id="lj-data" type="datetime-local" value={dataHora} onChange={(e) => setDataHora(e.target.value)} />
         </label>
-        {detalhes && <div className="chips" style={{ gridColumn: '1 / -1' }}>
+        {(detalhes || agendar) && <div className="chips" style={{ gridColumn: '1 / -1' }}>
           <button type="button" className="chip" aria-pressed={casaFora === 'casa'} onClick={() => setCasaFora(casaFora === 'casa' ? '' : 'casa')}>Em casa</button>
           <button type="button" className="chip" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}>Fora</button>
         </div>}
-        {detalhes && <label className="campo" style={{ gridColumn: '1 / -1' }}>
+        {(detalhes || agendar) && <label className="campo" style={{ gridColumn: '1 / -1' }}>
           Local da partida (opcional)
           <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
           <datalist id="lista-locais">
@@ -596,22 +630,60 @@ export function LancarJogo() {
         </label>}
       </div>
 
-      {!jogoId && (
-        <button type="button" className="btn btn-contorno ao-vivo-btn" onClick={() => { if (!adversario.trim()) return setErro('Informe o adversário para começar ao vivo.'); setErro(null); setAoVivo(true); }}>
-          ● Começar modo ao vivo
-        </button>
+      {agendar && momento === 'futuro' && (
+        <p className="aviso">📅 O jogo vai para a <b>Agenda</b>. Depois da partida, toque em <b>“Registrar resultado”</b> para lançar o placar e os gols.</p>
       )}
 
-      <section className="cartao placar" aria-label="Placar">
-        <div><p className="muted small">{nomeTime}</p><Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} /></div>
+      {momento === 'hoje' && (
+        <section className="cartao pilha" aria-label="O jogo já aconteceu?">
+          <b>Esse jogo já aconteceu?</b>
+          <div className="grade-2">
+            <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}>⏳ Ainda vai acontecer</button>
+            <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}>✅ Já terminou</button>
+          </div>
+          {!jogoId && jaTerminou !== true && (
+            <>
+              <p className="muted small">Vai começar agora? Use o <b>● modo ao vivo</b> e marque os gols na hora.</p>
+              <button type="button" className="btn btn-contorno ao-vivo-btn" onClick={() => { if (!adversario.trim()) return setErro('Informe o adversário para começar ao vivo.'); setErro(null); setAoVivo(true); }}>
+                ● Começar modo ao vivo
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
+      {comResultado && <>
+      <section className="cartao placar placar-dash" aria-label="Placar">
+        <div>
+          {time && <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={44} />}
+          <p className="muted small">{nomeTime}</p>
+          <Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} />
+        </div>
         <span className={'res res-' + r} aria-label={r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}>{r}</span>
-        <div><p className="muted small">{adversario || 'Adversário'}</p><Contador valor={golsContra} onChange={setGolsContra} rotulo="gols do adversário" /></div>
+        <div>
+          <Escudo nome={adversario || 'Adversário'} url={escudoDoAdversario(d, adversario)} tamanho={44} />
+          <p className="muted small">{adversario || 'Adversário'}</p>
+          <Contador valor={golsContra} onChange={setGolsContra} rotulo="gols do adversário" />
+        </div>
       </section>
 
-      {time && golsPro !== golsContra && tipo === 'campeonato' && (
+      {formato === 'volta' && (
+        <p className="aviso" style={{ textAlign: 'center' }}>
+          {agg ? <>Agregado: <b style={{ color: 'var(--text)' }}>{nomeTime} {agg.pro} × {agg.contra} {adversario}</b> (ida {jogoIda!.gols_pro} × {jogoIda!.gols_contra})</>
+            : 'O agregado aparece quando o jogo de ida estiver lançado.'}
+        </p>
+      )}
+
+      <div className="lj-kpis" aria-label="Resumo do resultado">
+        <div><b>{golsPro}</b><span>Gols</span></div>
+        <div className={golsComConta() + golsSemConta(escalacao) === golsPro ? 'ok' : ''}><b>{golsComConta() + golsSemConta(escalacao)}/{golsPro}{golsComConta() + golsSemConta(escalacao) === golsPro && golsPro > 0 ? ' ✓' : ''}</b><span>Marcados</span></div>
+        <div><b>{(souTecnico ? 0 : elegiveis.reduce((t, j) => t + (p(j.id).jogou ? p(j.id).assistencias : 0), 0)) + escalacao.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((t, e) => t + (e.assistencias ?? 0), 0)}</b><span>Assist.</span></div>
+      </div>
+
+      {time && !podePenaltis && tipo === 'campeonato' && formato === 'unico' && (
         <p className="muted small" style={{ textAlign: 'center' }}>Foi para os pênaltis? Coloque o placar do <b>tempo normal</b> (empatado) e o quadro da disputa aparece aqui.</p>
       )}
-      {time && golsPro === golsContra && (
+      {time && podePenaltis && (
         <EditorPenaltis valor={pen} onChange={setPen} nomeTime={time.nome} adversario={adversario.trim()}
           batedores={[
             ...elegiveis.map((j) => ({ nome: chamarDe(j), jogador_id: j.id })),
@@ -620,7 +692,7 @@ export function LancarJogo() {
           goleiroSugerido={escalacao.find((e) => e.titular && e.posicao === 'Goleiro' && e.nome.trim())?.nome.trim()} />
       )}
 
-      <h2>Jogadores</h2>
+      <h2 className="lj-titulo">Quem fez os gols</h2>
       {!categoria && <p className="aviso">Escolha a <b>categoria</b> lá em cima para marcar os gols.</p>}
       {categoria && elegiveis.length === 0 && <p className="muted small">Nenhum jogador seu neste time pode jogar no {categoria}.</p>}
       {elenco.filter((j) => !elegiveis.includes(j)).map((j) => (
@@ -667,7 +739,7 @@ export function LancarJogo() {
                   <button type="button" className="chip" aria-pressed={x.titular} onClick={() => setP(j.id, { titular: !x.titular })}>{x.titular ? 'Titular' : 'Reserva'}</button>
                   <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque do jogo</button>
                 </div>
-                <input id={`lj-obs-${j.id}`} placeholder="Como foi o gol / observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
+                <input id={`lj-obs-${j.id}`} placeholder="Observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
                 </>}
               </>
             )}
@@ -693,13 +765,16 @@ export function LancarJogo() {
           onCraque={() => setParts((ps) => Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, { ...v, craque_do_jogo: false }])))} />
       )}
 
-      {detalhes && <label className="campo">
-        Resenha do jogo (opcional)
-        <textarea id="lj-resumo" rows={4} placeholder="Conte como foi: o clima, os lances, como saíram os gols, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
-      </label>}
+      <label className="campo">
+        <span className="lj-titulo">Resenha do jogo <span className="muted small">(opcional)</span></span>
+        <textarea id="lj-resumo" rows={4} placeholder="Conte como foi: o clima, os lances, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
+      </label>
+      </>}
 
       <Erro msg={erro} />
-      <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : new Date(dataHora).getTime() > Date.now() ? 'Agendar jogo' : 'Salvar placar'}</button>
+      {(comResultado || agendar) && (
+        <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : agendar ? (jogoId ? 'Salvar alterações' : 'Agendar jogo') : 'Salvar resultado'}</button>
+      )}
     </main>
   );
 }
