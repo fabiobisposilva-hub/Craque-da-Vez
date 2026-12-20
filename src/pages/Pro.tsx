@@ -405,7 +405,7 @@ export function EstatisticasPro() {
 /* ===================== Conquistas ===================== */
 
 interface Conquista { codigo: string; nome: string; descricao: string; meta: number; atual: number; conquistada_em: string | null }
-const ICONE: Record<string, string> = { primeiro_gol: '⚽', gol_cabeca: '🙆', dez_jogos: '🔟', craque_3x: '⭐', cinco_assist: '🎯', acima_categoria: '⬆️', hat_trick: '🎩', temporada_completa: '📅' };
+const ICONE: Record<string, string> = { primeiro_gol: '⚽', gol_cabeca: '🙆', dez_jogos: '🔟', craque_3x: '⭐', cinco_assist: '🎯', acima_categoria: '⬆️', hat_trick: '🎩', temporada_completa: '📅', gol_bicicleta: '🚲', gol_voleio: '💥' };
 
 function falta(c: Conquista) {
   if (c.codigo === 'temporada_completa') return c.atual === 0 ? 'Jogar em fevereiro e em dezembro' : 'Falta jogar em dezembro (ou fevereiro)';
@@ -430,7 +430,7 @@ export function Conquistas() {
     supabase.rpc('conquistas_do_atleta', { p_jogador: id, p_temporada: temporada }).then(({ data, error }) => {
       if (!vivo) return;
       if (error) { setErro(ehErroPro(error) ? null : mensagemDeErro(error)); return; }
-      setErro(null); setLista((data as { conquistas: Conquista[] }).conquistas);
+      setErro(null); setLista((data as { conquistas: Conquista[] }).conquistas.filter((c) => c.conquistada_em || !['gol_bicicleta', 'gol_voleio'].includes(c.codigo)));
     });
     return () => { vivo = false; };
   }, [id, temporada, pro]);

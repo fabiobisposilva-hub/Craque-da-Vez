@@ -794,3 +794,23 @@ div.vit-fundo > img { display: block; }
 .card-palco { position: relative; width: 100%; max-width: 420px; align-self: center; border-radius: 18px; overflow: hidden; user-select: none; overscroll-behavior: contain; }
 .card-palco > img:first-child { display: block; width: 100%; transition: opacity 0.15s; }
 .card-fantasma { position: absolute; max-width: none; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5)); }
+
+/* Lançar jogo: resultado em formato dashboard */
+.lj-titulo { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 8px 0 0; }
+.placar-dash > div { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.placar-dash > div p { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lj-kpis > div { background: var(--surface); border: 1px solid var(--border); border-radius: var(--raio); padding: 10px 4px; text-align: center; }
+.lj-kpis b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.lj-kpis span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.lj-kpis .ok b { color: #36d27a; }
+.lj-opcao { width: 100%; justify-content: center; min-height: 48px; }
+.gol-card { gap: 10px; }
+.gol-num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+.tipos-gol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tipos-gol button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; min-height: 72px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; line-height: 1.15; text-align: center;
+}
+.tipos-gol button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+@media (max-width: 360px) { .tipos-gol { grid-template-columns: repeat(4, 1fr); } }

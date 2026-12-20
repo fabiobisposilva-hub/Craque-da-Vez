@@ -76,6 +76,8 @@ export interface Jogo {
   ao_vivo: boolean;
   /** false = horário passou mas ninguém salvou o resultado final ainda */
   encerrado?: boolean;
+  /** Mata-mata: jogo único, jogo de ida ou jogo de volta */
+  confronto?: 'unico' | 'ida' | 'volta' | null;
   resumo: string | null;
   lancado_por: string;
   escalacao?: Escalado[] | null;
@@ -247,3 +249,20 @@ export interface TemporadaAntiga {
 /** Nome do ícone (componente Ic) de cada prêmio. */
 export const iconeDoPremio = (t: TipoPremio): string =>
   ({ melhor_jogador: 'trofeu', melhor_goleiro: 'luva', destaque: 'medalha', artilheiro: 'bola', revelacao: 'estrela', fair_play: 'usuarios', outro: 'medalha' })[t] ?? 'medalha';
+
+type JogoConfronto = Pick<Jogo, 'id' | 'time_id' | 'campeonato_id' | 'fase' | 'adversario' | 'confronto' | 'gols_pro' | 'gols_contra' | 'substituido_por' | 'encerrado' | 'data_hora'>;
+/** O outro jogo do confronto (ida ↔ volta): mesmo time, campeonato, fase e adversário. */
+export function outroJogoDoConfronto<T extends JogoConfronto>(g: Pick<JogoConfronto, 'id' | 'time_id' | 'campeonato_id' | 'fase' | 'adversario' | 'confronto'>, jogos: T[]): T | undefined {
+  if (!g.campeonato_id || !g.fase || (g.confronto !== 'ida' && g.confronto !== 'volta')) return undefined;
+  const outro = g.confronto === 'ida' ? 'volta' : 'ida';
+  const adv = g.adversario.trim().toLowerCase();
+  return jogos.find((x) => x.id !== g.id && !x.substituido_por && x.time_id === g.time_id && x.campeonato_id === g.campeonato_id
+    && x.fase === g.fase && x.confronto === outro && x.adversario.trim().toLowerCase() === adv);
+}
+/** Placar agregado (ida + volta), só quando os dois jogos já têm resultado. */
+export function agregado(g: JogoConfronto, jogos: JogoConfronto[]): { pro: number; contra: number } | null {
+  const o = outroJogoDoConfronto(g, jogos);
+  if (!o || g.encerrado === false || o.encerrado === false || new Date(o.data_hora).getTime() > Date.now() || new Date(g.data_hora).getTime() > Date.now()) return null;
+  return { pro: g.gols_pro + o.gols_pro, contra: g.gols_contra + o.gols_contra };
+}
+export const NOME_CONFRONTO = { unico: 'Jogo único', ida: 'Jogo de ida', volta: 'Jogo de volta' } as const;

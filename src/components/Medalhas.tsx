@@ -9,12 +9,17 @@ import { supabase } from '../lib/supabase';
  * As que faltam aparecem em sombra, com uma dica leve: celebrar, nunca cobrar.
  */
 
+/** Golaços raros: a medalha só aparece quando conquistada (nunca como meta a cobrar). */
+const RARAS = new Set(['gol_bicicleta', 'gol_voleio']);
+
 interface Conquista { codigo: string; nome: string; descricao: string; meta: number; atual: number; conquistada_em: string | null }
 
 function dica(c: Conquista) {
   if (c.codigo === 'temporada_completa') return 'de fevereiro a dezembro';
   if (c.codigo === 'hat_trick') return '3 gols num jogo';
   if (c.codigo === 'gol_cabeca') return 'um gol de cabeça';
+  if (c.codigo === 'gol_bicicleta') return 'um gol de bicicleta';
+  if (c.codigo === 'gol_voleio') return 'um gol de voleio';
   if (c.meta > 1) return `${c.atual} de ${c.meta}`;
   return c.descricao;
 }
@@ -44,7 +49,7 @@ export function Medalhas({ jogadorId, anos, responsavel }: { jogadorId: string; 
     if (!pro || !ano) return;
     let vivo = true;
     supabase.rpc('conquistas_do_atleta', { p_jogador: jogadorId, p_temporada: ano }).then(({ data, error }) => {
-      if (vivo) setLista(error && ehErroPro(error) ? null : ((data as { conquistas: Conquista[] } | null)?.conquistas ?? null));
+      if (vivo) setLista(error && ehErroPro(error) ? null : ((data as { conquistas: Conquista[] } | null)?.conquistas.filter((c) => c.conquistada_em || !RARAS.has(c.codigo)) ?? null));
     });
     return () => { vivo = false; setLista(null); };
   }, [pro, jogadorId, ano]);
