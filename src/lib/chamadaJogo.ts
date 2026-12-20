@@ -11,6 +11,8 @@ export interface DadosChamada {
   time: string; escudoTime?: string | null; corTime?: string | null;
   adversario: string; escudoAdversario?: string | null;
   dataHora: string; local?: string | null; campeonato?: string | null; fase?: string | null; categoria?: string | null;
+  /** futsal = ginásio com quadra; campo/society = estádio */
+  modalidade?: string | null;
 }
 
 async function img(src: string | null | undefined): Promise<HTMLImageElement | null> {
@@ -54,10 +56,12 @@ export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   const rr = sorteio(11);
-  const [e1, e2, foto] = await Promise.all([img(o.escudoTime), img(o.escudoAdversario), img('/fundos/estadio.jpg')]);
+  const [e1, e2, foto] = await Promise.all([img(o.escudoTime), img(o.escudoAdversario), o.modalidade === 'futsal' ? null : img('/fundos/estadio.jpg')]);
 
-  // ---- fundo: a foto do estádio (fixa, dentro do app); sem ela, o estádio desenhado
-  if (foto) {
+  // ---- fundo: futsal = ginásio desenhado; campo = foto do estádio (sem ela, o estádio desenhado)
+  if (o.modalidade === 'futsal') {
+    quadra(x, rr);
+  } else if (foto) {
     const k = Math.max(W / foto.width, H / foto.height);
     x.drawImage(foto, (W - foto.width * k) / 2, (H - foto.height * k) / 2, foto.width * k, foto.height * k);
     // escurece de leve o meio e as bordas para os textos e escudos aparecerem
@@ -205,6 +209,85 @@ export async function gerarChamadaJogo(o: DadosChamada): Promise<Blob> {
   await desenharLogo(x, W - 125, H - 112, 100, 0.9);
 
   return new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui gerar a imagem.'))), 'image/jpeg', 0.92));
+}
+
+/** Ginásio à noite: teto com refletores, arquibancada com torcida e a quadra de futsal em perspectiva. */
+function quadra(x: CanvasRenderingContext2D, rr: () => number) {
+  const HZ = 760; // linha do horizonte
+  const P = (u: number, dist: number): [number, number] => { const z = 0.8 + (dist - 14) / 5; return [W / 2 + (u * 70) / z, HZ + 700 / z]; };
+  const esc = (dist: number) => 70 / (0.8 + (dist - 14) / 5);
+  const caminho = (pts: [number, number][]) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); };
+  const fundoY = P(0, 46)[1];
+
+  // parede e teto
+  const g = x.createLinearGradient(0, 0, 0, fundoY); g.addColorStop(0, '#02040E'); g.addColorStop(0.55, '#0A1638'); g.addColorStop(1, '#14275A');
+  x.fillStyle = g; x.fillRect(0, 0, W, fundoY);
+  x.strokeStyle = 'rgba(120,150,210,.16)'; x.lineWidth = 3;
+  for (let i = -6; i <= 6; i++) { x.beginPath(); x.moveTo(W / 2 + i * 40, 330); x.lineTo(W / 2 + i * 260, -40); x.stroke(); }
+  for (let k = 0; k < 5; k++) { const y = 330 - k * k * 16 - k * 30; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  // refletores do teto (painéis de luz)
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 3; k++) for (let i = -2; i <= 2; i++) {
+    const y = 300 - k * 95, cx = W / 2 + i * (150 + k * 70), lw = 60 + k * 28, lh = 12 + k * 6;
+    const gl = x.createRadialGradient(cx, y, 2, cx, y, 150 + k * 40); gl.addColorStop(0, 'rgba(210,230,255,.55)'); gl.addColorStop(1, 'rgba(120,170,255,0)');
+    x.fillStyle = gl; x.fillRect(cx - 200, y - 200, 400, 400);
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect(cx - lw / 2, y - lh / 2, lw, lh);
+  }
+  x.restore();
+  // arquibancadas laterais com a torcida
+  for (const lado of [-1, 1]) {
+    for (let r = 0; r < 9; r++) {
+      const y0 = 430 + r * 42, inc = 120 + r * 34;
+      const xa = lado < 0 ? 0 : W - inc, xb = lado < 0 ? inc : W;
+      x.fillStyle = r % 2 ? '#0D1A40' : '#112152'; x.fillRect(xa, y0, xb - xa, 42);
+      for (let i = 0; i < inc / 9; i++) {
+        const px = xa + rr() * (xb - xa), py = y0 + 8 + rr() * 26;
+        const cor = ['rgba(232,0,11,', 'rgba(255,255,255,', 'rgba(245,197,24,', 'rgba(120,170,255,'][Math.floor(rr() * 4)];
+        x.fillStyle = cor + (0.25 + rr() * 0.5) + ')'; x.beginPath(); x.arc(px, py, 3 + rr() * 2, 0, Math.PI * 2); x.fill();
+      }
+    }
+  }
+  // placa de LED atrás do gol
+  x.fillStyle = '#0B1330'; x.fillRect(0, fundoY - 46, W, 46);
+  x.fillStyle = 'rgba(232,0,11,.85)'; x.fillRect(0, fundoY - 40, W, 6);
+  x.fillStyle = 'rgba(245,197,24,.7)'; x.fillRect(0, fundoY - 12, W, 4);
+
+  // piso de madeira
+  const gm = x.createLinearGradient(0, fundoY, 0, H); gm.addColorStop(0, '#7A4A22'); gm.addColorStop(1, '#C88A4E');
+  x.fillStyle = gm; x.fillRect(0, fundoY, W, H - fundoY);
+  x.save(); x.beginPath(); x.rect(0, fundoY, W, H - fundoY); x.clip();
+  x.strokeStyle = 'rgba(60,30,10,.35)'; x.lineWidth = 2;
+  for (let u = -40; u <= 40; u += 1.2) { const [a1, b1] = P(u, 46), [a2, b2] = P(u, 12); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }
+  // margem laranja e quadra azul
+  x.fillStyle = '#D9692A'; caminho([P(-11.5, 12), P(11.5, 12), P(11.5, 41.5), P(-11.5, 41.5)]); x.fill();
+  x.fillStyle = '#1F5FBF'; caminho([P(-10, 12), P(10, 12), P(10, 40), P(-10, 40)]); x.fill();
+  // linhas brancas
+  x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineCap = 'round';
+  const linha = (pts: [number, number][], dist: number) => { x.lineWidth = Math.max(2, esc(dist) * 0.1); caminho(pts); x.stroke(); };
+  linha([P(-10, 12), P(-10, 40), P(10, 40), P(10, 12)], 30);
+  linha([P(-10, 20), P(10, 20)], 20);
+  const circ: [number, number][] = []; for (let a = 0; a <= 64; a++) { const t = (a / 64) * Math.PI * 2; circ.push(P(3 * Math.cos(t), 20 + 3 * Math.sin(t))); }
+  linha(circ, 20);
+  const area: [number, number][] = [P(-7.5, 40)]; for (let a = 0; a <= 32; a++) { const t = Math.PI - (a / 32) * Math.PI; area.push(P(1.6 * Math.sign(Math.cos(t)) + 6 * Math.cos(t), 40 - 6 * Math.sin(t))); }
+  area.push(P(7.5, 40)); linha(area, 36);
+  x.fillStyle = '#fff'; for (const dd of [34, 30]) { const [a, b] = P(0, dd); x.beginPath(); x.ellipse(a, b, 5, 2.5, 0, 0, Math.PI * 2); x.fill(); }
+  // brilho dos refletores no piso encerado
+  x.globalCompositeOperation = 'lighter';
+  for (let i = -2; i <= 2; i++) {
+    const [a] = P(i * 4.5, 30); const gr = x.createLinearGradient(0, fundoY, 0, H);
+    gr.addColorStop(0, 'rgba(200,225,255,.28)'); gr.addColorStop(0.5, 'rgba(200,225,255,.08)'); gr.addColorStop(1, 'rgba(200,225,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.moveTo(a - 10, fundoY); x.lineTo(a + 10, fundoY); x.lineTo(a + 70 + i * 60, H); x.lineTo(a - 70 + i * 60, H); x.fill();
+  }
+  x.restore();
+  // o gol do fundo com a rede
+  const [g1x, gy] = P(-1.5, 40), [g2x] = P(1.5, 40), alt = 2 * esc(40);
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1;
+  for (let i = 1; i < 8; i++) { const px = g1x + ((g2x - g1x) * i) / 8; x.beginPath(); x.moveTo(px, gy - alt); x.lineTo(px, gy); x.stroke(); }
+  for (let i = 1; i < 4; i++) { const py = gy - (alt * i) / 4; x.beginPath(); x.moveTo(g1x, py); x.lineTo(g2x, py); x.stroke(); }
+  x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.moveTo(g1x, gy); x.lineTo(g1x, gy - alt); x.lineTo(g2x, gy - alt); x.lineTo(g2x, gy); x.stroke();
+  // escurece o meio e as bordas para os textos e escudos
+  const v = x.createRadialGradient(W / 2, 650, 200, W / 2, 650, 900); v.addColorStop(0, 'rgba(2,6,26,.2)'); v.addColorStop(1, 'rgba(2,6,26,.6)');
+  x.fillStyle = v; x.fillRect(0, 0, W, H);
 }
 
 /** Taça dourada simples. */

@@ -840,3 +840,17 @@ div.vit-fundo > img { display: block; }
 @keyframes gi-fluxo { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: reduce) { .tipos-gol button[aria-pressed="true"] * , .tipos-gol button[aria-pressed="true"] .icone-gol { animation: none !important; } }
 @media (max-width: 360px) { .tipos-gol { grid-template-columns: repeat(4, 1fr); } }
+
+/* Diário: cartão do jogo com escudos e blocos */
+.dj-jogo { display: flex; flex-direction: column; gap: 10px; }
+.dj-info { margin: 0; text-align: center; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.dj-placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.dj-lado { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.dj-lado small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.dj-num { font-size: 34px; font-variant-numeric: tabular-nums; }
+.dj-num i { font-style: normal; color: var(--text-muted); font-size: 22px; }
+.dj-selos { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.dj-selo { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 700; }
+.dj-bloco { gap: 8px; }
+.dj-bloco > b { font-size: 15px; }
+.dj-selos .etiqueta-vde { width: auto; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
