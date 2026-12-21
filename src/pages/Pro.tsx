@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EscolherImagem, Erro, Escudo, Topo, dataCurta } from '../components/Comuns';
 import { compartilharImagem } from '../lib/cartaoJogo';
 import { aparar, caixaDoAtleta, gerarCard, MODELOS_CARD } from '../lib/cardCraque';
-import { categoriaNatural, temporadaAtual } from '../lib/categorias';
+import { categoriaNatural, idadeEmAnos, temporadaAtual } from '../lib/categorias';
+import { PerguntasBemEstar } from '../components/BemEstar';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { contaNasEstatisticas } from '../lib/tipos';
@@ -536,6 +537,8 @@ export function DiarioJogo() {
       <Trava jogadorId={jogadorId}>
         <div className="pilha" style={{ gap: 14 }}>
           <div className="cartao"><CartaoDoJogo jogoId={jogoId} jogadorId={jogadorId} /></div>
+          <PerguntasBemEstar jogoId={jogoId} jogadorId={jogadorId} adulto={!!j && idadeEmAnos(j.data_nascimento) >= 18} podeEscrever={podeEscrever} />
+          <h2 className="lj-titulo">📔 Meu diário do jogo</h2>
           <section className="cartao pilha dj-bloco">
             <b><span aria-hidden="true">💭</span> Como me senti?</b>
             <div className="chips" role="group" aria-label="Como me senti">

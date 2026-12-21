@@ -1,4 +1,4 @@
-import { MeusAtletas } from './pages/PainelTecnico';
+import { Acompanhamento, MeusAtletas } from './pages/PainelTecnico';
 import { Ic } from './components/Icone';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -180,6 +180,7 @@ function Rotas() {
         <Route path="/jogador/:id" element={<PerfilJogador />} />
         <Route path="/conta" element={<Conta />} />
         <Route path="/tecnico/atletas" element={<MeusAtletas />} />
+        <Route path="/tecnico/acompanhamento" element={<Acompanhamento />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/planos" element={<Planos />} />
         <Route path="/jogador/:id/card" element={<CardDoCraque />} />

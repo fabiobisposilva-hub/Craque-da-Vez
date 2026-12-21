@@ -3,19 +3,18 @@ import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { useFamiliaPro } from '../lib/pro';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { compartilharImagem, gerarCartaoJogo } from '../lib/cartaoJogo';
+import { compartilharImagem } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
-import { golsDoJogador, golsNaDisputa } from '../lib/estatisticas';
+import { golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { agregado, chamarDe, emAndamento, FASES, NOME_CONFRONTO } from '../lib/tipos';
-import { ehBase } from '../lib/categorias';
 
 export function JogoDetalhe() {
   const { id } = useParams();
@@ -226,19 +225,23 @@ export function JogoDetalhe() {
                 <Link to="/conta" className="btn btn-primario"><Ic n="whatsapp" /> Convidar a família</Link>
               </section>
             )}
-            <button className="btn btn-fantasma" disabled={gerando} onClick={async () => {
-              setGerando(true); setErro(null);
-              try {
-                const blob = await gerarCartaoJogo({ jogo, nomeTime: time?.nome ?? 'Nosso time', corTime: time?.cor, campeonato: camp?.nome ?? null, fase: jogo.fase,
-                  apelido: atleta ? chamarDe(atleta) : undefined, gols: meu ? golsDoJogador(jogo, meu) : 0, assistencias: meu?.assistencias ?? 0, craque: meu?.craque_do_jogo,
-                  // time de adultos: os gols da súmula entram na arte (na base, nunca nomes de outras crianças)
-                  goleadores: time?.tipo === 'tecnico' && !ehBase(jogo.categoria)
-                    ? (jogo.escalacao ?? []).filter((e) => (e.gols ?? 0) > 0 && e.nome.trim()).sort((a, b) => (b.gols ?? 0) - (a.gols ?? 0))
-                      .map((e) => `${e.nome.trim()}${(e.gols ?? 0) > 1 ? ` (${e.gols})` : ''}`)
-                    : undefined });
-                await compartilharImagem(blob, `craque-da-vez-${jogo.adversario.replace(/\W+/g, '-').toLowerCase()}.png`, `${time?.nome ?? ''} ${jogo.gols_pro} × ${jogo.gols_contra} ${jogo.adversario}`);
-              } catch (e) { if (!/abort|cancel/i.test(String(e))) setErro(mensagemDeErro(e)); } finally { setGerando(false); }
-            }}><Ic n="imagem" /> {gerando ? 'Preparando…' : 'Compartilhar no WhatsApp'}</button>
+            {(() => {
+              const souTec = time?.tipo === 'tecnico' && time.dono_id === d.meuId;
+              const enviar = async (qual: 'time' | 'meu') => {
+                setGerando(true); setErro(null);
+                try {
+                  const { montarMeuJogo, montarResultado } = await import('../lib/envios');
+                  const r = qual === 'time' ? await montarResultado(d, jogo) : await montarMeuJogo(d, jogo, meu!.jogador_id);
+                  await compartilharImagem(r.blob, `craque-da-vez-${jogo.adversario.replace(/\W+/g, '-').toLowerCase()}.png`, r.texto);
+                } catch (e) { if (!/abort|cancel/i.test(String(e))) setErro(mensagemDeErro(e)); } finally { setGerando(false); }
+              };
+              return (
+                <>
+                  {souTec && <button className="btn btn-primario" disabled={gerando} onClick={() => enviar('time')}><Ic n="whatsapp" /> {gerando ? 'Preparando…' : 'Enviar resultado para o time'}</button>}
+                  {meu && <button className="btn btn-fantasma" disabled={gerando} onClick={() => enviar('meu')}><Ic n="imagem" /> {gerando ? 'Preparando…' : `Compartilhar o jogo de ${atleta ? chamarDe(atleta) : 'atleta'}`}</button>}
+                </>
+              );
+            })()}
           </div>
         );
       })()}

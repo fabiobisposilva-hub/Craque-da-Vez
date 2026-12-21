@@ -6,6 +6,7 @@ import { CartazDoJogo } from '../components/CartazDoJogo';
 import { categoriaNatural } from '../lib/categorias';
 import { escudoDoAdversario, useDados, type Dados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
+import { CONVERSAR, NO_JOGO, sinal, type RespostaBemEstar } from '../components/BemEstar';
 import { chamarDe, contaNasEstatisticas, emAndamento, FASES, type Jogo } from '../lib/tipos';
 
 /** Modo do Início para quem é técnico: painel do técnico ou tela da família/jogador. */
@@ -115,7 +116,8 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
   const aprov = jogos.length ? Math.round(((3 * v + em) / (3 * jogos.length)) * 100) : 0;
   const atletas = useMemo(() => numerosDosAtletas(d, jogos), [d, jogos.map((g) => g.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function enviarResumo() {
+  const [enviando, setEnviando] = useState(false);
+  async function enviarResumo() {
     const linhas = [
       '🏆 CRAQUE DA VEZ – RESUMO',
       `${time?.nome ?? ''}${categoria !== 'Todas' ? ` · ${categoria}` : ''} · ${ano}`,
@@ -128,8 +130,22 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
     if (ass.length) linhas.push('', '👟 Assistências', ...ass.map((a) => `• ${a.nome} – ${a.assist}`));
     linhas.push('', 'Parabéns a todos os atletas! 💪');
     const texto = linhas.join('\n');
-    if (navigator.share) navigator.share({ text: texto }).catch(() => {});
-    else window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+    setEnviando(true);
+    try {
+      const [{ gerarResumo }, { compartilharImagem }] = await Promise.all([import('../lib/resumoImagem'), import('../lib/cartaoJogo')]);
+      const blob = await gerarResumo({
+        etiqueta: 'Craque da Vez · Resumo', titulo: time?.nome ?? '', subtitulo: `${categoria === 'Todas' ? 'Todas as categorias' : categoria} · temporada ${ano}`,
+        kpis: [[String(jogos.length), 'Jogos'], [`${v}-${em}-${der}`, 'V-E-D'], [`${aprov}%`, 'Aproveit.'], [`${gp - gc > 0 ? '+' : ''}${gp - gc}`, 'Saldo']],
+        bolas: jogos.slice(-5).map((g) => g.resultado),
+        listas: [{ titulo: '⚽ Artilheiros', itens: art.map((a) => [a.nome, String(a.gols)]) }, { titulo: '👟 Assistências', itens: ass.map((a) => [a.nome, String(a.assist)]) }],
+      });
+      await compartilharImagem(blob, 'craque-da-vez-resumo.png', texto);
+    } catch (e) {
+      if (!/abort|cancel/i.test(String(e))) {
+        if (navigator.share) navigator.share({ text: texto }).catch(() => {});
+        else window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+      }
+    } finally { setEnviando(false); }
   }
 
   if (!time) return null;
@@ -148,6 +164,8 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
       </div>
 
       {pendentes > 0 && <Link to="/agenda" className="aviso" style={{ display: 'block', textDecoration: 'none' }}>⏳ <b style={{ color: 'var(--text)' }}>{pendentes} jogo{pendentes === 1 ? '' : 's'}</b> precisa{pendentes === 1 ? '' : 'm'} do resultado. Toque para registrar.</Link>}
+
+      <AlertaConversa timeId={time.id} categoria={categoria} />
 
       <div className="tec-kpis">
         <div><b>{jogos.length}</b><span>Jogos</span></div>
@@ -199,7 +217,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
       </div>
 
       <div className="grade-2">
-        <button type="button" className="btn btn-primario" onClick={enviarResumo} disabled={!jogos.length}>Enviar resumo para o time</button>
+        <button type="button" className="btn btn-primario" onClick={enviarResumo} disabled={!jogos.length || enviando}>{enviando ? 'Preparando…' : 'Enviar resumo para o time'}</button>
         <Link to="/tecnico/atletas" className="btn btn-fantasma">Meus atletas</Link>
       </div>
       <Link to="/lancar" className="btn btn-contorno">+ Lançar ou agendar jogo</Link>
@@ -261,6 +279,109 @@ export function MeusAtletas() {
         );
       })}
       {!filtrados.length && <p className="muted">Nenhum atleta encontrado.</p>}
+    </main>
+  );
+}
+
+interface EntradaAcomp extends RespostaBemEstar {
+  jogo_id: string; data: string; adversario: string; gols_pro: number; gols_contra: number; resultado: 'V' | 'E' | 'D';
+  sentimento: string | null; sensacao: string | null; momento: string | null; aprendizado: string | null; melhorar: string | null;
+}
+interface AtletaAcomp { jogador_id: string; nome: string; categoria: string | null; entradas: EntradaAcomp[] }
+
+function useAcompanhamento(timeId: string | undefined) {
+  const [dados, setDados] = useState<{ atletas: AtletaAcomp[]; sem_autorizacao: number } | null>(null);
+  useEffect(() => {
+    if (!timeId) return;
+    let vivo = true;
+    supabase.rpc('acompanhamento_do_time', { p_time: timeId }).then(({ data, error }) => { if (vivo) setDados(error ? { atletas: [], sem_autorizacao: 0 } : data); });
+    return () => { vivo = false; };
+  }, [timeId]);
+  return dados;
+}
+
+/** Alerta do painel: atletas que pediram para conversar com o professor. */
+export function AlertaConversa({ timeId, categoria }: { timeId: string; categoria: string }) {
+  const a = useAcompanhamento(timeId);
+  if (!a) return null;
+  const lista = a.atletas.filter((x) => categoria === 'Todas' || x.categoria === categoria);
+  const verm = lista.filter((x) => sinal(x.entradas) === 'vermelho').length;
+  const amar = lista.filter((x) => sinal(x.entradas) === 'amarelo').length;
+  return (
+    <Link to="/tecnico/acompanhamento" className={'tec-alerta' + (verm ? ' vermelho' : amar ? ' amarelo' : '')}>
+      <span aria-hidden="true">{verm ? '🔴' : amar ? '🟡' : '🟢'}</span>
+      <span className="cresce">
+        {verm ? <><b>{verm} atleta{verm === 1 ? '' : 's'} quer{verm === 1 ? '' : 'em'} conversar</b> com você.</>
+          : amar ? <><b>{amar} atleta{amar === 1 ? '' : 's'}</b> merece{amar === 1 ? '' : 'm'} atenção.</>
+          : <>Acompanhamento: <b>tudo tranquilo</b>.</>}
+        <small> Ver diário e bem-estar ›</small>
+      </span>
+    </Link>
+  );
+}
+
+const TXT_NO_JOGO = Object.fromEntries(NO_JOGO);
+const TXT_CONVERSAR = Object.fromEntries(CONVERSAR);
+const TXT_FORA: Record<string, string> = { tudo_bem: '😄 Tudo bem', cansado: '😴 Cansado ou dormindo mal', escola: '📚 Preocupado com escola, trabalho ou estudos', casa: '😢 Triste ou preocupado com algo de casa ou pessoal' };
+const TXT_SENT: Record<string, string> = { muito_bem: '😄 Muito bem', bem: '🙂 Bem', normal: '😐 Normal', cansado: '😮‍💨 Cansado' };
+
+/** Acompanhamento do técnico: diário e bem-estar dos atletas autorizados pela família. */
+export function Acompanhamento() {
+  const d = useDados();
+  const e = useEscolhas(d);
+  const a = useAcompanhamento(e.time?.id);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const ordem = { vermelho: 0, amarelo: 1, verde: 2 } as const;
+  const lista = (a?.atletas ?? []).filter((x) => e.categoria === 'Todas' || x.categoria === e.categoria)
+    .sort((x, y) => (ordem[sinal(x.entradas) ?? 'verde'] - ordem[sinal(y.entradas) ?? 'verde']) || x.nome.localeCompare(y.nome));
+  return (
+    <main className="tela">
+      <Topo titulo="Acompanhamento" />
+      <Seletores e={e} />
+      <p className="aviso">Respostas de “Como você está?” e o diário dos atletas cuja família autorizou. <b style={{ color: 'var(--text)' }}>Não é diagnóstico</b>: é um sinal para uma boa conversa. Se perceber algo sério, fale com a família.</p>
+      {!a ? <p className="muted">Carregando…</p> : (
+        <>
+          {lista.map((x) => {
+            const s = sinal(x.entradas);
+            const ult = x.entradas[0];
+            return (
+              <section key={x.jogador_id} className={'cartao pilha acomp ' + (s ?? '')}>
+                <button type="button" className="linha acomp-topo" onClick={() => setAberto(aberto === x.jogador_id ? null : x.jogador_id)} aria-expanded={aberto === x.jogador_id}>
+                  <span aria-hidden="true">{s === 'vermelho' ? '🔴' : s === 'amarelo' ? '🟡' : s === 'verde' ? '🟢' : '⚪'}</span>
+                  <span className="cresce" style={{ textAlign: 'left' }}>
+                    <b>{x.nome}</b>
+                    <small className="muted" style={{ display: 'block' }}>
+                      {s === 'vermelho' ? 'Quer conversar com você' : s === 'amarelo' ? 'Resposta difícil em 2 jogos seguidos' : ult ? `Último registro: vs ${ult.adversario}` : 'Ainda sem registros'}
+                    </small>
+                  </span>
+                  <span className="seta" aria-hidden="true">{aberto === x.jogador_id ? '▾' : '›'}</span>
+                </button>
+                {aberto === x.jogador_id && x.entradas.map((g) => (
+                  <div key={g.jogo_id} className="acomp-jogo pilha">
+                    <p className="small" style={{ margin: 0 }}><span className={`etiqueta-vde ${g.resultado}`}>{g.resultado}</span> <b>{g.gols_pro} × {g.gols_contra} {g.adversario}</b> <span className="muted">· {new Date(g.data).toLocaleDateString('pt-BR')}</span></p>
+                    {g.no_jogo && <p className="small" style={{ margin: 0 }}>No jogo: {TXT_NO_JOGO[g.no_jogo]}</p>}
+                    {g.fora && <p className="small" style={{ margin: 0 }}>Fora do futebol: {TXT_FORA[g.fora] ?? g.fora}</p>}
+                    {g.conversar && <p className="small" style={{ margin: 0 }}>Conversar: {TXT_CONVERSAR[g.conversar]}</p>}
+                    {g.texto && <blockquote className="acomp-texto">“{g.texto}”</blockquote>}
+                    {(g.sentimento || g.sensacao || g.momento || g.aprendizado || g.melhorar) && (
+                      <div className="acomp-diario">
+                        <b className="small">📔 Diário</b>
+                        {g.sentimento && <p className="small">{TXT_SENT[g.sentimento] ?? g.sentimento}</p>}
+                        {g.sensacao && <p className="small"><b>Na partida:</b> {g.sensacao}</p>}
+                        {g.momento && <p className="small"><b>Melhor momento:</b> {g.momento}</p>}
+                        {g.aprendizado && <p className="small"><b>Aprendeu:</b> {g.aprendizado}</p>}
+                        {g.melhorar && <p className="small"><b>Quer melhorar:</b> {g.melhorar}</p>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+          {!lista.length && <p className="muted">Nenhum atleta autorizado ainda.</p>}
+          {a.sem_autorizacao > 0 && <p className="muted small">{a.sem_autorizacao} atleta{a.sem_autorizacao === 1 ? '' : 's'} do elenco sem autorização da família (ela libera em Conta → Privacidade).</p>}
+        </>
+      )}
     </main>
   );
 }
