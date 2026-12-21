@@ -7,6 +7,7 @@ import { compartilharImagem } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { CartazDoJogo } from '../components/CartazDoJogo';
+import { DiarioDoTimeNoJogo } from './PainelTecnico';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
@@ -237,6 +238,7 @@ export function JogoDetalhe() {
               };
               return (
                 <>
+                  {souTec && <DiarioDoTimeNoJogo timeId={time!.id} jogoId={jogo.id} jogaram={parts.map((p) => p.jogador_id)} />}
                   {souTec && <button className="btn btn-primario" disabled={gerando} onClick={() => enviar('time')}><Ic n="whatsapp" /> {gerando ? 'Preparando…' : 'Enviar resultado para o time'}</button>}
                   {meu && <button className="btn btn-fantasma" disabled={gerando} onClick={() => enviar('meu')}><Ic n="imagem" /> {gerando ? 'Preparando…' : `Compartilhar o jogo de ${atleta ? chamarDe(atleta) : 'atleta'}`}</button>}
                 </>

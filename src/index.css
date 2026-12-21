@@ -899,3 +899,9 @@ div.vit-fundo > img { display: block; }
 .acomp-texto { margin: 4px 0; padding: 8px 12px; border-left: 3px solid #78aaff; background: var(--surface-2); border-radius: 6px; font-size: 14px; }
 .acomp-diario { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
 .acomp-diario p { margin: 4px 0 0; }
+
+/* Convites da família: diário e autorização do técnico */
+.convite-diario { gap: 12px; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.convite-diario-ic { font-size: 28px; }
+.pedido-diario { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+a.tec-atleta:active { transform: scale(.99); }

@@ -7,6 +7,8 @@ import { useJogadorAtivo } from '../lib/ativo';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
+import { timesDoTecnico, useModo } from '../lib/modo';
+import { TrocaModo } from './PainelTecnico';
 import { agregado, emAndamento, NOME_CONFRONTO, outroJogoDoConfronto } from '../lib/tipos';
 
 /** Agenda: próximos jogos do jogador escolhido (o mais perto primeiro). */
@@ -14,9 +16,11 @@ export function Agenda() {
   const d = useDados();
   const [ativoId, setAtivo] = useJogadorAtivo(d.jogadores.map((j) => j.id));
   const j = d.jogadores.find((x) => x.id === ativoId);
-  const ids = new Set(j ? d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id) : []);
+  const [modo, setModo, souTec] = useModo(d);
+  const tec = modo === 'tecnico';
+  const ids = new Set(tec ? timesDoTecnico(d).map((t) => t.id) : j ? d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id) : []);
   // times em que eu sou só o técnico também entram na agenda (o time em que o atleta joga já está acima)
-  for (const t of d.times) if (tecnicoVisivel(d, t, j?.id)) ids.add(t.id);
+  if (!tec) for (const t of d.times) if (tecnicoVisivel(d, t, j?.id)) ids.add(t.id);
   const jogos = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   // Jogos que já passaram e ainda não têm o resultado final
   const semResultado = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && emAndamento(g)).sort((a, b) => b.data_hora.localeCompare(a.data_hora));
@@ -41,13 +45,14 @@ export function Agenda() {
   return (
     <main className="tela">
       <Topo titulo="Agenda" voltar={false}>
-        {j && <Link to="/lancar" className="btn btn-primario btn-pequeno">+ Agendar</Link>}
+        {souTec ? <TrocaModo modo={modo} onChange={setModo} /> : j && <Link to="/lancar" className="btn btn-primario btn-pequeno">+ Agendar</Link>}
       </Topo>
-      {!d.carregando && !j && d.jogadores.length > 1 && <EscolherJogador jogadores={d.jogadores} onEscolher={setAtivo} titulo="a agenda" />}
-      {!d.carregando && d.jogadores.length === 0 && <p className="muted">Cadastre um jogador no Início para ter agenda.</p>}
-      {j && (
+      {tec && <Link to="/lancar" className="btn btn-primario btn-pequeno" style={{ alignSelf: 'flex-end' }}>+ Agendar jogo</Link>}
+      {!tec && !d.carregando && !j && d.jogadores.length > 1 && <EscolherJogador jogadores={d.jogadores} onEscolher={setAtivo} titulo="a agenda" />}
+      {!tec && !d.carregando && d.jogadores.length === 0 && <p className="muted">Cadastre um jogador no Início para ter agenda.</p>}
+      {(j || tec) && (
         <>
-          <FaixaJogador jogador={j} jogadores={d.jogadores} onTrocar={setAtivo} />
+          {!tec && j && <FaixaJogador jogador={j} jogadores={d.jogadores} onTrocar={setAtivo} />}
           {semResultado.length > 0 && <h2 className="lj-titulo">Precisa do resultado</h2>}
           {semResultado.map((g) => (
             <div key={g.id} className="cartao pilha" style={{ gap: 10, borderColor: 'var(--accent)' }}>
@@ -73,7 +78,7 @@ export function Agenda() {
               <SeloDecisivo fase={g.fase} />
               <SeloAgendado data={g.data_hora} />
               <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
-              <AvisoSuspensao jogo={g} d={d} so={j.id} />
+              <AvisoSuspensao jogo={g} d={d} so={j?.id} />
               <div className="chips" style={{ gap: 6, justifyContent: 'center' }}>
                 <TipoJogo jogo={g} campeonato={d.campeonatos.find((c) => c.id === g.campeonato_id)} />
                 <span className="tipo-jogo tipo-amistoso">{g.categoria}</span>

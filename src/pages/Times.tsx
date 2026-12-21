@@ -8,6 +8,8 @@ import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
+import { timesDoTecnico, useModo } from '../lib/modo';
+import { TrocaModo } from './PainelTecnico';
 import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { mensagemDeErro, supabase } from '../lib/supabase';
@@ -30,14 +32,18 @@ export function Times() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   // Times do jogador escolhido + times que eu administro (técnico)
   const doAtivo = new Set(ativo ? d.vinculos.filter((v) => v.jogador_id === ativo.id).map((v) => v.time_id) : []);
-  const times = d.times.filter((t) => doAtivo.has(t.id) || (t.tipo === 'tecnico' ? tecnicoVisivel(d, t, ativo?.id) : t.dono_id === d.meuId && !ativo));
-  const precisaEscolher = !d.carregando && !ativo && meusJogadores.length > 1;
+  const [modo, setModo, souTec] = useModo(d);
+  const tec = modo === 'tecnico';
+  const times = tec ? timesDoTecnico(d)
+    : d.times.filter((t) => doAtivo.has(t.id) || (t.tipo === 'tecnico' ? tecnicoVisivel(d, t, ativo?.id) : t.dono_id === d.meuId && !ativo));
+  const precisaEscolher = !tec && !d.carregando && !ativo && meusJogadores.length > 1;
   return (
     <main className="tela">
-      <Topo titulo="Times" voltar={false}>
-        <Link to="/times/novo" className="btn btn-primario btn-pequeno">+ Novo time</Link>
+      <Topo titulo={tec ? 'Meus times' : 'Times'} voltar={false}>
+        {souTec ? <TrocaModo modo={modo} onChange={setModo} /> : <Link to="/times/novo" className="btn btn-primario btn-pequeno">+ Novo time</Link>}
       </Topo>
-      {ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
+      {tec && <Link to="/times/novo" className="btn btn-fantasma btn-pequeno" style={{ alignSelf: 'flex-end' }}>+ Novo time</Link>}
+      {!tec && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
       {precisaEscolher && <EscolherJogador jogadores={meusJogadores} onEscolher={setAtivo} titulo="os times" />}
       {!d.carregando && !precisaEscolher && times.length === 0 && (
         <div className="vazio">
@@ -47,7 +53,7 @@ export function Times() {
         </div>
       )}
       {!precisaEscolher && (() => {
-        const vinc = (tid: string) => (ativo ? d.vinculos.find((v) => v.jogador_id === ativo.id && v.time_id === tid) : undefined);
+        const vinc = (tid: string) => (ativo && !tec ? d.vinculos.find((v) => v.jogador_id === ativo.id && v.time_id === tid) : undefined);
         const cartao = (t: Time) => {
           const elenco = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo').length;
           const jogos = d.jogos.filter((j) => j.time_id === t.id && !j.substituido_por).length;
@@ -79,7 +85,7 @@ export function Times() {
           </>
         );
       })()}
-      {entrando ? (
+      {tec ? null : entrando ? (
         <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl} onPronto={() => { setEntrando(false); d.recarregar(); }} />
       ) : (
         d.jogadores.length > 0 && (
@@ -353,7 +359,7 @@ export function TimeDetalhe() {
         {elenco.length === 0 && <p className="muted small">Ninguém no elenco ainda. Abra o perfil de um jogador e toque em “Colocar num time”.</p>}
         {elenco.map(({ v, j }) => (
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
-            <Link to={`/jogador/${j!.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link to={time.tipo === 'tecnico' && souDono ? `/tecnico/acompanhamento?atleta=${j!.id}` : `/jogador/${j!.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none' }}>
               <Avatar jogador={j!} numero={v.numero_camisa} />
               <div className="cresce" style={{ minWidth: 0 }}>
                 <h3>{chamarDe(j!)}</h3>

@@ -10,6 +10,7 @@ import { meuPlano } from '../lib/pro';
 import { carregarGols, chaveDe, GolsDetalhados, salvarGols, type Autor, type MapaGols, type Opcao } from '../components/GolsDetalhados';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
+import { timesDoTecnico, useModo } from '../lib/modo';
 import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components/Penaltis';
 import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, temporadasDaCarreira, todasCategorias } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
@@ -140,7 +141,9 @@ export function LancarJogo() {
   const meusJogadores = d.jogadores.filter((j) => podeEditar(d, j.id));
   const [ativoId, setAtivo] = useJogadorAtivo(meusJogadores.map((j) => j.id));
   const ativo = meusJogadores.find((j) => j.id === ativoId);
-  const timesDisponiveis = d.times.filter((t) =>
+  const [modo] = useModo(d);
+  const tec = modo === 'tecnico';
+  const timesDisponiveis = tec ? timesDoTecnico(d) : d.times.filter((t) =>
     (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id));
   // Começa no time do último jogo lançado (ou no primeiro disponível)
   const ultimoJogo = useMemo(() => {
@@ -384,7 +387,7 @@ export function LancarJogo() {
   }
 
   if (d.carregando || (jogoId && !carregouEdicao)) return <main className="tela" aria-busy="true" />;
-  if (!jogoId && !ativo && meusJogadores.length > 1)
+  if (!jogoId && !tec && !ativo && meusJogadores.length > 1)
     return (
       <main className="tela">
         <Topo titulo="Lançar jogo" voltar={false} />
@@ -450,7 +453,7 @@ export function LancarJogo() {
   return (
     <main className="tela">
       <Topo titulo={jogoId ? 'Editar jogo' : 'Lançar jogo'} voltar={!!jogoId} />
-      {!jogoId && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
+      {!jogoId && !tec && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
 
       {!jogoId && !ajustar && time && categoria ? (
         <button type="button" className="cartao linha resumo-jogo" onClick={() => setAjustar(true)}>

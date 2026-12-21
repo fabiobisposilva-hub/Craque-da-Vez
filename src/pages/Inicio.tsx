@@ -12,7 +12,9 @@ import { categoriaNatural, idadeEmAnos } from '../lib/categorias';
 import { useDados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
 import { type Notificacao } from '../lib/tipos';
-import { guardarModo, lerModo, PainelTecnico, timesDoTecnico, TrocaModo, type Modo } from './PainelTecnico';
+import { PainelTecnico, TrocaModo } from './PainelTecnico';
+import { useModo } from '../lib/modo';
+import { ConviteDiario, PedidoDiarioTecnico } from '../components/AvisosFamilia';
 
 function textoNotificacao(n: Notificacao): string {
   const p = n.payload as Record<string, string | number>;
@@ -32,11 +34,7 @@ export function Inicio() {
     try { if (sessionStorage.getItem('craque:boas-vindas')) return; sessionStorage.setItem('craque:boas-vindas', '1'); } catch { return; }
     nav('/jogador/novo');
   }, [d.carregando, d.jogadores.length, nav]);
-  const souTecnico = timesDoTecnico(d).length > 0;
-  // Sem escolha salva: quem tem atleta da família começa no modo jogador
-  const [escolhido, setEscolhido] = useState<Modo | null>(() => lerModo(null));
-  const modo: Modo = escolhido ?? (d.jogadores.some((j) => d.papeis[j.id]) ? 'jogador' : 'tecnico');
-  const setModo = (m: Modo) => { setEscolhido(m); guardarModo(m); };
+  const [modo, setModo, souTecnico] = useModo(d);
   const troca = souTecnico ? <TrocaModo modo={modo} onChange={setModo} /> : null;
   const [notas, setNotas] = useState<Notificacao[]>([]);
   const [autorizados, setAutorizados] = useState<Set<string> | null>(null);
@@ -75,6 +73,9 @@ export function Inicio() {
           <b style={{ color: 'var(--text)' }}>Falta a sua autorização</b> para o uso dos dados de {j.apelido}, como pede a LGPD. Toque aqui para revisar e autorizar.
         </Link>
       ))}
+
+      {!d.carregando && <ConviteDiario d={d} />}
+      {!d.carregando && <PedidoDiarioTecnico d={d} />}
 
       <QuemEuSigo meuId={d.meuId} excluir={new Set(d.jogadores.map((j) => j.id))} />
     </>
