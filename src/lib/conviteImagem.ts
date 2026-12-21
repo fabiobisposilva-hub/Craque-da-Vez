@@ -50,7 +50,11 @@ export async function gerarConvite(o: DadosConvite): Promise<Blob> {
   const e = await img(o.escudo);
   const cy = 520, t = 260;
   x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 30;
-  if (e) { const k = Math.min(t / e.width, t / e.height); x.drawImage(e, W / 2 - (e.width * k) / 2, cy - (e.height * k) / 2, e.width * k, e.height * k); }
+  if (e) {
+    const k = Math.min(t / e.width, t / e.height), w = e.width * k, h = e.height * k;
+    x.beginPath(); x.roundRect(W / 2 - w / 2, cy - h / 2, w, h, 28); x.fillStyle = NAVY; x.fill();
+    x.shadowBlur = 0; x.clip(); x.drawImage(e, W / 2 - w / 2, cy - h / 2, w, h);
+  }
   else {
     x.beginPath(); x.arc(W / 2, cy, t / 2, 0, Math.PI * 2); x.fillStyle = o.cor || VERMELHO; x.fill();
     x.shadowBlur = 0; x.fillStyle = '#fff'; x.font = `900 ${t * 0.42}px ${DISPLAY}`; x.fillText(o.time.trim().slice(0, 2).toUpperCase(), W / 2, cy + t * 0.15);
@@ -63,7 +67,7 @@ export async function gerarConvite(o: DadosConvite): Promise<Blob> {
   const cat = (o.categoria || 'Todas as categorias').toUpperCase();
   x.font = `900 56px ${DISPLAY}`;
   const cw = x.measureText(cat).width + 90;
-  x.beginPath(); x.roundRect(W / 2 - cw / 2, 805, cw, 86, 43); x.fillStyle = VERMELHO; x.fill();
+  x.beginPath(); x.roundRect(W / 2 - cw / 2, 805, cw, 86, 43); x.fillStyle = o.cor || VERMELHO; x.fill();
   x.fillStyle = '#fff'; x.fillText(cat, W / 2, 868);
   const sub = o.modalidade ? o.modalidade[0].toUpperCase() + o.modalidade.slice(1) : '';
   x.fillStyle = MUTED; x.font = `600 30px ${TEXTO}`; x.fillText(sub, W / 2, 940);
