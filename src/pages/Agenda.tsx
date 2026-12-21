@@ -90,6 +90,7 @@ export function Agenda() {
               <CartazDoJogo jogo={g} d={d} classe="btn btn-fantasma btn-pequeno" />
               {editavel(g.time_id) && <Link to={`/jogo/${g.id}/editar`} className="btn btn-fantasma btn-pequeno">Editar</Link>}
             </div>
+            {d.times.some((t) => t.id === g.time_id && t.tipo === 'tecnico' && t.dono_id === d.meuId) && <Link to={`/jogo/${g.id}/convocacao`} className="btn btn-primario btn-pequeno">📋 Convocação</Link>}
             </div>
           ))}
         </>

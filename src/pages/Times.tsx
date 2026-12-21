@@ -14,6 +14,7 @@ import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecni
 import { golsDoJogador } from '../lib/estatisticas';
 import { categoriaGuardada, esquecerTime, mensagemDeErro, supabase } from '../lib/supabase';
 import { ConvidarAtletas } from '../components/ConvidarAtletas';
+import { mascaraTelefone } from '../lib/elenco';
 import { VERSAO_TERMOS } from '../lib/tipos';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
@@ -113,6 +114,7 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
   const unico = jogadores.length === 1 ? jogadores[0].id : null;
   useEffect(() => { if (unico) setEscolhidos((x) => (x.length ? x : [unico])); }, [unico]);
   const [diario, setDiario] = useState(false);
+  const [telefone, setTelefone] = useState('');
   const [previa, setPrevia] = useState<PreviaTime | null | undefined>(undefined);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -130,9 +132,10 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     if (!escolhidos.length) return setErro('Escolha quem vai entrar no time.');
+    if (telefone.replace(/\D/g, '').length < 10) return setErro('Informe o telefone (WhatsApp) do responsável, com DDD.');
     setSalvando(true); setErro(null);
     for (const jid of escolhidos) {
-      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, ...(categoria ? { p_categoria: categoria } : {}) });
+      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
       if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
       if (diario) await supabase.rpc('registrar_consentimento', { p_jogador: jid, p_tipo: 'bem_estar_tecnico', p_valor: 'aceito', p_versao: VERSAO_TERMOS });
     }
@@ -187,10 +190,15 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
       </div>
       <div className="convite-o-que pilha">
         <b className="small">O que o técnico vai ver</b>
-        <p className="small">✅ Nome, apelido e categoria do atleta</p>
+        <p className="small">✅ Nome, apelido, foto de perfil e categoria</p>
+        <p className="small">✅ Dia do aniversário (sem o ano), para ele lembrar</p>
+        <p className="small">✅ O seu telefone, para falar com você quando precisar</p>
         <p className="small">✅ Os jogos deste time: gols, assistências e cartões que ele lançar</p>
-        <p className="small">🔒 Fotos, data de nascimento e outros times continuam só com a família</p>
+        <p className="small">🔒 Outras fotos, ano de nascimento e outros times continuam só com a família</p>
       </div>
+      <label className="campo">Seu telefone (WhatsApp)
+        <input inputMode="tel" required value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} placeholder="(61) 99999-9999" />
+      </label>
       <label className="linha convite-check">
         <input type="checkbox" checked={diario} onChange={(e) => setDiario(e.target.checked)} />
         <span className="small"><b>Também autorizo o técnico a acompanhar o diário e o bem-estar</b> (como se sentiu nos jogos). Opcional, dá para mudar depois em Conta → Privacidade.</span>

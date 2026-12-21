@@ -1,4 +1,6 @@
-import { Acompanhamento, MeusAtletas } from './pages/PainelTecnico';
+import { Acompanhamento } from './pages/PainelTecnico';
+import { MeusAtletas } from './pages/Elenco';
+import { Convocacao } from './pages/Convocacao';
 import { Ic } from './components/Icone';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -192,6 +194,7 @@ function Rotas() {
         <Route path="/conta" element={<Conta />} />
         <Route path="/tecnico/atletas" element={<MeusAtletas />} />
         <Route path="/tecnico/acompanhamento" element={<Acompanhamento />} />
+        <Route path="/jogo/:id/convocacao" element={<Convocacao />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/planos" element={<Planos />} />
         <Route path="/jogador/:id/card" element={<CardDoCraque />} />

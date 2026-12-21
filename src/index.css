@@ -932,3 +932,31 @@ a.tec-atleta:active { transform: scale(.99); }
 }
 .convite-previa { width: 100%; max-width: 320px; margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .convite-cat { display: inline-block; margin-top: 6px; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .04em; padding: 3px 12px; border-radius: 999px; }
+
+/* Elenco do técnico */
+.el-foto { position: relative; flex: none; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; overflow: visible; border: 2px solid var(--border); }
+.el-foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.el-foto b { color: var(--text); }
+.el-foto i { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px; background: var(--accent); color: #fff; font-style: normal; font-weight: 800; font-size: 12px; display: grid; place-items: center; border: 2px solid var(--bg); }
+.el-atleta { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.el-topo { gap: 12px; color: inherit; text-decoration: none; }
+.el-apelido { display: block; font-size: 17px; }
+.el-nome { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.el-tags em { font-style: normal; font-size: 11px; font-weight: 700; background: var(--surface-2); padding: 2px 8px; border-radius: 999px; }
+.el-tags em.hoje { background: #F5C518; color: #01162C; }
+.el-tags em.fora { color: var(--text-muted); }
+.el-acoes { display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 10px; }
+.el-whats { color: #25D366 !important; }
+.el-semtel { opacity: .5; pointer-events: none; }
+.el-niver { border-color: #F5C518; gap: 8px; }
+.tec-convidar { gap: 10px; }
+/* Convocação */
+.conv-lista { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 560px) { .conv-lista { grid-template-columns: 1fr 1fr; } }
+.conv-atleta { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--raio); border: 2px solid var(--border); background: var(--surface); color: inherit; font: inherit; }
+.conv-atleta small { display: block; font-size: 12px; }
+.conv-atleta[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.conv-check { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border); display: grid; place-items: center; font-weight: 900; }
+.conv-atleta[aria-pressed="true"] .conv-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.acomp-reportar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 8px; }

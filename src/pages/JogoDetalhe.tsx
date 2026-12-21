@@ -142,6 +142,7 @@ export function JogoDetalhe() {
 
       {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}
       {ehFuturo(jogo) && <CartazDoJogo jogo={jogo} d={d} />}
+      {ehFuturo(jogo) && time?.tipo === 'tecnico' && time.dono_id === d.meuId && <Link to={`/jogo/${jogo.id}/convocacao`} className="btn btn-contorno">📋 Convocação dos atletas</Link>}
       {ehFuturo(jogo) && time?.tipo === 'tecnico' && time.dono_id === d.meuId && (
         <button type="button" className="btn btn-fantasma" onClick={() => {
           const quando = `${data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} às ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
