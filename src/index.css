@@ -905,3 +905,28 @@ div.vit-fundo > img { display: block; }
 .convite-diario-ic { font-size: 28px; }
 .pedido-diario { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 a.tec-atleta:active { transform: scale(.99); }
+
+/* Convite do time */
+.convite-time-topo { display: flex; align-items: center; gap: 14px; }
+.convite-o-que { gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 12px; }
+.convite-o-que p { margin: 0; }
+.convite-check { align-items: flex-start; gap: 10px; }
+.convite-check input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+.convite-ok { text-align: center; align-items: center; }
+.convite-ok-ic { font-size: 44px; }
+
+/* Computador: menu na lateral e conteúdo mais largo */
+@media (min-width: 1024px) {
+  :root { --lateral: 240px; }
+  .app { max-width: none; padding-left: var(--lateral); }
+  .tela { max-width: 860px; margin: 0 auto; padding: 32px 40px 48px; }
+  .tela.sem-menu { max-width: 520px; }
+  .menu { top: 0; right: auto; width: var(--lateral); border-top: 0; border-right: 1px solid var(--border); padding: 28px 14px; }
+  .menu nav { height: auto; max-width: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+  .menu a { flex-direction: row; justify-content: flex-start; gap: 14px; font-size: 15px; padding: 12px 14px; border-radius: 12px; }
+  .menu a.active { background: var(--surface-2); }
+  .menu .mais { order: -1; width: auto; height: auto; margin: 0 0 18px; border-radius: 12px; border: 0; padding: 12px 14px; display: flex; flex-direction: row; justify-content: center; gap: 8px; color: #fff; }
+  .menu .mais svg { width: 20px; height: 20px; }
+  .menu .mais::after { content: 'Lançar jogo'; font-size: 15px; font-weight: 700; }
+  .menu nav::before { content: 'CRAQUE DA VEZ'; font-family: var(--fonte-titulo, inherit); font-weight: 800; letter-spacing: .08em; font-size: 18px; color: var(--text); padding: 0 14px 22px; order: -2; }
+}

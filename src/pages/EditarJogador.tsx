@@ -5,7 +5,7 @@ import { Erro, EscolherImagem, Topo } from '../components/Comuns';
 import { arquivoDoLink, enviarFotoJogador, linksDasFotos } from '../lib/imagens';
 import { AjustarFoto } from '../components/AjustarFoto';
 import { categoriaNatural, categoriasElegiveis, idadeEmAnos } from '../lib/categorias';
-import { mensagemDeErro, supabase } from '../lib/supabase';
+import { mensagemDeErro, supabase, timeGuardado } from '../lib/supabase';
 import { iniciais, VERSAO_TERMOS, type Jogador, type Visibilidade } from '../lib/tipos';
 import { escolhasVazias, TermoMenor, VIS_OPCOES, type EscolhasTermo } from '../components/TermoMenor';
 
@@ -84,7 +84,8 @@ export function EditarJogador() {
     }
     setSalvando(false);
     await atualizarDados();
-    nav(`/jogador/${jid}`, { replace: true });
+    const conviteTime = !id && timeGuardado();
+    nav(conviteTime ? `/times?codigo=${conviteTime}` : `/jogador/${jid}`, { replace: true });
   }
 
 

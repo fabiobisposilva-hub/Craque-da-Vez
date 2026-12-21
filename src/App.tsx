@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { ConfirmaIdadeETermos, faltaConfirmar } from './components/Comuns';
 import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
-import { conviteGuardado, guardarConviteDoLink, supabase } from './lib/supabase';
+import { conviteGuardado, guardarConviteDoLink, supabase, timeGuardado } from './lib/supabase';
 import { VERSAO_TERMOS } from './lib/tipos';
 import { SeguirPendente } from './components/Seguidores';
 
@@ -113,6 +113,16 @@ function ConvitePendente() {
   return null;
 }
 
+/** Chegou pelo link do time do técnico? Abre o convite do time assim que entrar. */
+function TimePendente() {
+  const nav = useNavigate();
+  useEffect(() => {
+    const c = timeGuardado();
+    if (c && !conviteGuardado()) nav(`/times?codigo=${encodeURIComponent(c)}`, { replace: true });
+  }, [nav]);
+  return null;
+}
+
 function EmAnalise({ recusado }: { recusado: boolean }) {
   return (
     <main className="tela sem-menu pilha" style={{ paddingTop: 40, textAlign: 'center' }}>
@@ -163,6 +173,7 @@ function Rotas() {
     <>
     <MarcarAcesso />
     <ConvitePendente />
+    <TimePendente />
     <SeguirPendente />
     <PapelDeParede />
     <Routes>

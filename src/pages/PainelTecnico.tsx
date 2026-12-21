@@ -2,6 +2,7 @@ import { timesDoTecnico, type Modo } from '../lib/modo';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Escudo, Topo } from '../components/Comuns';
+import { ConvidarAtletas } from '../components/ConvidarAtletas';
 import { Confronto, dataDoJogo, ehFuturo } from '../components/Confronto';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { categoriaNatural } from '../lib/categorias';
@@ -258,6 +259,12 @@ export function MeusAtletas() {
       <Seletores e={e} />
       <input type="search" placeholder="Buscar por nome ou apelido" value={busca} onChange={(x) => setBusca(x.target.value)} aria-label="Buscar atleta" />
       <p className="muted small" style={{ margin: 0 }}>{filtrados.length} atleta{filtrados.length === 1 ? '' : 's'} · números de {ano}</p>
+      {time && lista.some((a) => !a.conta) && (
+        <div className="cartao linha tec-convidar">
+          <span className="cresce small"><b>{lista.filter((a) => !a.conta).length} atleta{lista.filter((a) => !a.conta).length === 1 ? '' : 's'} só na súmula.</b> Convide as famílias para terem o perfil, os gols e o diário no app.</span>
+          <ConvidarAtletas nome={time.nome} codigo={time.codigo} compacto />
+        </div>
+      )}
       {filtrados.map((a) => {
         const n = numDe(a);
         return (

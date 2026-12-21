@@ -55,6 +55,8 @@ export function guardarConviteDoLink() {
   try {
     const c = new URLSearchParams(location.search).get('convite');
     if (c) localStorage.setItem('craque:convite', c.trim().toUpperCase());
+    const t = new URLSearchParams(location.search).get('time');
+    if (t) localStorage.setItem('craque:time', t.trim().toUpperCase());
     const s = new URLSearchParams(location.search).get('seguir');
     if (s) localStorage.setItem('craque:seguir', s.trim().toUpperCase());
   } catch { /* sem armazenamento */ }
@@ -73,3 +75,13 @@ export function seguirGuardado(): string | null {
 export function esquecerSeguir() {
   try { localStorage.removeItem('craque:seguir'); } catch { /* */ }
 }
+
+/** Código do time que veio no link do técnico (…/?time=ABC123): guardado até a criança entrar no time. */
+export function timeGuardado(): string | null {
+  try { return localStorage.getItem('craque:time'); } catch { return null; }
+}
+export function esquecerTime() {
+  try { localStorage.removeItem('craque:time'); } catch { /* */ }
+}
+/** Link que o técnico manda às famílias. */
+export const linkDoTime = (codigo: string) => `${location.origin}/?time=${encodeURIComponent(codigo)}`;
