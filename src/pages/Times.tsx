@@ -12,7 +12,7 @@ import { timesDoTecnico, useModo } from '../lib/modo';
 import { TrocaModo } from './PainelTecnico';
 import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { esquecerTime, mensagemDeErro, supabase } from '../lib/supabase';
+import { categoriaGuardada, esquecerTime, mensagemDeErro, supabase } from '../lib/supabase';
 import { ConvidarAtletas } from '../components/ConvidarAtletas';
 import { VERSAO_TERMOS } from '../lib/tipos';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
@@ -118,6 +118,7 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
   const [salvando, setSalvando] = useState(false);
   const [pronto, setPronto] = useState<string | null>(null);
   const cod = codigo.trim().toUpperCase();
+  const [categoria] = useState(() => new URLSearchParams(location.search).get('cat') ?? categoriaGuardada());
   useEffect(() => {
     if (cod.length < 4) return setPrevia(undefined);
     let vivo = true;
@@ -131,7 +132,7 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
     if (!escolhidos.length) return setErro('Escolha quem vai entrar no time.');
     setSalvando(true); setErro(null);
     for (const jid of escolhidos) {
-      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid });
+      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, ...(categoria ? { p_categoria: categoria } : {}) });
       if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
       if (diario) await supabase.rpc('registrar_consentimento', { p_jogador: jid, p_tipo: 'bem_estar_tecnico', p_valor: 'aceito', p_versao: VERSAO_TERMOS });
     }
@@ -144,7 +145,7 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
     return (
       <section className="cartao pilha convite-ok">
         <div className="convite-ok-ic" aria-hidden="true">✅</div>
-        <h3>{pronto} entrou no {previa?.nome ?? 'time'}!</h3>
+        <h3>{pronto} entrou no {previa?.nome ?? 'time'}{categoria && previa?.categorias.includes(categoria) ? ` · ${categoria}` : ''}!</h3>
         <p className="muted small">Agora os jogos que o técnico lançar aparecem na Agenda e os gols e assistências vão direto para o perfil.</p>
         <button className="btn btn-primario" onClick={onPronto}>Ver o time</button>
       </section>
@@ -168,7 +169,8 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
           <div className="cresce" style={{ minWidth: 0 }}>
             <p className="selo" style={{ margin: 0 }}>Convite do técnico{previa.tecnico ? ` ${previa.tecnico}` : ''}</p>
             <h3 style={{ margin: '2px 0' }}>{previa.nome}</h3>
-            <p className="muted small" style={{ margin: 0 }}>{[previa.modalidade[0].toUpperCase() + previa.modalidade.slice(1), previa.categorias.join(' · ')].filter(Boolean).join(' · ')}</p>
+            <p className="muted small" style={{ margin: 0 }}>{previa.modalidade[0].toUpperCase() + previa.modalidade.slice(1)}{categoria && previa.categorias.includes(categoria) ? '' : previa.categorias.length ? ' · ' + previa.categorias.join(' · ') : ''}</p>
+            {categoria && previa.categorias.includes(categoria) && <span className="convite-cat">{categoria}</span>}
           </div>
         </div>
       ) : <h3>Entrar no time de um técnico</h3>}
@@ -383,8 +385,8 @@ export function TimeDetalhe() {
         <div className="cartao">
           <p className="selo">Código do time</p>
           <b className="num" style={{ fontSize: 28, letterSpacing: '0.14em' }}>{time.codigo}</b>
-          <p className="muted small">Mande o link para as famílias. Quem toca entra direto no time (se ainda não tem o app, faz o cadastro e já cai aqui). Isso vale como a autorização do responsável.</p>
-          <ConvidarAtletas nome={time.nome} codigo={time.codigo} />
+          <p className="muted small">Escolha a categoria e mande o convite no grupo das famílias. Quem toca no link entra direto no time, já na categoria certa. Isso vale como a autorização do responsável.</p>
+          <ConvidarAtletas time={time} categorias={cats} />
         </div>
       )}
       {souDono && time.tipo === 'tecnico' && (() => {

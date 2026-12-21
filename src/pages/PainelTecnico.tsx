@@ -2,7 +2,7 @@ import { timesDoTecnico, type Modo } from '../lib/modo';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Escudo, Topo } from '../components/Comuns';
-import { ConvidarAtletas } from '../components/ConvidarAtletas';
+import { BotaoConvidar } from '../components/ConvidarAtletas';
 import { Confronto, dataDoJogo, ehFuturo } from '../components/Confronto';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { categoriaNatural } from '../lib/categorias';
@@ -262,7 +262,7 @@ export function MeusAtletas() {
       {time && lista.some((a) => !a.conta) && (
         <div className="cartao linha tec-convidar">
           <span className="cresce small"><b>{lista.filter((a) => !a.conta).length} atleta{lista.filter((a) => !a.conta).length === 1 ? '' : 's'} só na súmula.</b> Convide as famílias para terem o perfil, os gols e o diário no app.</span>
-          <ConvidarAtletas nome={time.nome} codigo={time.codigo} compacto />
+          <BotaoConvidar time={time} categoria={categoria === 'Todas' ? null : categoria} />
         </div>
       )}
       {filtrados.map((a) => {

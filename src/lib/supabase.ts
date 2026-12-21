@@ -56,7 +56,11 @@ export function guardarConviteDoLink() {
     const c = new URLSearchParams(location.search).get('convite');
     if (c) localStorage.setItem('craque:convite', c.trim().toUpperCase());
     const t = new URLSearchParams(location.search).get('time');
-    if (t) localStorage.setItem('craque:time', t.trim().toUpperCase());
+    if (t) {
+      localStorage.setItem('craque:time', t.trim().toUpperCase());
+      const cat = new URLSearchParams(location.search).get('cat');
+      if (cat) localStorage.setItem('craque:time-cat', cat); else localStorage.removeItem('craque:time-cat');
+    }
     const s = new URLSearchParams(location.search).get('seguir');
     if (s) localStorage.setItem('craque:seguir', s.trim().toUpperCase());
   } catch { /* sem armazenamento */ }
@@ -81,7 +85,11 @@ export function timeGuardado(): string | null {
   try { return localStorage.getItem('craque:time'); } catch { return null; }
 }
 export function esquecerTime() {
-  try { localStorage.removeItem('craque:time'); } catch { /* */ }
+  try { localStorage.removeItem('craque:time'); localStorage.removeItem('craque:time-cat'); } catch { /* */ }
 }
-/** Link que o técnico manda às famílias. */
-export const linkDoTime = (codigo: string) => `${location.origin}/?time=${encodeURIComponent(codigo)}`;
+export function categoriaGuardada(): string | null {
+  try { return localStorage.getItem('craque:time-cat'); } catch { return null; }
+}
+/** Link que o técnico manda às famílias (com a categoria, quando escolhida). */
+export const linkDoTime = (codigo: string, categoria?: string | null) =>
+  `${location.origin}/?time=${encodeURIComponent(codigo)}${categoria ? `&cat=${encodeURIComponent(categoria)}` : ''}`;

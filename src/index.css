@@ -930,3 +930,5 @@ a.tec-atleta:active { transform: scale(.99); }
   .menu .mais::after { content: 'Lançar jogo'; font-size: 15px; font-weight: 700; }
   .menu nav::before { content: 'CRAQUE DA VEZ'; font-family: var(--fonte-titulo, inherit); font-weight: 800; letter-spacing: .08em; font-size: 18px; color: var(--text); padding: 0 14px 22px; order: -2; }
 }
+.convite-previa { width: 100%; max-width: 320px; margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.convite-cat { display: inline-block; margin-top: 6px; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .04em; padding: 3px 12px; border-radius: 999px; }
