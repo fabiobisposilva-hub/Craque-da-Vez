@@ -11,7 +11,7 @@ interface Consentimento { id: string; jogador_id: string | null; tipo: string; v
 
 const NOMES_TIPO: Record<string, string> = {
   maior_18: 'Tenho 18 anos ou mais', termos_uso: 'Termos de Uso', politica_privacidade: 'Política de Privacidade',
-  responsavel_legal: 'Sou responsável legal', tratamento_dados_menor: 'Uso dos dados do atleta', acesso_tecnico: 'Acesso de técnicos',
+  responsavel_legal: 'Sou responsável legal', tratamento_dados_menor: 'Uso dos dados do atleta', acesso_tecnico: 'Acesso de técnicos', bem_estar_tecnico: 'Técnico acompanha o diário e o bem-estar',
   visibilidade_perfil: 'Visibilidade do perfil',
 };
 
@@ -99,6 +99,7 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
   const titular = d.papeis[j.id] === 'titular';
   const semAutorizacao = menor && !ativo(j.id, 'tratamento_dados_menor');
   const tecnicoOk = ativo(j.id, 'acesso_tecnico')?.valor === 'aceito';
+  const bemEstarOk = ativo(j.id, 'bem_estar_tecnico')?.valor === 'aceito';
   const timesTecnico = d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo')
     .map((v) => d.times.find((t) => t.id === v.time_id)).filter((t): t is NonNullable<typeof t> => !!t && t.tipo === 'tecnico');
   void cons;
@@ -180,6 +181,12 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
           ))}
         </>
       )}
+
+      <span className="selo">Diário e bem-estar</span>
+      <label className="aceite">
+        <input type="checkbox" checked={bemEstarOk} onChange={async (e) => { await reg(j.id, 'bem_estar_tecnico', e.target.checked ? 'aceito' : 'revogado'); onMudou(); }} />
+        <span>Autorizo o técnico do time de {j.apelido} a acompanhar o diário e as respostas de “Como você está?” depois dos jogos. O texto livre só aparece para ele quando {j.apelido} escolher “Família e professor”. Não é diagnóstico: serve para cuidar do atleta. Pode retirar quando quiser.</span>
+      </label>
 
       {titular && (excluindo ? (
         <div className="pilha" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
