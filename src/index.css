@@ -960,3 +960,7 @@ a.tec-atleta:active { transform: scale(.99); }
 .conv-check { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border); display: grid; place-items: center; font-weight: 900; }
 .conv-atleta[aria-pressed="true"] .conv-check { background: var(--accent); border-color: var(--accent); color: #fff; }
 .acomp-reportar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 8px; }
+.time-familia { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--border); cursor: pointer; }
+.time-familia.marcado { border-color: var(--accent); background: rgba(232, 0, 11, 0.08); }
+.time-familia.desativado { opacity: 0.6; cursor: default; }
+.time-familia input[type='radio'] { width: 18px; height: 18px; flex: none; }
