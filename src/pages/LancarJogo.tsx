@@ -168,10 +168,13 @@ export function LancarJogo() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   const [modo] = useModo(d);
   const tec = modo === 'tecnico';
-  // times em que o atleta já encerrou o período ("Jogou até") não aparecem para marcar jogo novo
-  const encerrado = (tid: string) => !!ativo && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === tid && !!v.fim);
-  const timesDisponiveis = tec ? timesDoTecnico(d) : d.times.filter((t) => !encerrado(t.id) && (
-    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id)));
+  const timesDoAtleta = tec ? timesDoTecnico(d) : d.times.filter((t) =>
+    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id));
+  // Só os times em que o atleta jogava na data do jogo ("Começou em" / "Jogou até"): um jogo de 2025 mostra os times de 2025
+  const diaJogo = dataHora.slice(0, 10);
+  const foraDoPeriodo = (tid: string) => !tec && !!ativo && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === tid
+    && ((!!v.fim && v.fim < diaJogo) || (!!v.inicio && v.inicio > diaJogo)));
+  const timesDisponiveis = timesDoAtleta.filter((t) => !foraDoPeriodo(t.id));
   // Editando: só os times de quem jogou este jogo (como no Lançar), e sempre o time já salvo no jogo
   const timesEdicao = useMemo(() => {
     if (!jogoId) return [];
@@ -191,7 +194,7 @@ export function LancarJogo() {
   useEffect(() => {
     if (!jogoId && timesDisponiveis.length && !timesDisponiveis.some((t) => t.id === timeId))
       setTimeId(ultimoJogo && timesDisponiveis.some((t) => t.id === ultimoJogo.time_id) ? ultimoJogo.time_id : timesDisponiveis[0].id);
-  }, [d.times, timeId, ultimoJogo]);
+  }, [d.times, timeId, ultimoJogo, diaJogo]);
   // Repete categoria e campeonato (se ainda em andamento) do último jogo deste time
   const [preenchido, setPreenchido] = useState('');
   useEffect(() => {
@@ -319,7 +322,6 @@ export function LancarJogo() {
   }
 
   // Futuro, hoje ou passado (pela data do jogo)
-  const diaJogo = dataHora.slice(0, 10);
   const diaHoje = agoraLocal().slice(0, 10);
   const momento = diaJogo > diaHoje ? 'futuro' : diaJogo < diaHoje ? 'passado' : 'hoje';
   const comResultado = momento === 'passado' || (momento === 'hoje' && jaTerminou === true);
@@ -335,6 +337,7 @@ export function LancarJogo() {
 
   function validar(): [string, NomeBloco] | null {
     if (!time) return ['Escolha o time.', 'jogo'];
+    if (!jogoId && !timesDisponiveis.some((t) => t.id === timeId)) return ['Nessa data o atleta não estava em nenhum dos times dele. Confira a data do jogo ou o período no time (tela Times).', 'jogo'];
     if (!categoria) return ['Escolha a categoria.', 'jogo'];
     if (!adversario.trim()) return ['Informe o adversário.', 'jogo'];
     if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return ['Escolha o campeonato ou crie um novo.', 'jogo'];
@@ -470,7 +473,7 @@ export function LancarJogo() {
         <EscolherJogador jogadores={meusJogadores} onEscolher={setAtivo} titulo="lançar o jogo" />
       </main>
     );
-  if (!jogoId && !timesDisponiveis.length)
+  if (!jogoId && !timesDoAtleta.length)
     return (
       <main className="tela">
         <Topo titulo="Lançar jogo" voltar={false} />
@@ -593,6 +596,7 @@ export function LancarJogo() {
             {(jogoId ? timesEdicao : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
           </select>
         </label>
+        {!jogoId && !timesDisponiveis.length && <p className="aviso small">Nessa data o atleta não estava em nenhum dos times dele. Confira a data do jogo ou o período em cada time (tela Times).</p>}
 
         <div className="pilha" style={{ gap: 6 }}>
           <span className="selo">Categoria</span>
