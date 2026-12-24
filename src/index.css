@@ -986,3 +986,13 @@ a.tec-atleta:active { transform: scale(.99); }
 .inicio-logo { display: flex; justify-content: center; margin: -4px 0 -6px; }
 .inicio-logo .logo { max-width: 150px !important; }
 .lj-resumo { background: var(--surface-2); padding: 10px 12px; }
+
+/* Retrospectiva da temporada */
+.retro-vagas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.retro-vagas li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: var(--surface-2, rgba(255,255,255,.04)); }
+.retro-vagas img, .retro-vazia { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #111; flex: none; display: grid; place-items: center; color: var(--text-muted); }
+.retro-previas { display: grid; gap: 10px; }
+.retro-previas img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
+.retro-acoes { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; background: linear-gradient(transparent, var(--bg) 30%); }
+.retro-acoes .btn { flex: 1; min-width: 160px; }
+@media (min-width: 1024px) { .retro-previas { grid-template-columns: 1fr 1fr; } }
