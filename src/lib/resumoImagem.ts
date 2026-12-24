@@ -117,9 +117,9 @@ export async function gerarResumo(o: DadosResumo): Promise<Blob> {
         x.textAlign = 'left'; x.fillStyle = OURO; x.font = `800 28px ${DISPLAY}`; x.fillText(l.titulo.toUpperCase(), lx + 28, ly + 50);
         l.itens.forEach(([t, v], j) => {
           const iy = ly + 80 + j * alturaLinha + alturaLinha * 0.62;
-          x.textAlign = 'left'; x.fillStyle = '#fff'; caber(x, t, lw - 130, (n) => `600 ${n}px ${TEXTO}`, 32, 18);
+          x.textAlign = 'left'; x.fillStyle = '#fff'; caber(x, t, lw - 130, (n) => `600 ${n}px ${TEXTO}`, Math.min(32, Math.round(alturaLinha * 0.6)), 14);
           x.fillText(encurtar(x, t, lw - 130), lx + 28, iy);
-          x.textAlign = 'right'; x.font = `900 40px ${DISPLAY}`; x.fillText(v, lx + lw - 28, iy);
+          x.textAlign = 'right'; x.font = `900 ${Math.min(40, Math.round(alturaLinha * 0.72))}px ${DISPLAY}`; x.fillText(v, lx + lw - 28, iy);
         });
       });
       ly += lh + 18;

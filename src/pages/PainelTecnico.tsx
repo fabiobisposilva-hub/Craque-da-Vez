@@ -24,7 +24,7 @@ export function TrocaModo({ modo, onChange }: { modo: Modo; onChange: (m: Modo) 
 }
 
 
-import { campanha, numerosDosAtletas, type LinhaAtleta } from '../lib/campanha';
+import { campanha, emOrdemAlfabetica, numerosDosAtletas, type LinhaAtleta } from '../lib/campanha';
 
 export function useEscolhas(d: Dados) {
   const meus = timesDoTecnico(d);
@@ -65,7 +65,8 @@ export function Seletores({ e }: { e: ReturnType<typeof useEscolhas> }) {
   );
 }
 
-const ranking = (l: LinhaAtleta[], k: 'gols' | 'assist' | 'craque') => l.filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k] || a.nome.localeCompare(b.nome)).slice(0, 5);
+/** Quem tem número em cada item, em ordem alfabética: sem ranking entre os atletas. */
+const quemFez = (l: LinhaAtleta[], k: 'gols' | 'assist' | 'craque') => emOrdemAlfabetica(l.filter((x) => x[k] > 0));
 
 export function PainelTecnico({ troca }: { troca: ReactNode }) {
   const d = useDados();
@@ -91,8 +92,8 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
       `📊 ${jogos.length} jogo${jogos.length === 1 ? '' : 's'} · ${v}V ${em}E ${der}D · ${aprov}% de aproveitamento`,
       `⚽ ${gp} gols marcados · ${gc} sofridos`,
     ];
-    const art = ranking(atletas, 'gols'), ass = ranking(atletas, 'assist');
-    if (art.length) linhas.push('', '⚽ Artilheiros', ...art.map((a) => `• ${a.nome} – ${a.gols}`));
+    const art = quemFez(atletas, 'gols'), ass = quemFez(atletas, 'assist');
+    if (art.length) linhas.push('', '⚽ Gols', ...art.map((a) => `• ${a.nome} – ${a.gols}`));
     if (ass.length) linhas.push('', '👟 Assistências', ...ass.map((a) => `• ${a.nome} – ${a.assist}`));
     linhas.push('', 'Parabéns a todos os atletas! 💪');
     const texto = linhas.join('\n');
@@ -103,7 +104,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
         etiqueta: 'Craque da Vez · Resumo', titulo: time?.nome ?? '', subtitulo: `${categoria === 'Todas' ? 'Todas as categorias' : categoria} · temporada ${ano}`,
         kpis: [[String(jogos.length), 'Jogos'], [`${v}-${em}-${der}`, 'V-E-D'], [`${aprov}%`, 'Aproveit.'], [`${gp - gc > 0 ? '+' : ''}${gp - gc}`, 'Saldo']],
         bolas: jogos.slice(-5).map((g) => g.resultado),
-        listas: [{ titulo: '⚽ Artilheiros', itens: art.map((a) => [a.nome, String(a.gols)]) }, { titulo: '👟 Assistências', itens: ass.map((a) => [a.nome, String(a.assist)]) }],
+        listas: [{ titulo: '⚽ Gols', itens: art.map((a) => [a.nome, String(a.gols)]) }, { titulo: '👟 Assistências', itens: ass.map((a) => [a.nome, String(a.assist)]) }],
       });
       await compartilharImagem(blob, 'craque-da-vez-resumo.png', texto);
     } catch (e) {
@@ -174,13 +175,13 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
       )}
 
       <div className="tec-rankings">
-        {([['gols', '⚽ Artilheiros'], ['assist', '👟 Assistências'], ['craque', '⭐ Craque do jogo']] as const).map(([k, t]) => {
-          const lista = ranking(atletas, k);
+        {([['gols', '⚽ Gols'], ['assist', '👟 Assistências'], ['craque', '⭐ Craque do jogo']] as const).map(([k, t]) => {
+          const lista = quemFez(atletas, k);
           return (
             <section key={k} className="cartao pilha" style={{ gap: 6 }}>
               <h2 className="lj-titulo" style={{ margin: 0 }}>{t}</h2>
-              {lista.length ? lista.map((a, i) => (
-                <div key={a.chave} className="tec-rank"><span>{i + 1}</span><b className="cresce">{a.nome}</b><strong>{a[k]}</strong></div>
+              {lista.length ? lista.map((a) => (
+                <div key={a.chave} className="tec-rank"><b className="cresce">{a.nome}</b><strong>{a[k]}</strong></div>
               )) : <p className="muted small" style={{ margin: 0 }}>Ainda sem registros.</p>}
             </section>
           );
