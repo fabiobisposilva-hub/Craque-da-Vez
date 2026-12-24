@@ -123,10 +123,6 @@ export function Conta() {
         <span className="cresce"><b>Privacidade</b><br /><span className="muted small">Quem vê o quê, autorizações, baixar ou apagar dados</span></span>
         <span className="muted">›</span>
       </Link>
-      <div className="chips">
-        <Link to="/termos" className="link">Termos de Uso</Link>
-        <Link to="/privacidade" className="link">Política de Privacidade</Link>
-      </div>
 
       <button className="btn btn-contorno" onClick={() => supabase.auth.signOut()}>Sair</button>
       <Rodape />

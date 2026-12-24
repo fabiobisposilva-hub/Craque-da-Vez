@@ -266,3 +266,8 @@ export function agregado(g: JogoConfronto, jogos: JogoConfronto[]): { pro: numbe
   return { pro: g.gols_pro + o.gols_pro, contra: g.gols_contra + o.gols_contra };
 }
 export const NOME_CONFRONTO = { unico: 'Jogo único', ida: 'Jogo de ida', volta: 'Jogo de volta' } as const;
+
+/** " (4 × 3 pên.)" quando o jogo foi decidido nos pênaltis; vazio nos outros. */
+export function textoPenaltis(g: { penaltis?: boolean | null; penaltis_pro?: number | null; penaltis_contra?: number | null }): string {
+  return g.penaltis && g.penaltis_pro != null && g.penaltis_contra != null ? ` (${g.penaltis_pro} × ${g.penaltis_contra} pên.)` : '';
+}

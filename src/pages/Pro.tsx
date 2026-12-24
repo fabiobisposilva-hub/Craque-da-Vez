@@ -7,7 +7,7 @@ import { categoriaNatural, idadeEmAnos, temporadaAtual } from '../lib/categorias
 import { AVISO_DIARIO, CONVERSAR, foraOpcoes, NO_JOGO } from '../components/BemEstar';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { contaNasEstatisticas } from '../lib/tipos';
+import { contaNasEstatisticas, textoPenaltis } from '../lib/tipos';
 import { TIPO_GOL, configPagamento, ehErroPro, iniciarAssinatura, precoTexto, useFamiliaPro, type ConfigPagamento } from '../lib/pro';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { CONTATO_WHATSAPP_LINK } from './contato';
@@ -493,7 +493,10 @@ function CartaoDoJogo({ jogoId, jogadorId }: { jogoId: string; jogadorId: string
       <p className="dj-info">{dataCurta(g.data_hora)} · {TIPO_TXT[g.tipo] ?? g.tipo}</p>
       <div className="dj-placar">
         <span className="dj-lado"><Escudo nome={time?.nome ?? ''} url={time?.escudo_url} cor={time?.cor} tamanho={40} /><small>{time?.nome}</small></span>
-        <b className="dj-num">{g.gols_pro} <i>×</i> {g.gols_contra}</b>
+        <span style={{ display: 'grid', justifyItems: 'center', gap: 2 }}>
+          <b className="dj-num">{g.gols_pro} <i>×</i> {g.gols_contra}</b>
+          {textoPenaltis(g) && <span className="penaltis-mini">{textoPenaltis(g).trim()}</span>}
+        </span>
         <span className="dj-lado"><Escudo nome={g.adversario} url={escudoDoAdversario(d, g.adversario)} tamanho={40} /><small>{g.adversario}</small></span>
       </div>
       <div className="dj-selos">

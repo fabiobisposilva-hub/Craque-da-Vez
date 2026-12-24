@@ -9,7 +9,7 @@ import { AvisoAniversario, BotaoResponsavel } from './Elenco';
 import { escudoDoAdversario, useDados, type Dados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
 import { AVISO_DIARIO, CONVERSAR, NO_JOGO, sinal, type RespostaBemEstar } from '../components/BemEstar';
-import { chamarDe, contaNasEstatisticas, emAndamento, FASES, type Jogo } from '../lib/tipos';
+import { chamarDe, contaNasEstatisticas, emAndamento, FASES, textoPenaltis, type Jogo } from '../lib/tipos';
 
 export { timesDoTecnico };
 
@@ -176,8 +176,8 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
           <h2 className="lj-titulo" style={{ margin: 0 }}>Últimos jogos</h2>
           <div className="tec-bolas">
             {jogos.slice(-5).map((g) => (
-              <Link key={g.id} to={`/jogo/${g.id}`} className={'tec-bola ' + g.resultado} title={`${g.gols_pro} × ${g.gols_contra} ${g.adversario}`}>
-                <b>{g.resultado}</b><small>{g.gols_pro}×{g.gols_contra}</small>
+              <Link key={g.id} to={`/jogo/${g.id}`} className={'tec-bola ' + g.resultado} title={`${g.gols_pro} × ${g.gols_contra}${textoPenaltis(g)} ${g.adversario}`}>
+                <b>{g.resultado}</b><small>{g.gols_pro}×{g.gols_contra}{g.penaltis && g.penaltis_pro != null ? ' (p)' : ''}</small>
               </Link>
             ))}
           </div>

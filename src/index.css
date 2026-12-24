@@ -971,3 +971,18 @@ a.tec-atleta:active { transform: scale(.99); }
 .dj-fora > summary::before { content: '＋ '; color: var(--accent); }
 .dj-fora[open] > summary::before { content: '－ '; }
 .dj-form textarea { width: 100%; }
+
+/* Lançar/editar jogo em blocos */
+.lj-bloco { padding: 0; overflow: hidden; }
+.lj-bloco-topo { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lj-bloco-topo b { font-size: 15px; }
+.lj-bloco-resumo { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.lj-bloco-corpo { padding: 0 16px 16px; gap: 12px; }
+.lj-bloco-corpo[hidden] { display: none; }
+.lj-atleta { gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.lj-atleta:first-of-type { border-top: 0; padding-top: 0; }
+.lj-tela { padding-bottom: 150px; }
+.lj-salvar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: 8px; padding: 10px 0; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.inicio-logo { display: flex; justify-content: center; margin: -4px 0 -6px; }
+.inicio-logo .logo { max-width: 150px !important; }
+.lj-resumo { background: var(--surface-2); padding: 10px 12px; }

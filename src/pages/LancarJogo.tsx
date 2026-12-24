@@ -1,7 +1,7 @@
 import { CampoAdversario } from '../components/CampoAdversario';
 import { atualizarDados } from '../lib/dados';
 import { Ic } from '../components/Icone';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Contador, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
@@ -12,10 +12,10 @@ import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components/Penaltis';
-import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, temporadasDaCarreira, todasCategorias } from '../lib/categorias';
+import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, todasCategorias } from '../lib/categorias';
 import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { chamarDe, FASES, outroJogoDoConfronto, type Escalado, type Jogador } from '../lib/tipos';
+import { chamarDe, FASES, outroJogoDoConfronto, type Escalado, type Jogador, type Jogo } from '../lib/tipos';
 
 interface Part {
   jogou: boolean;
@@ -46,6 +46,26 @@ function paraCampoData(data: Date) {
 }
 const agoraLocal = () => paraCampoData(new Date());
 
+type NomeBloco = 'jogo' | 'placar' | 'atleta' | 'escalacao' | 'resenha';
+
+/** Bloco que abre e fecha. Fechado, mostra só o resumo; o conteúdo continua montado (nada se perde). */
+function Bloco({ id, titulo, resumo, aberto, onAlternar, children }: {
+  id: string; titulo: string; resumo: ReactNode; aberto: boolean; onAlternar: () => void; children: ReactNode;
+}) {
+  return (
+    <section className={'cartao lj-bloco' + (aberto ? ' aberto' : '')} id={'bloco-' + id}>
+      <button type="button" className="lj-bloco-topo" aria-expanded={aberto} aria-controls={'bloco-corpo-' + id} onClick={onAlternar}>
+        <span className="cresce" style={{ minWidth: 0 }}>
+          <b>{titulo}</b>
+          {!aberto && <span className="muted small lj-bloco-resumo">{resumo}</span>}
+        </span>
+        <span className="seta" aria-hidden="true">{aberto ? '▾' : '›'}</span>
+      </button>
+      <div id={'bloco-corpo-' + id} className="pilha lj-bloco-corpo" hidden={!aberto}>{children}</div>
+    </section>
+  );
+}
+
 type Evento = { tipo: 'gol' | 'assist' | 'amarelo' | 'vermelho'; jogador: string } | { tipo: 'gol_time' | 'gol_adv' };
 
 export function LancarJogo() {
@@ -55,9 +75,14 @@ export function LancarJogo() {
   const [resumo, setResumo] = useState('');
   const [escalacao, setEscalacao] = useState<Escalado[]>([]);
   const [pen, setPen] = useState<DadosPenaltis>(penaltisVazio());
-  const [apagandoCamp, setApagandoCamp] = useState(false);
   const [avisoAno, setAvisoAno] = useState<string | null>(null);
-  const [detalhes, setDetalhes] = useState(false);
+  // Jogo como estava salvo (edição): o que não mudar volta igual ao banco
+  const [original, setOriginal] = useState<{ g: Jogo; dataHora: string; golsDet: string } | null>(null);
+  const [abertos, setAbertos] = useState<Record<NomeBloco, boolean>>({ jogo: !jogoId, placar: true, atleta: true, escalacao: false, resenha: false });
+  const alternar = (b: NomeBloco) => setAbertos((a) => ({ ...a, [b]: !a[b] }));
+  const [trocarCat, setTrocarCat] = useState(false);
+  // Lançar: time, categoria, tipo e local ficam numa linha de resumo até tocar em "Alterar"
+  const [maisJogo, setMaisJogo] = useState(!!jogoId);
   const [carregouEdicao, setCarregouEdicao] = useState(false);
   const [enviandoEscudo, setEnviandoEscudo] = useState(false);
   const [timeId, setTimeId] = useState('');
@@ -120,7 +145,6 @@ export function LancarJogo() {
     setGolsPro(g.gols_pro);
     setGolsContra(g.gols_contra);
     setResumo(g.resumo ?? '');
-    setDetalhes(true);
     setEscalacao(g.escalacao ?? []);
     setPen({ penaltis: !!g.penaltis, penaltis_pro: g.penaltis_pro ?? null, penaltis_contra: g.penaltis_contra ?? null, cobrancas: g.cobrancas ?? [], goleiro_penaltis: g.goleiro_penaltis ?? '' });
     const novo: Record<string, Part> = {};
@@ -133,8 +157,9 @@ export function LancarJogo() {
         : { ...partVazia(), jogou: false };
     }
     setParts(novo);
+    setOriginal({ g, dataHora: paraCampoData(new Date(g.data_hora)), golsDet: '' });
     setCarregouEdicao(true);
-    carregarGols(g.id).then(setGolsDet);
+    carregarGols(g.id).then((m) => { setGolsDet(m); setOriginal((o) => o && { ...o, golsDet: JSON.stringify(m) }); });
   }, [jogoId, carregouEdicao, d.carregando, d.jogos, d.participacoes, d.vinculos]);
 
   // Jogador escolhido: times dele (e os que eu administro como técnico)
@@ -177,21 +202,25 @@ export function LancarJogo() {
     if (camp && camp.situacao === 'andamento') { setTipo('campeonato'); setCampId(camp.id); }
     else if (u.tipo !== 'campeonato') setTipo(u.tipo);
   }, [timeId, d.jogos, d.campeonatos, jogoId, preenchido]);
-  const [ajustar, setAjustar] = useState(false);
   const elenco: Jogador[] = useMemo(() => {
     const ids = new Set(d.vinculos.filter((v) => v.time_id === timeId && v.status === 'ativo').map((v) => v.jogador_id));
     // Só os jogadores que eu posso lançar (família convidada só para ver fica de fora)
     // No time do técnico, ele lança todo o elenco; nos outros, só o jogador escolhido
     if (time?.dono_id === d.meuId && time.tipo === 'tecnico') return d.jogadores.filter((j) => ids.has(j.id));
-    return d.jogadores.filter((j) => ids.has(j.id) && j.id === ativo?.id);
-  }, [d, timeId, time]);
+    // Editando: todos que jogaram este jogo e que eu posso lançar (irmãos inclusive), mesmo que tenham saído do time
+    const doJogo = new Set(jogoId ? d.participacoes.filter((x) => x.jogo_id === jogoId && podeEditar(d, x.jogador_id)).map((x) => x.jogador_id) : []);
+    return d.jogadores.filter((j) => doJogo.has(j.id) || (ids.has(j.id) && j.id === ativo?.id));
+  }, [d, timeId, time, jogoId, ativo]);
+  const jogouNoSalvo = (id: string) => !!jogoId && d.participacoes.some((x) => x.jogo_id === jogoId && x.jogador_id === id);
 
   // Categorias oferecidas: as do time do técnico, ou as que o elenco pode jogar
   const categorias = useMemo(() => {
-    if (catsDoTime.length) return catsDoTime;
-    const set = new Set(elenco.flatMap((j) => categoriasElegiveis(j.data_nascimento, temporada)));
-    return todasCategorias().filter((c) => set.has(c));
-  }, [catsDoTime, elenco, temporada]);
+    const salva = original?.g.categoria;
+    const base = catsDoTime.length ? catsDoTime
+      : todasCategorias().filter((c) => new Set(elenco.flatMap((j) => categoriasElegiveis(j.data_nascimento, temporada))).has(c));
+    // Editando: a categoria salva no jogo continua na lista (nunca é apagada sozinha)
+    return salva && !base.includes(salva) ? [salva, ...base] : base;
+  }, [catsDoTime, elenco, temporada, original]);
 
   // A categoria é escolhida por quem lança (o app não escolhe sozinho).
   // Se o ano ou o time mudar e a escolhida deixar de valer, ela é desmarcada.
@@ -199,15 +228,34 @@ export function LancarJogo() {
     if (categoria && categorias.length && !categorias.includes(categoria) && (!jogoId || carregouEdicao)) setCategoria('');
   }, [categorias, categoria, jogoId, carregouEdicao]);
 
-  // Na escalação só aparecem os elegíveis para a categoria do jogo
-  const elegiveis = elenco.filter((j) => podeJogar(j.data_nascimento, categoria, temporada));
+  // Lançar: a categoria já vem preenchida (a natural do atleta, se o time tiver; senão a primeira da lista)
+  useEffect(() => {
+    if (jogoId || categoria || !categorias.length) return;
+    const nat = ativo ? categoriaNatural(ativo.data_nascimento, temporada) : '';
+    setCategoria(categorias.includes(nat) ? nat : categorias[0]);
+  }, [jogoId, categoria, categorias, ativo, temporada]);
+
+  // Na escalação só aparecem os elegíveis para a categoria do jogo (e quem já está salvo no jogo)
+  const elegiveis = elenco.filter((j) => podeJogar(j.data_nascimento, categoria, temporada) || jogouNoSalvo(j.id));
   // Modo técnico: súmula completa (todos do elenco, com e sem conta no app)
   const souTecnico = !!time && time.dono_id === d.meuId && time.tipo === 'tecnico';
   const nomesComConta = elegiveis.flatMap((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase()));
   const ehComConta = (nome: string) => nomesComConta.includes(nome.trim().toLowerCase());
   const golsSemConta = (lista: Escalado[]) => lista.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((s, e) => s + (e.gols ?? 0), 0);
   const golsComConta = () => (souTecnico ? 0 : elegiveis.reduce((s, j) => s + (p(j.id).jogou ? p(j.id).gols : 0), 0));
+  // Titular: uma informação só. A linha do atleta na escalação e o "Titular/Reserva" dele andam juntos.
+  const nomesDe = (j: Jogador) => [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase());
+  const linhaDoAtleta = (lista: Escalado[], j: Jogador) => lista.findIndex((e) => e.nome.trim() && nomesDe(j).includes(e.nome.trim().toLowerCase()));
+  function alternarTitular(j: Jogador) {
+    const vira = !p(j.id).titular;
+    setP(j.id, { titular: vira });
+    setEscalacao((l) => { const i = linhaDoAtleta(l, j); return i < 0 ? l : l.map((e, k) => (k === i ? { ...e, titular: vira } : e)); });
+  }
   function mudarEscalacao(lista: Escalado[]) {
+    if (!souTecnico) for (const j of elegiveis) {
+      const i = linhaDoAtleta(lista, j), antes = linhaDoAtleta(escalacao, j);
+      if (i >= 0 && (antes < 0 || escalacao[antes].titular !== lista[i].titular) && lista[i].titular !== p(j.id).titular) setP(j.id, { titular: lista[i].titular });
+    }
     setEscalacao(lista);
     const total = golsSemConta(lista) + golsComConta();
     if (total > golsPro) setGolsPro(total);
@@ -283,25 +331,25 @@ export function LancarJogo() {
   const agg = jogoIda ? { pro: jogoIda.gols_pro + golsPro, contra: jogoIda.gols_contra + golsContra } : null;
   const podePenaltis = formato === 'ida' ? false : agg ? agg.pro === agg.contra : golsPro === golsContra;
 
-  function validar(): string | null {
-    if (!time) return 'Escolha o time.';
-    if (!categoria) return 'Escolha a categoria.';
-    if (!adversario.trim()) return 'Informe o adversário.';
-    if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return 'Escolha o campeonato ou crie um novo.';
+  function validar(): [string, NomeBloco] | null {
+    if (!time) return ['Escolha o time.', 'jogo'];
+    if (!categoria) return ['Escolha a categoria.', 'jogo'];
+    if (!adversario.trim()) return ['Informe o adversário.', 'jogo'];
+    if (tipo === 'campeonato' && !campId && !novoCamp?.trim()) return ['Escolha o campeonato ou crie um novo.', 'jogo'];
     const golsDosMeus = golsComConta() + golsSemConta(escalacao);
     // Mata-mata não termina empatado: precisa da disputa de pênaltis com vencedor
-    if (momento === 'hoje' && jaTerminou === null) return 'Conte se o jogo já aconteceu ou ainda vai acontecer.';
+    if (momento === 'hoje' && jaTerminou === null) return ['Conte se o jogo já aconteceu ou ainda vai acontecer.', 'jogo'];
     if (!comResultado) return null;
     if (mataMata && podePenaltis && formato !== 'ida'
         && !(pen.penaltis && pen.penaltis_pro != null && pen.penaltis_contra != null && pen.penaltis_pro !== pen.penaltis_contra))
-      return 'Jogo de mata-mata empatado: toque em "Foi para os pênaltis" e coloque o placar da disputa.';
-    if (golsDosMeus > golsPro) return `O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'}, mas você marcou ${golsDosMeus}. Ajuste um dos dois.`;
+      return ['Jogo de mata-mata empatado: toque em "Foi para os pênaltis" e coloque o placar da disputa.', 'placar'];
+    if (golsDosMeus > golsPro) return [`O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'}, mas você marcou ${golsDosMeus}. Ajuste um dos dois.`, souTecnico ? 'escalacao' : 'atleta'];
     return null;
   }
 
   async function salvar() {
-    const msg = validar();
-    if (msg) return setErro(msg);
+    const v = validar();
+    if (v) { setAbertos((a) => ({ ...a, [v[1]]: true })); if (v[1] === 'jogo' && v[0] !== 'Informe o adversário.') setMaisJogo(true); return setErro(v[0]); }
     setSalvando(true);
     setErro(null);
     try {
@@ -311,10 +359,15 @@ export function LancarJogo() {
         if (r.error) throw r.error;
         campeonato_id = r.data.id;
       }
+      const o = original?.g;
+      const igual = !!o && tipo === o.tipo && (campeonato_id || null) === (o.tipo === 'campeonato' ? o.campeonato_id : null);
       const jogo = {
-        resumo: resumo.trim(),
-        time_id: timeId, categoria, data_hora: new Date(dataHora).toISOString(), adversario: adversario.trim().replace(/\s+/g, ' '), tipo,
-        campeonato_id, fase: tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora,
+        resumo: o && resumo === (o.resumo ?? '') ? o.resumo ?? '' : resumo.trim(),
+        time_id: timeId, categoria,
+        data_hora: o && dataHora === original!.dataHora ? o.data_hora : new Date(dataHora).toISOString(),
+        adversario: o && adversario === o.adversario ? o.adversario : adversario.trim().replace(/\s+/g, ' '), tipo,
+        campeonato_id: igual ? o!.campeonato_id ?? '' : campeonato_id,
+        fase: igual && fase === (o!.fase ?? '') ? o!.fase ?? '' : tipo === 'campeonato' ? fase : '', local, casa_fora: casaFora,
         gols_pro: agendar ? 0 : golsPro, gols_contra: agendar ? 0 : golsContra, ao_vivo: aoVivo,
       };
       // No time do técnico, quem manda é a súmula (o banco lança os números de cada atleta pelo nome)
@@ -338,18 +391,22 @@ export function LancarJogo() {
         const x = p(j.id);
         const dados: Record<string, unknown> = {};
         for (const c of CAMPOS_GOLEIRO) dados[c] = x[c];
-        if (x.goleiro && x.gols_sofridos == null) dados.gols_sofridos = golsContra;
-        dados.relato_defesas = x.relato_defesas.trim() || null;
+        const salvo = jogoId ? d.participacoes.find((y) => y.jogo_id === jogoId && y.jogador_id === j.id) : undefined;
+        if (x.goleiro && x.gols_sofridos == null && !salvo?.goleiro) dados.gols_sofridos = golsContra;
+        dados.relato_defesas = salvo && x.relato_defesas === (salvo.relato_defesas ?? '') ? salvo.relato_defesas ?? null : x.relato_defesas.trim() || null;
         await supabase.from('jogo_participacoes').update(dados).match({ jogo_id: idSalvo, jogador_id: j.id });
       }
       await salvarEscalacao(idSalvo);
-      const { error: errConf } = await supabase.from('jogos').update({ confronto: mataMata ? confronto : null }).eq('id', idSalvo);
-      if (errConf) console.warn('confronto', errConf);
-      // Como saíram os gols (opcional): uma falha aqui não desfaz o jogo já salvo
-      if (contaPro && comResultado) await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
+      const confrontoNovo = original && fase === (original.g.fase ?? '') && confronto === (original.g.confronto ?? 'unico') ? original.g.confronto ?? null : mataMata ? confronto : null;
+      if (!original || confrontoNovo !== (original.g.confronto ?? null)) {
+        const { error: errConf } = await supabase.from('jogos').update({ confronto: confrontoNovo }).eq('id', idSalvo);
+        if (errConf) console.warn('confronto', errConf);
+      }
+      // Como saíram os gols (opcional): uma falha aqui não desfaz o jogo já salvo. Sem mudança, não regrava.
+      if (contaPro && comResultado && !(original && JSON.stringify(golsDet) === original.golsDet)) await salvarGols(idSalvo, autoresGols, golsDet, opcoesAssist, souTecnico ? { tudo: true } : { jogadores: elegiveis.map((j) => j.id) })
         .catch((e) => console.warn('detalhes dos gols', e));
       // Salvou depois do horário do jogo: é o resultado final (sai de "Em andamento")
-      if (!aoVivo && comResultado) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
+      if (!aoVivo && comResultado && original?.g.encerrado !== true) await supabase.from('jogos').update({ encerrado: true }).eq('id', idSalvo);
       await atualizarDados();
       nav(`/jogo/${idSalvo}${jogoId ? '' : '?novo=1'}`, { replace: true });
     } catch (e) {
@@ -362,20 +419,27 @@ export function LancarJogo() {
   async function salvarEscalacao(id: string) {
     // Pênaltis só valem com empate no tempo normal
     const temPen = pen.penaltis && podePenaltis && comResultado;
-    if (temPen || jogoId) {
-      const { error } = await supabase.from('jogos').update({
-        penaltis: temPen,
-        penaltis_pro: temPen ? pen.penaltis_pro : null,
-        penaltis_contra: temPen ? pen.penaltis_contra : null,
-        cobrancas: temPen ? pen.cobrancas.map((c) => ({ ...c, nome: c.nome.trim() })) : [],
-        goleiro_penaltis: temPen ? pen.goleiro_penaltis.trim() || null : null,
-      }).eq('id', id);
+    const o = original?.g;
+    const novoPen = {
+      penaltis: temPen,
+      penaltis_pro: temPen ? pen.penaltis_pro : null,
+      penaltis_contra: temPen ? pen.penaltis_contra : null,
+      cobrancas: temPen ? pen.cobrancas.map((c) => ({ ...c, nome: c.nome.trim() })) : [],
+      goleiro_penaltis: temPen ? pen.goleiro_penaltis.trim() || null : null,
+    };
+    const penIgual = !!o && novoPen.penaltis === !!o.penaltis && novoPen.penaltis_pro === (o.penaltis_pro ?? null) && novoPen.penaltis_contra === (o.penaltis_contra ?? null)
+      && JSON.stringify(novoPen.cobrancas) === JSON.stringify(o.cobrancas ?? []) && novoPen.goleiro_penaltis === (o.goleiro_penaltis?.trim() || null);
+    if ((temPen || jogoId) && !penIgual) {
+      const { error } = await supabase.from('jogos').update(novoPen).eq('id', id);
       if (error && temPen) throw /penaltis|cobrancas/.test(error.message) ? new Error('O jogo foi salvo, mas os pênaltis precisam do SQL novo no Supabase.') : error;
     }
     const lista = escalacao.filter((e) => e.nome.trim()).map((e) => ({ ...e, nome: e.nome.trim() }));
     if (!lista.length && !jogoId) return;
-    const { error } = await supabase.from('jogos').update({ escalacao: lista }).eq('id', id);
+    // Sem mudança, grava de volta o que estava (o banco refaz a súmula do técnico a partir dela)
+    const escIgual = !!o && JSON.stringify(lista) === JSON.stringify((o.escalacao ?? []).filter((e) => e.nome.trim()).map((e) => ({ ...e, nome: e.nome.trim() })));
+    const { error } = await supabase.from('jogos').update({ escalacao: escIgual ? o!.escalacao : lista }).eq('id', id);
     if (error && lista.length) throw /escalacao/.test(error.message) ? new Error('O jogo foi salvo, mas a escalação precisa do SQL novo no Supabase (aplicar-escalacao.sql).') : error;
+    if (escIgual) return;
     const conhecidos = new Set(d.colegas.filter((c) => c.time_id === timeId).map((c) => c.nome.trim().toLowerCase()));
     const novos = lista.filter((e) => !conhecidos.has(e.nome.toLowerCase()) && !ehComConta(e.nome));
     if (novos.length) await supabase.from('time_colegas').insert(novos.map((e) => ({ time_id: timeId, nome: e.nome, posicao: e.posicao, numero: e.numero ?? null })));
@@ -460,334 +524,318 @@ export function LancarJogo() {
     );
   }
 
+
+  // Resumos dos blocos fechados
+  const camp = d.campeonatos.find((c) => c.id === campId);
+  const nomeTipo = tipo === 'campeonato' ? `${camp?.nome ?? novoCamp ?? 'Campeonato'}${fase ? ` · ${FASES.find(([k]) => k === fase)?.[1]}` : ''}`
+    : tipo === 'amistoso' ? 'Amistoso' : tipo === 'treino' ? 'Treino' : 'Pelada';
+  const dataTxt = dataHora ? new Date(dataHora).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
+  const penTxt = pen.penaltis && podePenaltis && pen.penaltis_pro != null && pen.penaltis_contra != null ? ` (${pen.penaltis_pro} × ${pen.penaltis_contra} pên.)` : '';
+  const marcadores = elegiveis.filter((j) => p(j.id).jogou);
+  const resumoAtleta = souTecnico ? 'Pela súmula, na escalação'
+    : marcadores.map((j) => `${chamarDe(j)}: ${p(j.id).gols} gol${p(j.id).gols === 1 ? '' : 's'}, ${p(j.id).assistencias} assist.${p(j.id).craque_do_jogo ? ' ⭐' : ''}`).join(' · ') || 'Ninguém marcado';
+  const nomesEsc = escalacao.filter((e) => e.nome.trim());
+  const resumoEsc = nomesEsc.length ? `${nomesEsc.filter((e) => e.titular).length} titulares · ${nomesEsc.filter((e) => !e.titular).length} reservas` : 'Não preenchida';
+  const podeEscudo = !!jogoId;
+
   return (
-    <main className="tela">
+    <main className="tela lj-tela">
       <Topo titulo={jogoId ? 'Editar jogo' : 'Lançar jogo'} voltar={!!jogoId} />
       {!jogoId && !tec && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
 
-      {!jogoId && !ajustar && time && categoria ? (
-        <button type="button" className="cartao linha resumo-jogo" onClick={() => setAjustar(true)}>
-          <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
-          <span className="cresce" style={{ minWidth: 0 }}>
-            <b>{time.nome}</b>
-            <span className="muted small" style={{ display: 'block' }}>
-              {categoria} · {tipo === 'campeonato' ? `${d.campeonatos.find((c) => c.id === campId)?.nome ?? novoCamp ?? 'Campeonato'}${fase ? ` · ${FASES.find(([k]) => k === fase)?.[1]}` : ''}` : tipo === 'amistoso' ? 'Amistoso' : tipo === 'treino' ? 'Treino' : 'Pelada'}
-            </span>
-          </span>
-          <span className="link small">Alterar</span>
-        </button>
-      ) : (
-        <>
-      <label className="campo">
-        Nosso time
-        <select id="lj-time" value={timeId} onChange={(e) => { setTimeId(e.target.value); setParts({}); }}>
-          {(jogoId ? timesEdicao : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
-        </select>
-      </label>
-      {time && detalhes && (
-        <div className="linha">
-          <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={44} />
-          {time.dono_id === d.meuId ? (
-            <EscolherImagem id="escudo-nosso" desativado={enviandoEscudo} onArquivo={async (arq) => {
-              setEnviandoEscudo(true); setErro(null);
-              try { await salvarEscudoTime(time.id, arq); await d.recarregar(); } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviandoEscudo(false); }
-            }}>{enviandoEscudo ? 'Enviando…' : time.escudo_url ? 'Trocar escudo do nosso time' : '+ Escudo do nosso time'}</EscolherImagem>
-          ) : (
-            <span className="muted small">Escudo cadastrado pelo técnico</span>
-          )}
-        </div>
-      )}
-
-      <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="selo" style={{ marginBottom: 8 }}>Temporada do jogo</legend>
-        <div className="chips">
-          {(elenco.length
-            ? [...new Set(elenco.flatMap((j) => temporadasDaCarreira(j.data_nascimento)))].sort((a, b) => b - a)
-            : [0, 1, 2, 3].map((n) => new Date().getFullYear() - n)
-          ).map((ano) => (
-            <button key={ano} type="button" className="chip" aria-pressed={temporada === ano}
-              onClick={() => { if (ano !== temporada) { setDataHora(`${ano}${dataHora.slice(4)}`); setAvisoAno(null); } }}>{ano}</button>
-          ))}
-        </div>
-        <legend className="selo" style={{ margin: '8px 0' }}>Categoria</legend>
-        <div className="chips">
-          {categorias.map((c) => <button key={c} type="button" className="chip" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{c}</button>)}
-        </div>
-        {elenco.map((j) => {
-          const nat = categoriaNatural(j.data_nascimento, temporada);
-          const agora = temporada === new Date().getFullYear();
-          return (
-            <p key={j.id} className="muted small">
-              Em {temporada}, {chamarDe(j)} {agora ? 'é' : temporada < new Date().getFullYear() ? 'era' : 'será'} <b style={{ color: 'var(--text)' }}>{nat}</b>: pode jogar no {nat} ou acima.
-            </p>
-          );
-        })}
-        {avisoAno && <p className="aviso">{avisoAno}</p>}
-        {!categorias.length && (
-          <div className="aviso pilha">
-            <b style={{ color: 'var(--text)' }}>Nenhum jogador seu está no elenco do {time?.nome}.</b>
-            <span>Toque no jogador para colocá-lo neste time. Depois as categorias aparecem aqui.</span>
-            <div className="chips">
-              {d.jogadores.filter((j) => !d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === timeId)).map((j) => (
-                <button key={j.id} type="button" className="chip" onClick={async () => {
-                  const { error } = await supabase.from('jogador_times').insert({ jogador_id: j.id, time_id: timeId });
-                  if (error) setErro(time?.tipo === 'tecnico' ? 'Para entrar no time de um técnico, use o código do time em Times → Entrar no time de um técnico.' : mensagemDeErro(error));
-                  else d.recarregar();
-                }}>+ {chamarDe(j)}</button>
-              ))}
-            </div>
-          </div>
-        )}
-      </fieldset>
-
-      <fieldset className="pilha" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="selo" style={{ marginBottom: 8 }}>Tipo</legend>
-        <div className="chips">
-          {([['campeonato', 'Campeonato'], ['amistoso', 'Amistoso'], ['treino', 'Treino'], ['pelada', 'Pelada']] as const).map(([k, v]) => (
-            <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{v}</button>
-          ))}
-        </div>
-      </fieldset>
-
-      {tipo === 'campeonato' && (
-        <div className="cartao pilha">
-          {novoCamp === null ? (
-            <>
-              <select id="lj-camp" value={campId} aria-label="Campeonato" onChange={(e) => {
-                const id = e.target.value;
-                setCampId(id);
-                // Campeonato de outro ano: leva a data do jogo para aquele ano (as categorias se ajustam)
-                const c = campsDoTime.find((x) => x.id === id);
-                if (c && c.temporada !== temporada) {
-                  setDataHora(`${c.temporada}${dataHora.slice(4)}`);
-                  setAvisoAno(`Data do jogo ajustada para ${c.temporada}, a temporada do campeonato. Confira o dia e o horário.`);
-                } else setAvisoAno(null);
-              }}>
-                <option value="">Escolha o campeonato</option>
-                {campsDoTime.map((c) => <option key={c.id} value={c.id}>{c.nome} {c.temporada}</option>)}
-              </select>
-              <button type="button" className="btn btn-fantasma" onClick={() => { setNovoCamp(''); setCampId(''); }}>+ Novo campeonato</button>
-              {campId && (
-                apagandoCamp ? (
-                  <div className="aviso pilha">
-                    <span><b style={{ color: 'var(--text)' }}>Excluir “{campsDoTime.find((c) => c.id === campId)?.nome}”?</b> Os jogos dele continuam no app como amistosos. Não dá para desfazer.</span>
-                    <div className="grade-2">
-                      <button type="button" className="btn btn-primario btn-pequeno" style={{ width: '100%' }} onClick={async () => {
-                        const { error } = await supabase.rpc('excluir_campeonato', { p_id: campId });
-                        if (error) return setErro(mensagemDeErro(error));
-                        setApagandoCamp(false); setCampId(''); await d.recarregar();
-                      }}>Sim, excluir</button>
-                      <button type="button" className="btn btn-fantasma btn-pequeno" style={{ width: '100%' }} onClick={() => setApagandoCamp(false)}>Cancelar</button>
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setApagandoCamp(true)}>Excluir este campeonato</button>
-                )
-              )}
-            </>
-          ) : (
-            <>
-              <input id="lj-novo-camp" placeholder={`Nome do campeonato (ex.: Copa Brasília)`} value={novoCamp} onChange={(e) => setNovoCamp(e.target.value)} aria-label="Nome do novo campeonato" />
-              <p className="muted small">Temporada {temporada} · {categoria}</p>
-              {campsDoTime.length > 0 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setNovoCamp(null)}>Escolher um existente</button>}
-            </>
-          )}
-          <select id="lj-fase" value={fase} onChange={(e) => setFase(e.target.value)} aria-label="Fase">
-            <option value="">Fase do campeonato (opcional)</option>
-            {FASES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          {mataMata && (
-            <>
-              <span className="selo">Formato do confronto</span>
-              <div className="chips">
-                {([['unico', 'Jogo único'], ['ida', 'Jogo de ida'], ['volta', 'Jogo de volta']] as const).map(([k, v]) => (
-                  <button key={k} type="button" className="chip" aria-pressed={confronto === k} onClick={() => setConfronto(k)}>{v}</button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-        </>
-      )}
-
-      <div className="grade-2">
-        <label className="campo" style={{ gridColumn: '1 / -1' }}>
+      <Bloco id="jogo" titulo="Jogo" aberto={abertos.jogo} onAlternar={() => alternar('jogo')}
+        resumo={`${time?.nome ?? ''} × ${adversario || 'adversário?'} · ${dataTxt} · ${categoria || 'categoria?'} · ${nomeTipo}`}>
+        <label className="campo">
           Adversário
           <CampoAdversario valor={adversario} onChange={setAdversario}
             comEscudo={[...d.catalogo, ...d.adversarios.filter((a) => a.escudo_url).map((a) => ({ nome: a.nome, escudo_url: a.escudo_url! }))]} />
         </label>
-        {detalhes && adversario.trim() && (
-          <div className="linha" style={{ gridColumn: '1 / -1' }}>
-            <Escudo nome={adversario} url={escudoDoAdversario(d, adversario)} tamanho={44} />
-            <EscolherImagem id="escudo-adv" desativado={enviandoEscudo} onArquivo={trocarEscudoAdversario}>
-              {enviandoEscudo ? 'Enviando…' : escudoDoAdversario(d, adversario) ? 'Trocar escudo do adversário' : '+ Escudo do adversário'}
-            </EscolherImagem>
+        <label className="campo">
+          Data e horário
+          <input id="lj-data" type="datetime-local" value={dataHora} onChange={(e) => { setDataHora(e.target.value); setAvisoAno(null); }} />
+          <span className="muted small">Temporada {temporada} (pela data do jogo)</span>
+        </label>
+        {avisoAno && <p className="aviso">{avisoAno}</p>}
+
+        {momento === 'hoje' && (
+          <div className="pilha" style={{ gap: 6 }} aria-label="O jogo já aconteceu?">
+            <b>Esse jogo já aconteceu?</b>
+            <div className="grade-2">
+              <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}>⏳ Ainda vai acontecer</button>
+              <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}>✅ Já terminou</button>
+            </div>
+            {!jogoId && jaTerminou !== true && (
+              <>
+                <p className="muted small">Vai começar agora? Use o <b>● modo ao vivo</b> e marque os gols na hora.</p>
+                <button type="button" className="btn btn-contorno ao-vivo-btn" onClick={() => { if (!adversario.trim()) return setErro('Informe o adversário para começar ao vivo.'); setErro(null); setAoVivo(true); }}>
+                  ● Começar modo ao vivo
+                </button>
+              </>
+            )}
           </div>
         )}
-        <label className="campo" style={{ gridColumn: '1 / -1' }}>
-          Data e horário
-          <input id="lj-data" type="datetime-local" value={dataHora} onChange={(e) => setDataHora(e.target.value)} />
+
+        {!maisJogo && time && categoria ? (
+          <button type="button" className="cartao linha resumo-jogo lj-resumo" onClick={() => setMaisJogo(true)}>
+            <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
+            <span className="cresce" style={{ minWidth: 0 }}>
+              <b>{time.nome}</b>
+              <span className="muted small" style={{ display: 'block' }}>{categoria} · {nomeTipo}{casaFora ? ` · ${casaFora === 'casa' ? 'em casa' : 'fora'}` : ''}{local ? ` · ${local}` : ''}</span>
+            </span>
+            <span className="link small">Alterar</span>
+          </button>
+        ) : <>
+        <label className="campo">
+          Nosso time
+          <select id="lj-time" value={timeId} onChange={(e) => { setTimeId(e.target.value); setParts({}); }}>
+            {(jogoId ? timesEdicao : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+          </select>
         </label>
-        {(detalhes || agendar) && <div className="chips" style={{ gridColumn: '1 / -1' }}>
+
+        <div className="pilha" style={{ gap: 6 }}>
+          <span className="selo">Categoria</span>
+          {categoria && !trocarCat ? (
+            <div className="linha" style={{ gap: 10 }}>
+              <span className="chip" aria-pressed="true">{categoria}</span>
+              {categorias.length > 1 && <button type="button" className="link small" onClick={() => setTrocarCat(true)}>Alterar</button>}
+            </div>
+          ) : (
+            <div className="chips">
+              {categorias.map((c) => <button key={c} type="button" className="chip" aria-pressed={categoria === c} onClick={() => { setCategoria(c); setTrocarCat(false); }}>{c}</button>)}
+            </div>
+          )}
+          {trocarCat && elenco.map((j) => {
+            const nat = categoriaNatural(j.data_nascimento, temporada);
+            return <p key={j.id} className="muted small" style={{ margin: 0 }}>Em {temporada}, {chamarDe(j)} é <b style={{ color: 'var(--text)' }}>{nat}</b>: pode jogar no {nat} ou acima, nunca abaixo.</p>;
+          })}
+          {!categorias.length && (
+            <div className="aviso pilha">
+              <b style={{ color: 'var(--text)' }}>Nenhum jogador seu está no elenco do {time?.nome}.</b>
+              <span>Toque no jogador para colocá-lo neste time. Depois as categorias aparecem aqui.</span>
+              <div className="chips">
+                {d.jogadores.filter((j) => !d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === timeId)).map((j) => (
+                  <button key={j.id} type="button" className="chip" onClick={async () => {
+                    const { error } = await supabase.from('jogador_times').insert({ jogador_id: j.id, time_id: timeId });
+                    if (error) setErro(time?.tipo === 'tecnico' ? 'Para entrar no time de um técnico, use o código do time em Times → Entrar no time de um técnico.' : mensagemDeErro(error));
+                    else d.recarregar();
+                  }}>+ {chamarDe(j)}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="pilha" style={{ gap: 6 }}>
+          <span className="selo">Tipo</span>
+          <div className="chips">
+            {([['campeonato', 'Campeonato'], ['amistoso', 'Amistoso'], ['treino', 'Treino'], ['pelada', 'Pelada']] as const).map(([k, v]) => (
+              <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{v}</button>
+            ))}
+          </div>
+        </div>
+
+        {tipo === 'campeonato' && (
+          <div className="pilha">
+            {novoCamp === null ? (
+              <>
+                <select id="lj-camp" value={campId} aria-label="Campeonato" onChange={(e) => {
+                  const id = e.target.value;
+                  setCampId(id);
+                  // Campeonato de outro ano: leva a data do jogo para aquele ano (as categorias se ajustam)
+                  const c = campsDoTime.find((x) => x.id === id);
+                  if (c && c.temporada !== temporada) {
+                    setDataHora(`${c.temporada}${dataHora.slice(4)}`);
+                    setAvisoAno(`Data do jogo ajustada para ${c.temporada}, a temporada do campeonato. Confira o dia e o horário.`);
+                  } else setAvisoAno(null);
+                }}>
+                  <option value="">Escolha o campeonato</option>
+                  {campsDoTime.map((c) => <option key={c.id} value={c.id}>{c.nome} {c.temporada}</option>)}
+                </select>
+                <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => { setNovoCamp(''); setCampId(''); }}>+ Novo campeonato</button>
+              </>
+            ) : (
+              <>
+                <input id="lj-novo-camp" placeholder="Nome do campeonato (ex.: Copa Brasília)" value={novoCamp} onChange={(e) => setNovoCamp(e.target.value)} aria-label="Nome do novo campeonato" />
+                <p className="muted small">Temporada {temporada} · {categoria}</p>
+                {campsDoTime.length > 0 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setNovoCamp(null)}>Escolher um existente</button>}
+              </>
+            )}
+            <select id="lj-fase" value={fase} onChange={(e) => setFase(e.target.value)} aria-label="Fase">
+              <option value="">Fase do campeonato (opcional)</option>
+              {FASES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+            {mataMata && (
+              <>
+                <span className="selo">Formato do confronto</span>
+                <div className="chips">
+                  {([['unico', 'Jogo único'], ['ida', 'Jogo de ida'], ['volta', 'Jogo de volta']] as const).map(([k, v]) => (
+                    <button key={k} type="button" className="chip" aria-pressed={confronto === k} onClick={() => setConfronto(k)}>{v}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="chips">
           <button type="button" className="chip" aria-pressed={casaFora === 'casa'} onClick={() => setCasaFora(casaFora === 'casa' ? '' : 'casa')}>Em casa</button>
           <button type="button" className="chip" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}>Fora</button>
-        </div>}
-        {(detalhes || agendar) && <label className="campo" style={{ gridColumn: '1 / -1' }}>
+        </div>
+        <label className="campo">
           Local da partida (opcional)
           <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
           <datalist id="lista-locais">
             {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
           </datalist>
-        </label>}
-      </div>
+        </label>
+        </>}
+
+        {podeEscudo && time && (
+          <div className="pilha" style={{ gap: 8 }}>
+            <span className="selo">Escudos</span>
+            <div className="linha">
+              <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={40} />
+              {time.dono_id === d.meuId ? (
+                <EscolherImagem id="escudo-nosso" desativado={enviandoEscudo} onArquivo={async (arq) => {
+                  setEnviandoEscudo(true); setErro(null);
+                  try { await salvarEscudoTime(time.id, arq); await d.recarregar(); } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviandoEscudo(false); }
+                }}>{enviandoEscudo ? 'Enviando…' : time.escudo_url ? 'Trocar escudo do nosso time' : '+ Escudo do nosso time'}</EscolherImagem>
+              ) : <span className="muted small">Escudo cadastrado pelo técnico</span>}
+            </div>
+            {adversario.trim() && (
+              <div className="linha">
+                <Escudo nome={adversario} url={escudoDoAdversario(d, adversario)} tamanho={40} />
+                <EscolherImagem id="escudo-adv" desativado={enviandoEscudo} onArquivo={trocarEscudoAdversario}>
+                  {enviandoEscudo ? 'Enviando…' : escudoDoAdversario(d, adversario) ? 'Trocar escudo do adversário' : '+ Escudo do adversário'}
+                </EscolherImagem>
+              </div>
+            )}
+          </div>
+        )}
+      </Bloco>
 
       {agendar && momento === 'futuro' && (
         <p className="aviso">📅 O jogo vai para a <b>Agenda</b>. Depois da partida, toque em <b>“Registrar resultado”</b> para lançar o placar e os gols.</p>
       )}
 
-      {momento === 'hoje' && (
-        <section className="cartao pilha" aria-label="O jogo já aconteceu?">
-          <b>Esse jogo já aconteceu?</b>
-          <div className="grade-2">
-            <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}>⏳ Ainda vai acontecer</button>
-            <button type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}>✅ Já terminou</button>
-          </div>
-          {!jogoId && jaTerminou !== true && (
-            <>
-              <p className="muted small">Vai começar agora? Use o <b>● modo ao vivo</b> e marque os gols na hora.</p>
-              <button type="button" className="btn btn-contorno ao-vivo-btn" onClick={() => { if (!adversario.trim()) return setErro('Informe o adversário para começar ao vivo.'); setErro(null); setAoVivo(true); }}>
-                ● Começar modo ao vivo
-              </button>
-            </>
-          )}
-        </section>
-      )}
-
       {comResultado && <>
-      <section className="cartao placar placar-dash" aria-label="Placar">
-        <div>
-          {time && <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={44} />}
-          <p className="muted small">{nomeTime}</p>
-          <Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} />
-        </div>
-        <span className={'res res-' + r} aria-label={r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}>{r}</span>
-        <div>
-          <Escudo nome={adversario || 'Adversário'} url={escudoDoAdversario(d, adversario)} tamanho={44} />
-          <p className="muted small">{adversario || 'Adversário'}</p>
-          <Contador valor={golsContra} onChange={setGolsContra} rotulo="gols do adversário" />
-        </div>
-      </section>
+        <Bloco id="placar" titulo="Placar" aberto={abertos.placar} onAlternar={() => alternar('placar')}
+          resumo={`${golsPro} × ${golsContra}${penTxt} · ${r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}`}>
+          <div className="placar placar-dash" aria-label="Placar">
+            <div>
+              {time && <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={44} />}
+              <p className="muted small">{nomeTime}</p>
+              <Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} />
+            </div>
+            <span className={'res res-' + r} aria-label={r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}>{r}</span>
+            <div>
+              <Escudo nome={adversario || 'Adversário'} url={escudoDoAdversario(d, adversario)} tamanho={44} />
+              <p className="muted small">{adversario || 'Adversário'}</p>
+              <Contador valor={golsContra} onChange={setGolsContra} rotulo="gols do adversário" />
+            </div>
+          </div>
+          {formato === 'volta' && (
+            <p className="aviso" style={{ textAlign: 'center' }}>
+              {agg ? <>Agregado: <b style={{ color: 'var(--text)' }}>{nomeTime} {agg.pro} × {agg.contra} {adversario}</b> (ida {jogoIda!.gols_pro} × {jogoIda!.gols_contra})</>
+                : 'O agregado aparece quando o jogo de ida estiver lançado.'}
+            </p>
+          )}
+          <div className="lj-kpis" aria-label="Resumo do resultado">
+            <div><b>{golsPro}</b><span>Gols</span></div>
+            <div className={golsComConta() + golsSemConta(escalacao) === golsPro ? 'ok' : ''}><b>{golsComConta() + golsSemConta(escalacao)}/{golsPro}{golsComConta() + golsSemConta(escalacao) === golsPro && golsPro > 0 ? ' ✓' : ''}</b><span>Marcados</span></div>
+            <div><b>{(souTecnico ? 0 : elegiveis.reduce((t, j) => t + (p(j.id).jogou ? p(j.id).assistencias : 0), 0)) + escalacao.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((t, e) => t + (e.assistencias ?? 0), 0)}</b><span>Assist.</span></div>
+          </div>
+          {time && !podePenaltis && tipo === 'campeonato' && formato === 'unico' && (
+            <p className="muted small" style={{ textAlign: 'center' }}>Foi para os pênaltis? Coloque o placar do <b>tempo normal</b> (empatado) e o quadro da disputa aparece aqui.</p>
+          )}
+          {time && podePenaltis && (
+            <EditorPenaltis valor={pen} onChange={setPen} nomeTime={time.nome} adversario={adversario.trim()}
+              batedores={[
+                ...elegiveis.map((j) => ({ nome: chamarDe(j), jogador_id: j.id })),
+                ...escalacao.filter((e) => e.nome.trim()).map((e) => ({ nome: e.nome.trim() })),
+              ].filter((b, i, a) => a.findIndex((x) => x.nome.toLowerCase() === b.nome.toLowerCase()) === i)}
+              goleiroSugerido={escalacao.find((e) => e.titular && e.posicao === 'Goleiro' && e.nome.trim())?.nome.trim()} />
+          )}
+        </Bloco>
 
-      {formato === 'volta' && (
-        <p className="aviso" style={{ textAlign: 'center' }}>
-          {agg ? <>Agregado: <b style={{ color: 'var(--text)' }}>{nomeTime} {agg.pro} × {agg.contra} {adversario}</b> (ida {jogoIda!.gols_pro} × {jogoIda!.gols_contra})</>
-            : 'O agregado aparece quando o jogo de ida estiver lançado.'}
-        </p>
-      )}
-
-      <div className="lj-kpis" aria-label="Resumo do resultado">
-        <div><b>{golsPro}</b><span>Gols</span></div>
-        <div className={golsComConta() + golsSemConta(escalacao) === golsPro ? 'ok' : ''}><b>{golsComConta() + golsSemConta(escalacao)}/{golsPro}{golsComConta() + golsSemConta(escalacao) === golsPro && golsPro > 0 ? ' ✓' : ''}</b><span>Marcados</span></div>
-        <div><b>{(souTecnico ? 0 : elegiveis.reduce((t, j) => t + (p(j.id).jogou ? p(j.id).assistencias : 0), 0)) + escalacao.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((t, e) => t + (e.assistencias ?? 0), 0)}</b><span>Assist.</span></div>
-      </div>
-
-      {time && !podePenaltis && tipo === 'campeonato' && formato === 'unico' && (
-        <p className="muted small" style={{ textAlign: 'center' }}>Foi para os pênaltis? Coloque o placar do <b>tempo normal</b> (empatado) e o quadro da disputa aparece aqui.</p>
-      )}
-      {time && podePenaltis && (
-        <EditorPenaltis valor={pen} onChange={setPen} nomeTime={time.nome} adversario={adversario.trim()}
-          batedores={[
-            ...elegiveis.map((j) => ({ nome: chamarDe(j), jogador_id: j.id })),
-            ...escalacao.filter((e) => e.nome.trim()).map((e) => ({ nome: e.nome.trim() })),
-          ].filter((b, i, a) => a.findIndex((x) => x.nome.toLowerCase() === b.nome.toLowerCase()) === i)}
-          goleiroSugerido={escalacao.find((e) => e.titular && e.posicao === 'Goleiro' && e.nome.trim())?.nome.trim()} />
-      )}
-
-      <h2 className="lj-titulo">Quem fez os gols</h2>
-      {!categoria && <p className="aviso">Escolha a <b>categoria</b> lá em cima para marcar os gols.</p>}
-      {categoria && elegiveis.length === 0 && <p className="muted small">Nenhum jogador seu neste time pode jogar no {categoria}.</p>}
-      {elenco.filter((j) => !elegiveis.includes(j)).map((j) => (
-        <p key={j.id} className="muted small">{j.nome} não aparece: é {categoriaNatural(j.data_nascimento, temporada)} e não pode jogar abaixo.</p>
-      ))}
-      {souTecnico && <p className="muted small">Marque tudo na <b>súmula</b> abaixo: o app reconhece cada atleta pelo nome ou apelido e lança os números no desempenho dele.</p>}
-      {!souTecnico && elegiveis.map((j) => {
-        const x = p(j.id);
-        return (
-          <section key={j.id} className="cartao pilha">
-            <label className="toggle">
-              <b>{chamarDe(j)}</b>
-              <input type="checkbox" id={`lj-jogou-${j.id}`} checked={x.jogou} onChange={(e) => setP(j.id, { jogou: e.target.checked })} aria-label={`${j.nome} jogou`} />
-            </label>
-            {x.jogou && (
-              <>
-                <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); const outros = elegiveis.reduce((t, o) => t + (o.id !== j.id && p(o.id).jogou ? p(o.id).gols : 0), 0) + golsSemConta(escalacao); if (outros + n > golsPro) setGolsPro(outros + n); }} rotulo={`gols de ${j.nome}`} /></div>
-                <label className="toggle" style={{ minHeight: 40 }}>
-                  <span>Jogou no gol</span>
-                  <input type="checkbox" id={`lj-gol-${j.id}`} checked={x.goleiro} onChange={(e) => setP(j.id, { goleiro: e.target.checked })} />
+        <Bloco id="atleta" titulo={elegiveis.length > 1 ? 'Meus atletas' : 'Meu atleta'} aberto={abertos.atleta} onAlternar={() => alternar('atleta')} resumo={resumoAtleta}>
+          {!categoria && <p className="aviso">Escolha a <b>categoria</b> no bloco Jogo para marcar os gols.</p>}
+          {categoria && elegiveis.length === 0 && <p className="muted small">Nenhum jogador seu neste time pode jogar no {categoria}.</p>}
+          {elenco.filter((j) => !elegiveis.includes(j)).map((j) => (
+            <p key={j.id} className="muted small">{j.nome} não aparece: é {categoriaNatural(j.data_nascimento, temporada)} e não pode jogar abaixo.</p>
+          ))}
+          {souTecnico && <p className="muted small">Marque tudo na <b>súmula</b>, no bloco Escalação: o app reconhece cada atleta pelo nome ou apelido e lança os números no desempenho dele.</p>}
+          {!souTecnico && elegiveis.map((j) => {
+            const x = p(j.id);
+            return (
+              <div key={j.id} className="pilha lj-atleta">
+                <label className="toggle">
+                  <b>{chamarDe(j)}</b>
+                  <input type="checkbox" id={`lj-jogou-${j.id}`} checked={x.jogou} onChange={(e) => setP(j.id, { jogou: e.target.checked })} aria-label={`${j.nome} jogou`} />
                 </label>
-                {x.goleiro && (
-                  <div className="quadro-goleiro pilha">
-                    <div className="linha"><span className="cresce">Gols sofridos</span><Contador valor={x.gols_sofridos ?? golsContra} onChange={(n) => setP(j.id, { gols_sofridos: n })} rotulo={`gols sofridos por ${j.nome}`} /></div>
-                    <div className="linha"><span className="cresce">Defesas</span><Contador valor={x.defesas} onChange={(n) => setP(j.id, { defesas: n })} rotulo={`defesas de ${j.nome}`} /></div>
-                    <div className="linha"><span className="cresce">Defesas difíceis</span><Contador valor={x.defesas_dificeis} onChange={(n) => setP(j.id, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${j.nome}`} /></div>
-                    <div className="linha"><span className="cresce">Pênaltis defendidos (no jogo)</span><Contador valor={x.penaltis_defendidos} onChange={(n) => setP(j.id, { penaltis_defendidos: n })} rotulo={`pênaltis defendidos por ${j.nome}`} /></div>
-                    <textarea id={`lj-relato-${j.id}`} rows={2} placeholder="Conte as defesas difíceis (opcional)" value={x.relato_defesas} onChange={(e) => setP(j.id, { relato_defesas: e.target.value })} aria-label="Relato das defesas" />
-                  </div>
+                {x.jogou && (
+                  <>
+                    <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); const outros = elegiveis.reduce((t, o) => t + (o.id !== j.id && p(o.id).jogou ? p(o.id).gols : 0), 0) + golsSemConta(escalacao); if (outros + n > golsPro) setGolsPro(outros + n); }} rotulo={`gols de ${j.nome}`} /></div>
+                    <div className="linha"><span className="cresce">Assistências</span><Contador valor={x.assistencias} onChange={(n) => setP(j.id, { assistencias: n })} rotulo={`assistências de ${j.nome}`} /></div>
+                    <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n, ...(n === 0 && !x.vermelho ? { suspenso_proximo: false } : {}) })} rotulo={`amarelos de ${j.nome}`} /></div>
+                    <div className="chips">
+                      <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque do jogo</button>
+                      <button type="button" className="chip" aria-pressed={x.titular} onClick={() => alternarTitular(j)}>{x.titular ? 'Titular' : 'Reserva'}</button>
+                      <button type="button" className="chip" aria-pressed={x.vermelho} onClick={() => setP(j.id, { vermelho: !x.vermelho, suspenso_proximo: !x.vermelho })}>
+                        <i className="cartao-ico vm" /> Vermelho
+                      </button>
+                      {(x.vermelho || x.amarelos > 0) && (
+                        <button type="button" className="chip" aria-pressed={x.suspenso_proximo} onClick={() => setP(j.id, { suspenso_proximo: !x.suspenso_proximo })}>Suspenso no próximo</button>
+                      )}
+                    </div>
+                    <label className="toggle" style={{ minHeight: 40 }}>
+                      <span>Jogou no gol</span>
+                      <input type="checkbox" id={`lj-gol-${j.id}`} checked={x.goleiro} onChange={(e) => setP(j.id, { goleiro: e.target.checked })} />
+                    </label>
+                    {x.goleiro && (
+                      <div className="quadro-goleiro pilha">
+                        <div className="linha"><span className="cresce">Gols sofridos</span><Contador valor={x.gols_sofridos ?? golsContra} onChange={(n) => setP(j.id, { gols_sofridos: n })} rotulo={`gols sofridos por ${j.nome}`} /></div>
+                        <div className="linha"><span className="cresce">Defesas</span><Contador valor={x.defesas} onChange={(n) => setP(j.id, { defesas: n })} rotulo={`defesas de ${j.nome}`} /></div>
+                        <div className="linha"><span className="cresce">Defesas difíceis</span><Contador valor={x.defesas_dificeis} onChange={(n) => setP(j.id, { defesas_dificeis: n })} rotulo={`defesas difíceis de ${j.nome}`} /></div>
+                        <div className="linha"><span className="cresce">Pênaltis defendidos (no jogo)</span><Contador valor={x.penaltis_defendidos} onChange={(n) => setP(j.id, { penaltis_defendidos: n })} rotulo={`pênaltis defendidos por ${j.nome}`} /></div>
+                        <textarea id={`lj-relato-${j.id}`} rows={2} placeholder="Conte as defesas difíceis (opcional)" value={x.relato_defesas} onChange={(e) => setP(j.id, { relato_defesas: e.target.value })} aria-label="Relato das defesas" />
+                      </div>
+                    )}
+                    <input id={`lj-obs-${j.id}`} placeholder="Observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
+                  </>
                 )}
-                <div className="linha"><span className="cresce">Assistências</span><Contador valor={x.assistencias} onChange={(n) => setP(j.id, { assistencias: n })} rotulo={`assistências de ${j.nome}`} /></div>
-                {souTecnico && !detalhes && (
-                  <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque da partida</button>
-                )}
-                {detalhes && <>
-                <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n, ...(n === 0 && !x.vermelho ? { suspenso_proximo: false } : {}) })} rotulo={`amarelos de ${j.nome}`} /></div>
-                <div className="chips">
-                  <button type="button" className="chip" aria-pressed={x.vermelho} onClick={() => setP(j.id, { vermelho: !x.vermelho, suspenso_proximo: !x.vermelho })}>
-                    <i className="cartao-ico vm" /> Vermelho
-                  </button>
-                  {(x.vermelho || x.amarelos > 0) && (
-                    <button type="button" className="chip" aria-pressed={x.suspenso_proximo} onClick={() => setP(j.id, { suspenso_proximo: !x.suspenso_proximo })}>Suspenso no próximo</button>
-                  )}
-                  <button type="button" className="chip" aria-pressed={x.titular} onClick={() => setP(j.id, { titular: !x.titular })}>{x.titular ? 'Titular' : 'Reserva'}</button>
-                  <button type="button" className="chip" aria-pressed={x.craque_do_jogo} onClick={() => marcarCraque(j.id)}><Ic n="estrela" t={14} /> Craque do jogo</button>
-                </div>
-                <input id={`lj-obs-${j.id}`} placeholder="Observação (opcional)" value={x.observacao} onChange={(e) => setP(j.id, { observacao: e.target.value })} aria-label={`Observação sobre ${j.nome}`} />
-                </>}
-              </>
-            )}
-          </section>
-        );
-      })}
+              </div>
+            );
+          })}
+          {contaPro && <GolsDetalhados autores={autoresGols} opcoes={opcoesAssist} valor={golsDet} onChange={setGolsDet} />}
+        </Bloco>
 
+        {time && (
+          <Bloco id="escalacao" titulo={souTecnico ? 'Escalação e súmula' : 'Escalação'} aberto={abertos.escalacao || (souTecnico && !jogoId)} onAlternar={() => alternar('escalacao')} resumo={resumoEsc}>
+            <EditorEscalacao modalidade={time.modalidade} valor={escalacao} onChange={mudarEscalacao}
+              colegas={souTecnico
+                ? [...elegiveis.filter((j) => !d.colegas.some((c) => c.time_id === timeId && c.nome.trim().toLowerCase() === chamarDe(j).toLowerCase()))
+                    .map((j) => ({ id: 'atleta-' + j.id, time_id: timeId, nome: chamarDe(j), posicao: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.posicao ?? null, numero: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.numero_camisa ?? null })),
+                   ...d.colegas.filter((c) => c.time_id === timeId)]
+                : d.colegas.filter((c) => c.time_id === timeId)}
+              sumula={souTecnico} comConta={souTecnico ? [] : nomesComConta}
+              onCraque={() => setParts((ps) => Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, { ...v, craque_do_jogo: false }])))} />
+          </Bloco>
+        )}
 
-      {contaPro && <GolsDetalhados autores={autoresGols} opcoes={opcoesAssist} valor={golsDet} onChange={setGolsDet} />}
-
-      <button type="button" className="btn btn-fantasma" aria-expanded={detalhes} onClick={() => setDetalhes(!detalhes)}>
-        {detalhes ? '− Menos detalhes' : '+ Mais detalhes (cartões, craque, escalação, resenha, local, escudos)'}
-      </button>
-
-      {(detalhes || souTecnico) && time && (
-        <EditorEscalacao modalidade={time.modalidade} valor={escalacao} onChange={mudarEscalacao}
-          colegas={souTecnico
-            ? [...elegiveis.filter((j) => !d.colegas.some((c) => c.time_id === timeId && c.nome.trim().toLowerCase() === chamarDe(j).toLowerCase()))
-                .map((j) => ({ id: 'atleta-' + j.id, time_id: timeId, nome: chamarDe(j), posicao: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.posicao ?? null, numero: d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === timeId)?.numero_camisa ?? null })),
-               ...d.colegas.filter((c) => c.time_id === timeId)]
-            : d.colegas.filter((c) => c.time_id === timeId)}
-          sumula={souTecnico} comConta={souTecnico ? [] : nomesComConta}
-          onCraque={() => setParts((ps) => Object.fromEntries(Object.entries(ps).map(([k, v]) => [k, { ...v, craque_do_jogo: false }])))} />
-      )}
-
-      <label className="campo">
-        <span className="lj-titulo">Resenha do jogo <span className="muted small">(opcional)</span></span>
-        <textarea id="lj-resumo" rows={4} placeholder="Conte como foi: o clima, os lances, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
-      </label>
+        <Bloco id="resenha" titulo="Resenha" aberto={abertos.resenha} onAlternar={() => alternar('resenha')}
+          resumo={resumo.trim() ? resumo.trim().slice(0, 60) + (resumo.trim().length > 60 ? '…' : '') : 'Opcional: conte como foi'}>
+          <textarea id="lj-resumo" rows={4} aria-label="Resenha do jogo" placeholder="Conte como foi: o clima, os lances, os destaques…" value={resumo} onChange={(e) => setResumo(e.target.value)} />
+        </Bloco>
       </>}
 
-      <Erro msg={erro} />
       {(comResultado || agendar) && (
-        <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : agendar ? (jogoId ? 'Salvar alterações' : 'Agendar jogo') : 'Salvar resultado'}</button>
+        <div className="lj-salvar">
+          <Erro msg={erro} />
+          <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : agendar ? 'Agendar jogo' : 'Salvar resultado'}</button>
+        </div>
       )}
+      {!(comResultado || agendar) && <Erro msg={erro} />}
     </main>
   );
 }
