@@ -6,7 +6,7 @@ import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
-import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
+import { cuidoDoTime, escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { TrocaModo } from './PainelTecnico';
 import { agregado, emAndamento, NOME_CONFRONTO, outroJogoDoConfronto } from '../lib/tipos';
@@ -21,12 +21,11 @@ export function Agenda() {
   const ids = new Set(tec ? timesDoTecnico(d).map((t) => t.id) : j ? d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id) : []);
   // times em que eu sou só o técnico também entram na agenda (o time em que o atleta joga já está acima)
   if (!tec) for (const t of d.times) if (tecnicoVisivel(d, t, j?.id)) ids.add(t.id);
-  const jogos = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora));
-  // Jogos que já passaram e ainda não têm o resultado final
-  const semResultado = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && emAndamento(g)).sort((a, b) => b.data_hora.localeCompare(a.data_hora));
+  // Agendado: fica na agenda até ser finalizado (placar salvo). Mesmo depois do horário, com o botão "Finalizar jogo".
+  const jogos = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && (ehFuturo(g) || emAndamento(g))).sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   const editavel = (timeId: string) => {
     const t = d.times.find((x) => x.id === timeId);
-    return !!t && (t.dono_id === d.meuId || (t.tipo !== 'tecnico' && !!j && podeEditar(d, j.id)));
+    return !!t && (t.dono_id === d.meuId || cuidoDoTime(d, t) || (t.tipo !== 'tecnico' && !!j && podeEditar(d, j.id)));
   };
   const linhaConfronto = (g: (typeof d.jogos)[number]) => {
     if (!g.confronto || g.confronto === 'unico') return null;
@@ -53,17 +52,6 @@ export function Agenda() {
       {(j || tec) && (
         <>
           {!tec && j && <FaixaJogador jogador={j} jogadores={d.jogadores} onTrocar={setAtivo} />}
-          {semResultado.length > 0 && <h2 className="lj-titulo">Precisa do resultado</h2>}
-          {semResultado.map((g) => (
-            <div key={g.id} className="cartao pilha" style={{ gap: 10, borderColor: 'var(--accent)' }}>
-              <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
-              {linhaConfronto(g)}
-              {editavel(g.time_id)
-                ? <Link to={`/jogo/${g.id}/editar`} className="btn btn-primario">Registrar resultado</Link>
-                : <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Aguardando o resultado do técnico.</p>}
-            </div>
-          ))}
-          {semResultado.length > 0 && jogos.length > 0 && <h2 className="lj-titulo">Próximos</h2>}
           {!d.carregando && jogos.length === 0 && (
             <div className="vazio">
               <div className="bola"><Ic n="agenda" t={40} /></div>
@@ -72,9 +60,9 @@ export function Agenda() {
               <Link to="/lancar" className="btn btn-primario">Agendar jogo</Link>
             </div>
           )}
-          {jogos.map((g) => (
+          {jogos.map((g) => { const aconteceu = emAndamento(g); return (
             <div key={g.id} className="pilha" style={{ gap: 6 }}>
-            <Link to={`/jogo/${g.id}`} className={'cartao clicavel pilha' + classeDecisivo(g.fase)} style={{ gap: 10 }}>
+            <Link to={`/jogo/${g.id}`} className={'cartao clicavel pilha' + classeDecisivo(g.fase)} style={{ gap: 10, ...(aconteceu ? { borderColor: 'var(--accent)' } : {}) }}>
               <SeloDecisivo fase={g.fase} />
               <SeloAgendado data={g.data_hora} />
               <Confronto jogo={g} time={d.times.find((t) => t.id === g.time_id)} escudoAdversario={escudoDoAdversario(d, g.adversario)} />
@@ -86,13 +74,17 @@ export function Agenda() {
               </div>
             </Link>
             {linhaConfronto(g)}
+            {aconteceu ? (editavel(g.time_id)
+              ? <Link to={`/jogo/${g.id}/editar`} className="btn btn-primario">Finalizar jogo</Link>
+              : <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>Aguardando o técnico finalizar o jogo.</p>) : <>
             <div className="grade-2">
               <CartazDoJogo jogo={g} d={d} classe="btn btn-fantasma btn-pequeno" />
               {editavel(g.time_id) && <Link to={`/jogo/${g.id}/editar`} className="btn btn-fantasma btn-pequeno">Editar</Link>}
             </div>
             {d.times.some((t) => t.id === g.time_id && t.tipo === 'tecnico' && t.dono_id === d.meuId) && <Link to={`/jogo/${g.id}/convocacao`} className="btn btn-primario btn-pequeno">📋 Convocação</Link>}
+            </>}
             </div>
-          ))}
+          ); })}
         </>
       )}
     </main>

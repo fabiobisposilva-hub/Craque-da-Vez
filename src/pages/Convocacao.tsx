@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Erro, Topo } from '../components/Comuns';
 import { Ic } from '../components/Icone';
 import { compartilharImagem } from '../lib/cartaoJogo';
-import { escudoDoAdversario, useDados } from '../lib/dados';
+import { escudoDoAdversario, souDonoDoTime, useDados } from '../lib/dados';
 import { chamar, useElenco, type AtletaElenco } from '../lib/elenco';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { FASES } from '../lib/tipos';
@@ -91,6 +91,7 @@ export function Convocacao() {
   }
 
   if (!jogo || !time) return <main className="tela" aria-busy="true" />;
+  if (!souDonoDoTime(d, time)) return <main className="tela"><Topo titulo="Convocação" /><p className="aviso">A convocação e o contato com as famílias ficam com o técnico dono do time.</p></main>;
   const alternar = (a: AtletaElenco) => { const s = new Set(marcados); if (s.has(a.chave)) s.delete(a.chave); else s.add(a.chave); setMarcados(s); setEstado('pronto'); };
   return (
     <main className="tela">

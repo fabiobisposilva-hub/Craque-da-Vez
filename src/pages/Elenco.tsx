@@ -5,7 +5,7 @@ import { Ic } from '../components/Icone';
 import { ehFuturo } from '../components/Confronto';
 import { BotaoConvidar } from '../components/ConvidarAtletas';
 import { chamar, dataAniversario, diasAte, linkWhats, mascaraTelefone, useElenco, type AtletaElenco } from '../lib/elenco';
-import { useDados } from '../lib/dados';
+import { souDonoDoTime, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { contaNasEstatisticas, POSICOES, type Time } from '../lib/tipos';
 import { numerosDosAtletas, Seletores, useEscolhas } from './PainelTecnico';
@@ -67,9 +67,11 @@ export function MeusAtletas() {
     ? [...new Set(filtrados.map((a) => a.categoria ?? 'Sem categoria'))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
     : [categoria];
   const semApp = (lista ?? []).filter((a) => !a.no_app).length;
+  // colaborador: sem telefone, aniversário, contato com a família e acompanhamento (só o dono)
+  const dono = souDonoDoTime(d, time);
 
   if (editando && time)
-    return <FormAtleta time={time} cats={e.cats} atleta={editando === 'novo' ? null : editando} catInicial={categoria === 'Todas' ? e.cats[0] ?? null : categoria}
+    return <FormAtleta dono={dono} time={time} cats={e.cats} atleta={editando === 'novo' ? null : editando} catInicial={categoria === 'Todas' ? e.cats[0] ?? null : categoria}
       onPronto={() => { setEditando(null); recarregar(); }} onCancelar={() => setEditando(null)} />;
 
   return (
@@ -79,7 +81,7 @@ export function MeusAtletas() {
       </Topo>
       <Seletores e={e} />
       <input type="search" placeholder="Buscar por nome ou apelido" value={busca} onChange={(x) => setBusca(x.target.value)} aria-label="Buscar atleta" />
-      {time && semApp > 0 && (
+      {time && dono && semApp > 0 && (
         <div className="cartao linha tec-convidar">
           <span className="cresce small"><b>{semApp} atleta{semApp === 1 ? '' : 's'} sem o app.</b> Convide as famílias: entram com foto, aniversário e telefone.</span>
           <BotaoConvidar time={time} categoria={categoria === 'Todas' ? null : categoria} />
@@ -96,7 +98,7 @@ export function MeusAtletas() {
               const niver = diasAte(a.aniversario);
               return (
                 <div key={a.chave} className="cartao el-atleta">
-                  <Link to={a.jogador_id ? `/tecnico/acompanhamento?atleta=${a.jogador_id}` : '#'} className="linha el-topo" onClick={(ev) => { if (!a.jogador_id) { ev.preventDefault(); setEditando(a); } }}>
+                  <Link to={dono && a.jogador_id ? `/tecnico/acompanhamento?atleta=${a.jogador_id}` : '#'} className="linha el-topo" onClick={(ev) => { if (!dono || !a.jogador_id) { ev.preventDefault(); setEditando(a); } }}>
                     <FotoAtleta a={a} />
                     <span className="cresce" style={{ minWidth: 0 }}>
                       <b className="el-apelido">{chamar(a)}</b>
@@ -110,7 +112,7 @@ export function MeusAtletas() {
                     <span className="tec-mini"><span><b>{n?.jogos ?? 0}</b>J</span><span><b>{n?.gols ?? 0}</b>G</span><span><b>{n?.assist ?? 0}</b>A</span></span>
                   </Link>
                   <div className="el-acoes">
-                    <BotaoResponsavel a={a} time={time!.nome} />
+                    {dono && <BotaoResponsavel a={a} time={time!.nome} />}
                     <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => setEditando(a)}><Ic n="editar" /> Ficha</button>
                   </div>
                 </div>
@@ -125,8 +127,8 @@ export function MeusAtletas() {
 }
 
 /** Ficha do atleta: o técnico cadastra (súmula) ou completa (atleta do app). */
-function FormAtleta({ time, cats, atleta, catInicial, onPronto, onCancelar }: {
-  time: Time; cats: string[]; atleta: AtletaElenco | null; catInicial: string | null; onPronto: () => void; onCancelar: () => void;
+function FormAtleta({ dono, time, cats, atleta, catInicial, onPronto, onCancelar }: {
+  dono: boolean; time: Time; cats: string[]; atleta: AtletaElenco | null; catInicial: string | null; onPronto: () => void; onCancelar: () => void;
 }) {
   const doApp = !!atleta?.no_app;
   const [f, setF] = useState({
@@ -155,6 +157,13 @@ function FormAtleta({ time, cats, atleta, catInicial, onPronto, onCancelar }: {
         const { error } = await supabase.from('time_colegas').update({ nome: f.nome.trim(), numero, posicao: f.posicoes[0] ?? null }).eq('id', colegaId);
         if (error) throw error;
       }
+      if (!dono) {
+        // colaborador: só número, posições e categoria (telefone e aniversário ficam com o técnico dono)
+        const { error } = await supabase.rpc('salvar_ficha_basica', { p_time: time.id, p_jogador: doApp ? atleta!.jogador_id : null, p_colega: doApp ? null : colegaId,
+          p_numero: numero, p_posicoes: f.posicoes, p_categoria: f.categoria || null });
+        if (error) throw error;
+        return onPronto();
+      }
       const ficha = { time_id: time.id, jogador_id: doApp ? atleta!.jogador_id : null, colega_id: doApp ? null : colegaId, posicoes: f.posicoes, numero,
         categoria: f.categoria || null, telefone: f.telefone.replace(/\D/g, '') || null, ...(doApp ? {} : { aniversario }), atualizado_em: new Date().toISOString() };
       const col = doApp ? 'jogador_id' : 'colega_id';
@@ -173,7 +182,7 @@ function FormAtleta({ time, cats, atleta, catInicial, onPronto, onCancelar }: {
           <div className="cartao linha" style={{ gap: 12 }}>
             <FotoAtleta a={atleta!} t={64} />
             <span className="cresce"><b className="el-apelido">{chamar(atleta!)}</b><small className="muted el-nome">{atleta!.nome}</small>
-              <small className="muted" style={{ display: 'block' }}>Nome, foto e aniversário vêm do cadastro da família.</small></span>
+              {dono && <small className="muted" style={{ display: 'block' }}>Nome, foto e aniversário vêm do cadastro da família.</small>}</span>
           </div>
         ) : (
           <label className="campo">Nome do atleta<input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Pedro Henrique" /></label>
@@ -195,7 +204,7 @@ function FormAtleta({ time, cats, atleta, catInicial, onPronto, onCancelar }: {
             ))}
           </div>
         </div>
-        {!doApp && (
+        {dono && !doApp && (
           <div className="pilha" style={{ gap: 6 }}>
             <span className="small"><b>Aniversário</b> <span className="muted">(só dia e mês: o app avisa você no dia)</span></span>
             <div className="grade-2">
@@ -208,10 +217,12 @@ function FormAtleta({ time, cats, atleta, catInicial, onPronto, onCancelar }: {
             </div>
           </div>
         )}
+        {dono ? <>
         <label className="campo">Telefone do responsável (WhatsApp)
           <input inputMode="tel" value={f.telefone} onChange={(e) => setF({ ...f, telefone: mascaraTelefone(e.target.value) })} placeholder="(61) 99999-9999" />
         </label>
         <p className="muted small" style={{ margin: 0 }}>🔒 Telefone e aniversário ficam só com você, técnico do time. As outras famílias não veem.</p>
+        </> : <p className="muted small" style={{ margin: 0 }}>🔒 Telefone e aniversário ficam só com o técnico dono do time.</p>}
         <Erro msg={erro} />
         <button className="btn btn-primario" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar ficha'}</button>
         <button type="button" className="link" onClick={onCancelar}>Cancelar</button>

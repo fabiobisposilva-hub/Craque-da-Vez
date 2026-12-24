@@ -61,9 +61,17 @@ export function guardarConviteDoLink() {
       const cat = new URLSearchParams(location.search).get('cat');
       if (cat) localStorage.setItem('craque:time-cat', cat); else localStorage.removeItem('craque:time-cat');
     }
+    const col = location.pathname.match(/^\/colaborar\/([A-Za-z0-9]+)$/);
+    if (col) localStorage.setItem('craque:colaborar', col[1]);
     const s = new URLSearchParams(location.search).get('seguir');
     if (s) localStorage.setItem('craque:seguir', s.trim().toUpperCase());
   } catch { /* sem armazenamento */ }
+}
+export function colabGuardado(): string | null {
+  try { return localStorage.getItem('craque:colaborar'); } catch { return null; }
+}
+export function esquecerColab() {
+  try { localStorage.removeItem('craque:colaborar'); } catch { /* */ }
 }
 export function conviteGuardado(): string | null {
   try { return localStorage.getItem('craque:convite'); } catch { return null; }

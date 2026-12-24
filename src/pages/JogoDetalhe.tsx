@@ -12,7 +12,7 @@ import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
 import { golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
-import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
+import { buscarSeFaltar, cuidoDoTime, souDonoDoTime, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { agregado, chamarDe, emAndamento, NOME_CONFRONTO } from '../lib/tipos';
 
@@ -32,6 +32,12 @@ export function JogoDetalhe() {
     Promise.all([supabase.rpc('pode_editar_jogo', { g: id }), supabase.rpc('pode_excluir_jogo', { g: id })])
       .then(([a, b]) => setPermissao({ editar: a.data === true, excluir: b.data === true }));
   }, [id]);
+  // quem lançou e quem editou (primeiro nome)
+  const [autores, setAutores] = useState<{ lancado: string | null; editado: string | null } | null>(null);
+  const editadoEm = d.jogos.find((g) => g.id === id)?.editado_em;
+  useEffect(() => {
+    if (id) supabase.rpc('autores_do_jogo', { p_jogo: id }).then(({ data }) => setAutores(data ?? null));
+  }, [id, editadoEm]);
 
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const jogo = d.jogos.find((g) => g.id === id);
@@ -47,7 +53,7 @@ export function JogoDetalhe() {
   const time = d.times.find((t) => t.id === jogo.time_id);
   const camp = d.campeonatos.find((c) => c.id === jogo.campeonato_id);
   const parts = d.participacoes.filter((p) => p.jogo_id === jogo.id);
-  const podeAlterar = permissao.editar || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
+  const podeAlterar = permissao.editar || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId || cuidoDoTime(d, time);
   const podeExcluir = permissao.excluir || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
   const data = new Date(jogo.data_hora);
 
@@ -66,11 +72,11 @@ export function JogoDetalhe() {
       <Topo titulo="Jogo" />
 
       <SeloDecisivo fase={jogo.fase} />
-      {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
+      {(ehFuturo(jogo) || emAndamento(jogo)) && <SeloAgendado data={jogo.data_hora} />}
       {emAndamento(jogo) && (
         <div className="aviso pilha" style={{ gap: 8 }}>
-          <span><b style={{ color: 'var(--text)' }}>Falta o placar final.</b></span>
-          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar agora</Link>}
+          <span><b style={{ color: 'var(--text)' }}>O jogo já aconteceu.</b> Coloque o placar e salve para finalizar: aí ele sai da agenda.</span>
+          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Finalizar jogo</Link>}
         </div>
       )}
       <section className="cartao pilha">
@@ -83,7 +89,7 @@ export function JogoDetalhe() {
             {ehFuturo(jogo) ? (
               <b className="confronto-vs" style={{ fontSize: 26 }}>vs</b>
             ) : emAndamento(jogo) ? (
-              <span className="selo-andamento"><Ic n="relogio" t={14} /> Em andamento</span>
+              <span className="selo-andamento"><Ic n="relogio" t={14} /> {jogo.ao_vivo ? 'Em andamento' : 'A finalizar'}</span>
             ) : (
               <>
                 <div className="gols num" style={{ fontSize: 36 }}>{jogo.gols_pro} × {jogo.gols_contra}</div>
@@ -104,6 +110,9 @@ export function JogoDetalhe() {
           <br />
           {jogo.categoria}{camp ? ` · temporada ${camp.temporada}` : ''}
           {jogo.casa_fora && ` · ${jogo.casa_fora === 'casa' ? 'em casa' : 'fora'}`}
+          {autores && ((time?.tipo === 'tecnico' && autores.lancado) || autores.editado) && (
+            <><br />{[time?.tipo === 'tecnico' && autores.lancado && `Lançado por ${autores.lancado}`, autores.editado && `Editado por ${autores.editado}`].filter(Boolean).join(' · ')}</>
+          )}
         </p>
         {jogo.confronto && jogo.confronto !== 'unico' && (() => {
           const a = agregado(jogo, d.jogos);
@@ -203,7 +212,7 @@ export function JogoDetalhe() {
               </section>
             )}
             {(() => {
-              const souTec = time?.tipo === 'tecnico' && time.dono_id === d.meuId;
+              const souTec = cuidoDoTime(d, time);
               const enviar = async (qual: 'time' | 'meu') => {
                 setGerando(true); setErro(null);
                 try {
@@ -214,7 +223,7 @@ export function JogoDetalhe() {
               };
               return (
                 <>
-                  {souTec && <DiarioDoTimeNoJogo timeId={time!.id} jogoId={jogo.id} jogaram={parts.map((p) => p.jogador_id)} />}
+                  {souDonoDoTime(d, time) && <DiarioDoTimeNoJogo timeId={time!.id} jogoId={jogo.id} jogaram={parts.map((p) => p.jogador_id)} />}
                   {souTec && <button className="btn btn-primario" disabled={gerando} onClick={() => enviar('time')}><Ic n="whatsapp" /> {gerando ? 'Preparando…' : 'Enviar resultado para o time'}</button>}
                   {meu && <button className="btn btn-fantasma" disabled={gerando} onClick={() => enviar('meu')}><Ic n="imagem" /> {gerando ? 'Preparando…' : `Compartilhar o jogo de ${atleta ? chamarDe(atleta) : 'atleta'}`}</button>}
                 </>
