@@ -36,8 +36,8 @@ export function PedidoDiarioTecnico({ d }: { d: Dados }) {
     <section className="cartao pilha pedido-diario">
       <b>📔 O técnico do {time?.nome ?? 'time'} pode acompanhar o diário de {nome}?</b>
       <p className="muted small" style={{ margin: 0 }}>
-        Ele passa a ver como {nome} se sentiu nos jogos e o que escreveu no diário. Ajuda o técnico a cuidar melhor do atleta.
-        O texto livre só vai para ele quando {nome} escolher. Não é avaliação nem diagnóstico. Dá para mudar quando quiser em Conta → Privacidade.
+        Ele passa a ver como {nome} se sentiu nos jogos e as respostas de “fora do jogo”. Ajuda o técnico a cuidar melhor do atleta.
+        O que {nome} escrever só vai para ele quando {nome} marcar “Família e professor”. Não é avaliação nem diagnóstico. Dá para retirar quando quiser em Conta → Privacidade.
       </p>
       <div className="grade-2">
         <button className="btn btn-primario" disabled={salvando} onClick={() => decidir('aceito')}>Autorizar</button>
