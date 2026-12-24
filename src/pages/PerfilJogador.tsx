@@ -383,7 +383,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
 
             </>
           )}
-          <Trajetoria linhas={doTime} times={d.times} antigas={timeSel ? [] : antigas} jogadorId={jogador.id} podeLancar={editor && !timeSel} onMudou={carregarAntigas} />
+          <Trajetoria linhas={doTime} times={d.times} antigas={timeSel ? [] : antigas} />
           {!timeSel && antigas.length > 0 && (
             <section className="cartao pilha" style={{ gap: 6 }}>
               <h3>Temporadas antigas</h3>
