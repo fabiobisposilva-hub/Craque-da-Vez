@@ -3,7 +3,7 @@ import { Rodape, Topo } from '../components/Comuns';
 /** E-mail de contato para dúvidas e pedidos sobre dados pessoais. Preencha quando tiver um. */
 import { CONTATO_WHATSAPP_LINK } from './contato';
 export { CONTATO_WHATSAPP_LINK };
-const ATUALIZADO_EM = '27 de novembro de 2026';
+const ATUALIZADO_EM = '24 de dezembro de 2026';
 
 /**
  * Dados do responsável pelo app para a Política de Privacidade.
@@ -108,7 +108,8 @@ export function Privacidade() {
         <p><b>3.1 Do usuário adulto (responsável, técnico ou jogador adulto):</b> nome; e-mail; celular; a declaração de que tem 18 anos ou mais (contas antigas também têm a data de nascimento); senha (guardada de forma criptografada; nem nós conseguimos vê-la); registros de consentimento (o que foi aceito, a versão do documento, data e hora).</p>
         <p><b>3.2 Do jogador (inclusive crianças e adolescentes cadastrados pelo responsável):</b> nome (visível só para a família e para o técnico dos times dele); <b>apelido</b> (o único identificador que outros usuários veem); data de nascimento (usada para calcular a categoria, por exemplo Sub-10); perna dominante, posição e número da camisa; times e categorias em que joga; jogos e estatísticas (placar, gols, assistências, cartões, campeonatos e títulos). <b>Opcionais:</b> foto do jogador, papel de parede e fotos de jogos.</p>
         <p><b>3.3 Dados técnicos:</b> endereço IP, tipo de aparelho e navegador, data e hora de acesso, usados para segurança e para evitar fraudes.</p>
-        <p><b>Não coletamos:</b> documentos (RG, CPF) das crianças, localização em tempo real, contatos do celular, dados de saúde nem dados bancários.</p>
+        <p><b>3.4 Diário do jogo (opcional):</b> depois de cada jogo, o atleta pode responder como se sentiu, como está fora do futebol, se quer conversar com alguém, e escrever sobre a partida, o melhor momento e o que aprendeu. Tudo é opcional. Essas respostas servem só para a família (e, se ela autorizar, o técnico) cuidar do atleta: <b>não são avaliação médica nem psicológica</b> e nunca entram em artes, cartazes, relatórios ou mensagens automáticas.</p>
+        <p><b>Não coletamos:</b> documentos (RG, CPF) das crianças, localização em tempo real, contatos do celular, dados bancários, nem diagnósticos ou outros dados de saúde (as respostas opcionais do diário, descritas no item 3.4, não são diagnóstico).</p>
 
         <h2>4. Para que usamos os dados</h2>
         <div style={{ overflowX: 'auto' }}>
@@ -132,13 +133,14 @@ export function Privacidade() {
             <thead><tr><th>Quem</th><th>O que vê</th><th>O que altera</th></tr></thead>
             <tbody>
               <tr><td>Responsáveis do jogador (até 4) e familiares convidados por eles</td><td>Todos os dados do jogador, <b>inclusive as fotos</b></td><td>Responsáveis: os dados do jogador. Convidados "só ver": nada</td></tr>
-              <tr><td>Técnico de um time</td><td>Nome e só o que aconteceu <b>no time dele</b>: jogos, gols, assistências e cartões. <b>Não vê fotos</b> nem a data de nascimento</td><td>Os jogos do próprio time</td></tr>
+              <tr><td>Técnico de um time</td><td>Nome e só o que aconteceu <b>no time dele</b>: jogos, gols, assistências e cartões; o telefone do responsável e o aniversário (só dia e mês) para organizar o time; a <b>foto do perfil só se a família consentir</b>. Não vê outras fotos nem o ano de nascimento. <b>Diário:</b> só se a família autorizar (veja abaixo)</td><td>Os jogos do próprio time</td></tr>
               <tr><td>Outros usuários do app</td><td><b>Só o apelido, o time, a categoria e as estatísticas</b>, conforme a visibilidade escolhida</td><td>Nada</td></tr>
               <tr><td>Administrador do app</td><td>Nome, e-mail, celular, data de cadastro e último uso de cada conta, e os apelidos e categorias dos atletas cadastrados, <b>só para liberar contas novas, dar suporte e manter a segurança</b>. <b>Não vê fotos</b></td><td>Libera, recusa ou bloqueia contas</td></tr>
               <tr><td>Visitantes sem conta</td><td>Nada</td><td>Nada</td></tr>
             </tbody>
           </table>
         </div>
+        <p><b>Diário e bem-estar:</b> o diário é da família. O técnico só vê alguma coisa se um responsável autorizar em Conta → Privacidade (a autorização vem desmarcada). Com a autorização, ele vê como o atleta se sentiu nos jogos e as respostas de “fora do jogo”; o que o atleta escreveu só aparece para ele quando o atleta marca “Família e professor” naquele registro. Qualquer responsável pode retirar a autorização a qualquer momento, e ela deixa de valer na hora. Essa regra é aplicada no próprio banco de dados, não só na tela.</p>
         <p><b>Nunca aparecem para quem não é da família:</b> nome completo do menor (exceto para o técnico do time dele), fotos do menor, data de nascimento, local e horário de jogos futuros.</p>
         <p>O responsável pode deixar o perfil do jogador (apelido, time e estatísticas) <b>público</b>, visível <b>só para pessoas aprovadas</b> ou <b>privado</b>. Para menores de 18 anos, o padrão é <b>só pessoas aprovadas</b>.</p>
         <p><b>Amigos que seguem:</b> o responsável pode enviar um link de seguir. Quem pede para seguir só entra se o responsável aprovar. O amigo aprovado vê o apelido, a categoria, o time, a foto do perfil, o papel de parede, os jogos que já aconteceram (adversário, placar, gols e assistências) e a Sala de troféus, incluindo as fotos dos troféus. Não vê nome completo, data de nascimento, cidade, as demais fotos nem o local e o horário dos próximos jogos. O responsável pode remover qualquer seguidor, desligar ou trocar o link a qualquer momento.</p>
