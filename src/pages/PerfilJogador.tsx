@@ -4,10 +4,11 @@ import { CompartilharArte } from '../components/CompartilharArte';
 import { gerarArteConvite } from '../lib/artes';
 import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, classeDecisivo, dataCurta, Erro, Escudo, EscolherImagem, SeloDecisivo, Topo } from '../components/Comuns';
 import { Confronto, ehFuturo, SeloAgendado } from '../components/Confronto';
-import { categoriaNatural, categoriasDaCarreira, temporadaAtual } from '../lib/categorias';
+import { ADULTAS, categoriaNatural, categoriasDaCarreira, idadeEmAnos, temporadaAtual } from '../lib/categorias';
+import { EntrarComCodigo } from './Times';
 import { useFamiliaPro } from '../lib/pro';
 import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { disciplina, golsDoJogador, linhasDoJogador, resumir } from '../lib/estatisticas';
@@ -242,10 +243,10 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
               <h3>Nenhum jogo ainda</h3>
               {editor && (timesDoJogador.length
                 ? <Link className="btn btn-primario" to="/lancar">Lançar o primeiro jogo</Link>
-                : <Link className="btn btn-primario" to="/times/novo">Criar time</Link>)}
+                : <Link className="btn btn-primario" to="/times/novo" onClick={() => definirJogadorAtivo(jogador.id)}>Criar time</Link>)}
             </div>
           )}
-          {editor && <ColocarEmTime jogadorId={jogador.id} nascimento={jogador.data_nascimento} jaEsta={vinculos.map((v) => v.time_id)} times={d.times} onMudou={d.recarregar} />}
+          {editor && <ColocarEmTime jogador={jogador} d={d} onMudou={d.recarregar} />}
         </>
       )}
 
@@ -429,70 +430,137 @@ function Convites({ jogadorId, vinculos, onMudou }: { jogadorId: string; vinculo
   );
 }
 
-function ColocarEmTime({ jogadorId, nascimento, jaEsta, times, onMudou }: { jogadorId: string; nascimento?: string; jaEsta: string[]; times: { id: string; nome: string; modalidade: keyof typeof POSICOES; dono_id: string }[]; onMudou: () => void }) {
-  const [meuId, setMeuId] = useState<string | null>(null);
-  const [aberto, setAberto] = useState(false);
+type DadosApp = ReturnType<typeof useDados>;
+
+/** Times "só de adulto": todas as categorias conhecidas do time são adultas (Livre, Master, Veterano…). */
+function soAdulto(cats: string[]) { return cats.length > 0 && cats.every((c) => (ADULTAS as readonly string[]).includes(c)); }
+
+/**
+ * Colocar o jogador num time, sem misturar com os times dos irmãos:
+ * criar um time novo, entrar com o código do técnico ou usar (de propósito) um time da família.
+ */
+function ColocarEmTime({ jogador, d, onMudou }: { jogador: { id: string; nome: string; apelido: string; data_nascimento: string }; d: DadosApp; onMudou: () => void }) {
+  const nav = useNavigate();
+  const [modo, setModo] = useState<null | 'codigo' | 'familia'>(null);
   const [f, setF] = useState({ time: '', posicao: '', numero: '', categoria: '' });
   const [periodo, setPeriodo] = useState({ inicio: '', fim: '' });
+  const [confirmaAdulto, setConfirmaAdulto] = useState(false);
+  const [catsDoTime, setCatsDoTime] = useState<Record<string, string[]>>({});
   const [erro, setErro] = useState<string | null>(null);
+  const jaEsta = new Set(d.vinculos.filter((v) => v.jogador_id === jogador.id).map((v) => v.time_id));
+  const familia = d.jogadores.filter((j) => j.id !== jogador.id && podeEditar(d, j.id));
+  const apelido = (j: { nome: string; apelido: string }) => j.apelido?.trim() || j.nome.split(' ')[0];
+  // times da família: os que eu criei e os times em que os irmãos jogam
+  const timesFamilia = d.times.filter((t) => !jaEsta.has(t.id) && (t.dono_id === d.meuId
+    || d.vinculos.some((v) => v.time_id === t.id && v.status === 'ativo' && familia.some((j) => j.id === v.jogador_id))));
+  const idsFamilia = timesFamilia.map((t) => t.id).join();
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setMeuId(data.user?.id ?? null));
-  }, []);
-  const opcoes = times.filter((t) => t.dono_id === meuId && !jaEsta.includes(t.id));
-  const time = opcoes.find((t) => t.id === f.time);
+    if (modo !== 'familia' || !idsFamilia) return;
+    supabase.from('time_categorias').select('time_id, categoria').in('time_id', idsFamilia.split(',')).then(({ data }) => {
+      const m: Record<string, string[]> = {};
+      for (const r of (data ?? []) as { time_id: string; categoria: string }[]) (m[r.time_id] ??= []).push(r.categoria);
+      setCatsDoTime(m);
+    });
+  }, [modo, idsFamilia]);
+  const categoriasDe = (timeId: string) => [...new Set([
+    ...(catsDoTime[timeId] ?? []),
+    ...d.vinculos.filter((v) => v.time_id === timeId && v.categoria).map((v) => v.categoria!),
+    ...d.jogos.filter((g) => g.time_id === timeId && g.categoria).map((g) => g.categoria),
+  ])].sort();
+  const quemEsta = (timeId: string) => familia.filter((j) => d.vinculos.some((v) => v.time_id === timeId && v.jogador_id === j.id && v.status === 'ativo'));
+  const time = timesFamilia.find((t) => t.id === f.time);
+  const menor = idadeEmAnos(jogador.data_nascimento) < 18;
+  const precisaConfirmar = !!time && menor && soAdulto(categoriasDe(time.id));
 
+  function fechar() { setModo(null); setErro(null); setF({ time: '', posicao: '', numero: '', categoria: '' }); setConfirmaAdulto(false); }
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
+    if (!time) return;
+    if (precisaConfirmar && !confirmaAdulto) return setErro('Confirme que ele joga neste time de adultos.');
     const { error } = await supabase.from('jogador_times').insert({
-      jogador_id: jogadorId, time_id: f.time, posicao: f.posicao || null, numero_camisa: f.numero === '' ? null : Number(f.numero), categoria: f.categoria || null,
+      jogador_id: jogador.id, time_id: time.id, posicao: f.posicao || null, numero_camisa: f.numero === '' ? null : Number(f.numero), categoria: f.categoria || null,
       inicio: periodo.inicio || null, fim: periodo.fim || null,
     });
     if (error) return setErro(mensagemDeErro(error));
-    setAberto(false);
-    setF({ time: '', posicao: '', numero: '', categoria: '' });
+    fechar();
     onMudou();
   }
 
-  if (!aberto)
+  if (!modo)
     return (
-      <button className="btn btn-fantasma" onClick={() => setAberto(true)}>
-        + Colocar num time
-      </button>
+      <section className="cartao pilha" style={{ gap: 8 }}>
+        <p className="selo">Colocar {apelido(jogador)} num time</p>
+        <button type="button" className="btn btn-fantasma" onClick={() => { definirJogadorAtivo(jogador.id); nav('/times/novo'); }}>
+          <Ic n="mais" /> Criar time novo
+        </button>
+        <button type="button" className="btn btn-fantasma" onClick={() => setModo('codigo')}>
+          <Ic n="escudo" /> Tenho um código do time
+        </button>
+        {timesFamilia.length > 0 && (
+          <button type="button" className="btn btn-fantasma" onClick={() => setModo('familia')}>
+            <Ic n="usuarios" /> Usar um time da família
+          </button>
+        )}
+      </section>
     );
+
+  if (modo === 'codigo')
+    return (
+      <EntrarComCodigo jogadores={[jogador]} onPronto={() => { fechar(); onMudou(); }} onCancelar={fechar} />
+    );
+
   return (
     <form className="cartao pilha" onSubmit={salvar}>
-      <h3>Colocar num time</h3>
-      {opcoes.length === 0 ? (
-        <p className="muted small">
-          Nenhum time seu disponível. <Link to="/times/novo">Criar time</Link>
-        </p>
-      ) : (
-        <>
-          <select id="ct-time" required value={f.time} onChange={(e) => setF({ ...f, time: e.target.value, posicao: '' })} aria-label="Time">
-            <option value="">Escolha o time</option>
-            {opcoes.map((t) => <option key={t.id} value={t.id}>{t.nome} ({t.modalidade})</option>)}
-          </select>
-          {time && (
-            <div className="grade-2">
-              <select id="ct-pos" value={f.posicao} onChange={(e) => setF({ ...f, posicao: e.target.value })} aria-label="Posição">
-                <option value="">Posição</option>
-                {POSICOES[time.modalidade].map((p) => <option key={p}>{p}</option>)}
-              </select>
-              <input id="ct-num" type="number" inputMode="numeric" min={0} max={99} placeholder="Camisa" value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} aria-label="Número da camisa" />
-            </div>
-          )}
-          {time && nascimento && (
-            <select id="ct-cat" value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })} aria-label="Categoria neste time">
-              <option value="">Categoria: automática (pelo ano do jogo)</option>
-              {categoriasDaCarreira(nascimento).map((c) => <option key={c} value={c}>Categoria: {c}</option>)}
-            </select>
-          )}
-          {time && <PeriodoNoTime inicio={periodo.inicio} fim={periodo.fim} onChange={setPeriodo} />}
-          <Erro msg={erro} />
-          <button className="btn btn-primario" disabled={!f.time}>Salvar</button>
-        </>
+      <h3>Usar um time da família</h3>
+      <p className="muted small">Escolha só se {apelido(jogador)} joga mesmo neste time. Os jogos dele e os dos irmãos continuam separados.</p>
+      <div className="pilha" style={{ gap: 6 }} role="radiogroup" aria-label="Time da família">
+        {timesFamilia.map((t) => {
+          const quem = quemEsta(t.id), cats = categoriasDe(t.id);
+          const deTecnico = t.dono_id !== d.meuId;
+          return (
+            <label key={t.id} className={`time-familia${f.time === t.id ? ' marcado' : ''}${deTecnico ? ' desativado' : ''}`}>
+              <input type="radio" name="time-familia" value={t.id} disabled={deTecnico} checked={f.time === t.id}
+                onChange={() => { setF({ time: t.id, posicao: '', numero: '', categoria: '' }); setConfirmaAdulto(false); setErro(null); }} />
+              <Escudo nome={t.nome} url={t.escudo_url} cor={t.cor ?? '#E8000B'} tamanho={36} />
+              <span className="cresce" style={{ minWidth: 0 }}>
+                <b>{t.nome}</b>
+                <span className="muted small" style={{ display: 'block' }}>
+                  {t.modalidade[0].toUpperCase() + t.modalidade.slice(1)} · {cats.length ? cats.join(', ') : 'categoria não informada'}
+                </span>
+                <span className="small" style={{ display: 'block' }}>
+                  {quem.length ? <>Já está nele: <b>{quem.map(apelido).join(', ')}</b></> : 'Nenhum jogador da família ainda'}
+                </span>
+                {deTecnico && <span className="muted small" style={{ display: 'block' }}>Time de técnico: entre com o código que ele passar.</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {precisaConfirmar && (
+        <div className="aviso small pilha" style={{ gap: 6 }}>
+          <span>⚠️ <b>{time!.nome}</b> só tem categorias de adultos ({categoriasDe(time!.id).join(', ')}) e {apelido(jogador)} tem menos de 18 anos.</span>
+          <label className="aceite"><input type="checkbox" checked={confirmaAdulto} onChange={(e) => setConfirmaAdulto(e.target.checked)} /><span>Confirmo que {apelido(jogador)} joga neste time</span></label>
+        </div>
       )}
-      <button type="button" className="link" onClick={() => setAberto(false)}>Cancelar</button>
+      {time && (
+        <div className="grade-2">
+          <select id="ct-pos" value={f.posicao} onChange={(e) => setF({ ...f, posicao: e.target.value })} aria-label="Posição">
+            <option value="">Posição</option>
+            {POSICOES[time.modalidade].map((p) => <option key={p}>{p}</option>)}
+          </select>
+          <input id="ct-num" type="number" inputMode="numeric" min={0} max={99} placeholder="Camisa" value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} aria-label="Número da camisa" />
+        </div>
+      )}
+      {time && (
+        <select id="ct-cat" value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })} aria-label="Categoria neste time">
+          <option value="">Categoria: automática (pelo ano do jogo)</option>
+          {categoriasDaCarreira(jogador.data_nascimento).map((c) => <option key={c} value={c}>Categoria: {c}</option>)}
+        </select>
+      )}
+      {time && <PeriodoNoTime inicio={periodo.inicio} fim={periodo.fim} onChange={setPeriodo} />}
+      <Erro msg={erro} />
+      <button className="btn btn-primario" disabled={!time || (precisaConfirmar && !confirmaAdulto)}>Salvar</button>
+      <button type="button" className="link" onClick={fechar}>Cancelar</button>
     </form>
   );
 }
