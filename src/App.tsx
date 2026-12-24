@@ -18,7 +18,6 @@ const pro = () => import('./pages/Pro');
 const Planos = lazy(() => pro().then((m) => ({ default: m.Planos })));
 const CardDoCraque = lazy(() => pro().then((m) => ({ default: m.CardDoCraque })));
 const EstatisticasPro = lazy(() => pro().then((m) => ({ default: m.EstatisticasPro })));
-const Conquistas = lazy(() => pro().then((m) => ({ default: m.Conquistas })));
 const DiarioLista = lazy(() => pro().then((m) => ({ default: m.DiarioLista })));
 const DiarioJogo = lazy(() => pro().then((m) => ({ default: m.DiarioJogo })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
@@ -199,7 +198,7 @@ function Rotas() {
         <Route path="/planos" element={<Planos />} />
         <Route path="/jogador/:id/card" element={<CardDoCraque />} />
         <Route path="/jogador/:id/estatisticas-pro" element={<EstatisticasPro />} />
-        <Route path="/jogador/:id/conquistas" element={<Conquistas />} />
+        <Route path="/jogador/:id/conquistas" element={<Navigate to=".." relative="path" replace />} />
         <Route path="/jogador/:id/diario" element={<DiarioLista />} />
         <Route path="/jogo/:jogoId/diario/:jogadorId" element={<DiarioJogo />} />
         <Route path="/conta/privacidade" element={<PrivacidadeConfig />} />

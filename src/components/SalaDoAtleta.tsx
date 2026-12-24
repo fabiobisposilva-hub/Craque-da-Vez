@@ -6,9 +6,7 @@ import { enviarFotoTrofeu, linksDasFotos } from '../lib/imagens';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { golsDoJogador, type Linha } from '../lib/estatisticas';
 import { CompartilharArte } from './CompartilharArte';
-import { Medalhas } from './Medalhas';
 import { EditorFotosTitulo, estiloAjuste, lerAjuste, type ResultadoFotos } from './FotosTitulo';
-import { temporadaAtual } from '../lib/categorias';
 import { gerarArteCampeao, type Colocacao } from '../lib/artes';
 import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
@@ -107,7 +105,6 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
   };
 
   const nTerc = titulos.filter((c) => c.situacao === 'terceiro').length;
-  const anosMedalhas = [...new Set([temporadaAtual(), ...linhas.map((l) => Number(l.jogo.data_hora.slice(0, 4)))])].sort((x, y) => y - x);
   const tacas: ('ouro' | 'prata' | 'bronze')[] = [
     ...Array<'ouro'>(Math.min(nTit, 4)).fill('ouro'), ...Array<'prata'>(Math.min(nVice, 2)).fill('prata'), ...Array<'bronze'>(Math.min(nTerc, 2)).fill('bronze'),
   ];
@@ -214,7 +211,6 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
         </section>
       )}
 
-      <Medalhas jogadorId={jogadorId} anos={anosMedalhas} responsavel={podeEditar} />
       {editando && (
         <EditorFotosTitulo titulo={editando.nome} sub={`${rotulo(editando.situacao)} · ${editando.temporada}`}
           fundo={{ link: fotoDe('fundo:' + editando.id), ajuste: ajusteDe('fundo:' + editando.id) }}
