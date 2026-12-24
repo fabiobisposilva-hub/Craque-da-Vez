@@ -196,6 +196,13 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
             )} />
           {d.papeis[jogador.id] && <AtalhosPro jogadorId={jogador.id} responsavel={editor} />}
           {editor && (
+            <Link to={`/jogador/${jogador.id}/temporada`} className="cartao linha" style={{ gap: 12, textDecoration: 'none', color: 'inherit' }}>
+              <Ic n="trofeu" t={26} className="ic-ouro" />
+              <span className="cresce"><b>Minha temporada</b><br /><span className="muted small">O ano em números, títulos e a arte para compartilhar</span></span>
+              <span aria-hidden>›</span>
+            </Link>
+          )}
+          {editor && (
             <section className="cartao pilha" style={{ gap: 10 }}>
               <div className="linha" style={{ gap: 12 }}>
                 <Ic n="usuarios" t={24} />
@@ -576,9 +583,6 @@ function AtalhosPro({ jogadorId, responsavel }: { jogadorId: string; responsavel
       <div className="atalhos-pro">
         <Link to={para('card')} className="atalho-pro dourado">
           <Ic n="estrela" t={26} /><b>Card do craque</b><small>Pôster da temporada</small>
-        </Link>
-        <Link to={para('retrospectiva')} className="atalho-pro dourado">
-          <Ic n="trofeu" t={26} /><b>Minha retrospectiva</b><small>O ano com as suas fotos</small>
         </Link>
         <Link to={para('diario')} className="atalho-pro">
           <Ic n="documento" t={26} /><b>Diário</b><small>Como foi cada jogo</small>

@@ -996,3 +996,9 @@ a.tec-atleta:active { transform: scale(.99); }
 .retro-acoes { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; background: linear-gradient(transparent, var(--bg) 30%); }
 .retro-acoes .btn { flex: 1; min-width: 160px; }
 @media (min-width: 1024px) { .retro-previas { grid-template-columns: 1fr 1fr; } }
+
+/* Minha temporada */
+.mt-kpis small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.mt-kpis small.sobe { color: #3ecf7a; }
+.mt-kpis small.desce { color: #ff8a80; }
+.mt-momento { align-items: flex-start; }

@@ -3,6 +3,7 @@ import type { Dados } from './dados';
 import { golsDoJogador } from './estatisticas';
 import { contaNasEstatisticas, type Jogo, type Time } from './tipos';
 import type { Retro } from './retrospectiva';
+import { temporadaDoAtleta } from './temporada';
 
 const pct = (v: number, e: number, j: number) => (j ? ((3 * v + e) / (3 * j)) * 100 : 0).toFixed(2).replace('.', ',') + '%';
 const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -103,43 +104,45 @@ export function retroDoTime(d: Dados, t: Time, e: Escolha, nomeDoAtleta: (id: st
   };
 }
 
-/** Retrospectiva do atleta (modo jogador). */
-export function retroDoAtleta(d: Dados, jogadorId: string, ano: number): Omit<Retro, 'fotos'> | null {
+/** Um momento do diário escolhido pela família (só texto; nunca sentimento ou bem-estar). */
+export interface Momento { jogoId: string; titulo: string; texto: string }
+
+/** Retrospectiva do atleta (modo jogador). Números da Minha temporada (a mesma conta da aba Estatística). */
+export function retroDoAtleta(d: Dados, jogadorId: string, ano: number, momentos: Momento[] = []): Omit<Retro, 'fotos'> | null {
   const jog = d.jogadores.find((x) => x.id === jogadorId); if (!jog) return null;
-  const linhas = d.participacoes.filter((p) => p.jogador_id === jogadorId).map((part) => ({ part, jogo: d.jogos.find((j) => j.id === part.jogo_id)! }))
-    .filter((l) => l.jogo && !l.jogo.substituido_por && new Date(l.jogo.data_hora) <= new Date() && contaNasEstatisticas(l.jogo) && new Date(l.jogo.data_hora).getFullYear() === ano);
-  const js = linhas.map((l) => l.jogo), p = placar(js);
-  const gols = linhas.reduce((s, l) => s + golsDoJogador(l.jogo, l.part), 0), assist = linhas.reduce((s, l) => s + l.part.assistencias, 0);
-  const craque = linhas.filter((l) => l.part.craque_do_jogo).length;
+  const tp = temporadaDoAtleta(d, jogadorId, ano); if (!tp) return null;
+  const r = tp.r;
+  const linhas = tp.linhas.filter((l) => contaNasEstatisticas(l.jogo));
   const vinc = d.vinculos.filter((v) => v.jogador_id === jogadorId && v.status === 'ativo');
-  const contagem = new Map<string, number>(); js.forEach((j) => contagem.set(j.time_id, (contagem.get(j.time_id) ?? 0) + 1));
-  const timeId = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? vinc[0]?.time_id;
-  const t = d.times.find((x) => x.id === timeId);
+  const t = tp.porTime[0]?.time ?? d.times.find((x) => x.id === vinc[0]?.time_id);
   const nome = jog.apelido?.trim() || jog.nome.split(' ')[0];
-  const comps = porCompeticao(d, js);
-  const titulos = comps.filter((c) => c.camp && SELO[c.camp.situacao]);
   const melhores = [...linhas].map((l) => ({ l, g: golsDoJogador(l.jogo, l.part) })).filter((x) => x.g + x.l.part.assistencias > 0 || x.l.part.craque_do_jogo)
     .sort((a, b) => (b.g * 2 + b.l.part.assistencias + (b.l.part.craque_do_jogo ? 1 : 0)) - (a.g * 2 + a.l.part.assistencias + (a.l.part.craque_do_jogo ? 1 : 0))).slice(0, 8);
-  const goleiro = linhas.filter((l) => l.part.goleiro);
+  const goleiro = r.goleiro.jogos > r.jogos / 2;
+  const nComps = tp.porCampeonato.length + (linhas.some((l) => l.jogo.tipo !== 'campeonato') ? 1 : 0);
+  // por competição: cada campeonato e, juntos, os amistosos
+  const amistosos = linhas.filter((l) => l.jogo.tipo !== 'campeonato');
+  const comps = [
+    ...tp.porCampeonato.map((g) => ({ nome: g.nome, trofeu: g.camp?.situacao === 'campeao', valores: [g.r.jogos, g.r.gols, g.r.assistencias, g.r.v] as (string | number)[] })),
+    ...(amistosos.length ? [{ nome: 'Amistosos', trofeu: false, valores: [amistosos.length, amistosos.reduce((s, l) => s + golsDoJogador(l.jogo, l.part), 0), amistosos.reduce((s, l) => s + l.part.assistencias, 0), amistosos.filter((l) => l.jogo.resultado === 'V').length] as (string | number)[] }] : []),
+  ];
   return {
     time: t?.nome ?? '', escudo: t?.escudo_url, cor: t?.cor, ano, cabecalho: [nome, t?.nome].filter(Boolean).join(' • '), rodape: `TEMPORADA ${ano} • MINHA RETROSPECTIVA`,
-    capa: { topo: `MINHA RETROSPECTIVA ${ano}`, linha1: 'UM ANO', linha2: 'DE CRAQUE.', sub: [vinc.find((v) => v.time_id === timeId)?.categoria, `${ano} - Meu ano no futebol.`].filter(Boolean).join(' | ') },
+    capa: { topo: `MINHA RETROSPECTIVA ${ano}`, linha1: 'UM ANO', linha2: 'DE CRAQUE.', sub: [vinc.find((v) => v.time_id === t?.id)?.categoria, `${ano} - Meu ano no futebol.`].filter(Boolean).join(' | ') },
     numeros: {
-      titulo: 'Meu ano em números', sub: 'Jogos oficiais e amistosos lançados no app.',
-      grandes: [[String(p.j), p.j === 1 ? 'JOGO' : 'JOGOS'], [String(gols), gols === 1 ? 'GOL' : 'GOLS'], [String(assist), assist === 1 ? 'ASSISTÊNCIA' : 'ASSISTÊNCIAS']],
-      pequenos: goleiro.length > linhas.length / 2
-        ? [[String(goleiro.reduce((s, l) => s + (l.part.defesas ?? 0), 0)), 'Defesas'], [String(p.v), 'Vitórias'], [pct(p.v, p.e, p.j), 'Aproveitamento']]
-        : [[String(p.v), p.v === 1 ? 'Vitória' : 'Vitórias'], [String(craque), craque === 1 ? 'Vez craque do jogo' : 'Vezes craque do jogo'], [pct(p.v, p.e, p.j), 'Aproveitamento']],
-      nota: [`${plural(p.e, 'empate', 'empates')} • ${plural(p.d, 'derrota', 'derrotas')}`],
+      titulo: 'Meu ano em números', sub: 'Jogos oficiais e amistosos lançados no app (treinos e peladas ficam de fora).',
+      grandes: [[String(r.jogos), r.jogos === 1 ? 'JOGO' : 'JOGOS'], [String(r.gols), r.gols === 1 ? 'GOL' : 'GOLS'], [String(r.assistencias), r.assistencias === 1 ? 'ASSISTÊNCIA' : 'ASSISTÊNCIAS']],
+      pequenos: goleiro
+        ? [[String(r.goleiro.defesas), 'Defesas'], [String(r.v), 'Vitórias'], [`${r.aproveitamento}%`, 'Aproveitamento']]
+        : [[String(r.v), r.v === 1 ? 'Vitória' : 'Vitórias'], [String(r.craque), r.craque === 1 ? 'Vez craque do jogo' : 'Vezes craque do jogo'],
+          tp.participacao.pct != null ? [`${tp.participacao.pct}%`, 'Dos gols do time'] : [`${r.aproveitamento}%`, 'Aproveitamento']],
+      nota: [`${plural(r.e, 'empate', 'empates')} • ${plural(r.d, 'derrota', 'derrotas')}`],
     },
-    competicoes: {
-      titulo: 'Onde eu joguei', sub: 'Meus números em cada competição.', colunas: ['J', 'G', 'A', 'V'], legenda: 'J: jogos | G: gols | A: assistências | V: vitórias',
-      linhas: comps.map((c) => {
-        const ls = linhas.filter((l) => c.jogos.includes(l.jogo));
-        return { nome: c.nome, trofeu: c.camp?.situacao === 'campeao', valores: [c.p.j, ls.reduce((s, l) => s + golsDoJogador(l.jogo, l.part), 0), ls.reduce((s, l) => s + l.part.assistencias, 0), c.p.v] };
-      }),
-    },
-    conquistas: { titulo: 'Minhas conquistas', sub: `Pódios da temporada ${ano}.`, itens: titulos.map((c) => ({ selo: SELO[c.camp!.situacao], nome: c.nome, resumo: resumoLinha(c.p) })) },
+    competicoes: { titulo: 'Onde eu joguei', sub: 'Meus números em cada competição.', colunas: ['J', 'G', 'A', 'V'], legenda: 'J: jogos | G: gols | A: assistências | V: vitórias', linhas: comps },
+    conquistas: { titulo: 'Minhas conquistas', sub: `Pódios da temporada ${ano}.`, itens: tp.titulos.map((c) => {
+      const g = tp.porCampeonato.find((x) => x.chave === c.id)!;
+      return { selo: SELO[c.situacao], nome: c.nome, resumo: resumoLinha({ j: g.r.jogos, v: g.r.v, e: g.r.e, d: g.r.d }) };
+    }) },
     lista: {
       titulo: 'Meus melhores jogos', sub: 'Os jogos em que eu mais participei dos gols.',
       itens: melhores.map(({ l, g }) => ({
@@ -149,12 +152,13 @@ export function retroDoAtleta(d: Dados, jogadorId: string, ano: number): Omit<Re
         valor: l.jogo.resultado === 'V' ? 'V' : l.jogo.resultado === 'E' ? 'E' : 'D',
       })),
     },
+    momentos: momentos.length ? { titulo: 'Melhores momentos', sub: 'Do meu diário.', itens: momentos.slice(0, 3).map((m) => ({ titulo: m.titulo, texto: m.texto })) } : undefined,
     construimos: {
       titulo: `O que eu conquistei em ${ano}`, sub: 'Meu balanço da temporada.',
       itens: [
-        { titulo: 'Experiência em campo', texto: `${plural(p.j, 'jogo', 'jogos')} em ${plural(comps.length, 'competição', 'competições')}.` },
-        { titulo: 'Participação nos gols', texto: `${plural(gols, 'gol', 'gols')} e ${plural(assist, 'assistência', 'assistências')} na temporada.` },
-        { titulo: 'Trabalho em equipe', texto: `${plural(p.v, 'vitória', 'vitórias')} ao lado dos meus companheiros.` },
+        { titulo: 'Experiência em campo', texto: `${plural(r.jogos, 'jogo', 'jogos')} em ${plural(nComps, 'competição', 'competições')}.` },
+        { titulo: 'Participação nos gols', texto: `${plural(r.gols, 'gol', 'gols')} e ${plural(r.assistencias, 'assistência', 'assistências')} na temporada.` },
+        { titulo: 'Trabalho em equipe', texto: `${plural(r.v, 'vitória', 'vitórias')} ao lado dos meus companheiros.` },
       ],
     },
     fim: { titulo: 'E o próximo ano?', linhas: ['ESSE FOI SÓ', 'O PRIMEIRO CAPÍTULO.', 'O MELHOR ESTÁ POR VIR.'], obrigado: 'Obrigado, família, técnicos e companheiros!' },

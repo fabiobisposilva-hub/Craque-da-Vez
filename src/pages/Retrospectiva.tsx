@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Erro, Topo } from '../components/Comuns';
 import { Ic } from '../components/Icone';
-import { useDados } from '../lib/dados';
+import { podeEditar, useDados } from '../lib/dados';
 import { chamar, useElenco } from '../lib/elenco';
 import { mensagemDeErro } from '../lib/supabase';
 import { desenharPagina, gerarPaginas, montarPdf, paginas, type Foto, type Retro, type Slot } from '../lib/retrospectiva';
-import { retroDoAtleta, retroDoTime, type Escolha } from '../lib/retrospectivaDados';
+import { retroDoAtleta, retroDoTime, type Escolha, type Momento } from '../lib/retrospectivaDados';
 
 type Base = Omit<Retro, 'fotos'>;
 const NOME_PAGINA: Record<Slot, string> = {
   capa: 'Capa', capa2: 'Capa (2ª foto)', numeros: 'Números', competicoes: 'Competições', conquistas: 'Conquistas',
-  lista: 'Gols / melhores jogos', construimos: 'Balanço', fim: 'Encerramento',
+  lista: 'Gols / melhores jogos', momentos: 'Melhores momentos', construimos: 'Balanço', fim: 'Encerramento',
 };
 
 /** Compartilha vários arquivos (WhatsApp etc.) ou baixa um por um. */
@@ -45,7 +45,12 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
     return [...s].sort((a, b) => b - a);
   }, [d.jogos, d.participacoes, id, modo]);
   const categorias = useMemo(() => [...new Set(d.jogos.filter((j) => j.time_id === id).map((j) => j.categoria).filter(Boolean))].sort(), [d.jogos, id]);
-  const [esc, setEsc] = useState<Escolha>({ ano: new Date().getFullYear(), categoria: null, soCampeonatos: false });
+  const [busca] = useSearchParams();
+  const anoInicial = Number(busca.get('ano')) || new Date().getFullYear();
+  const [esc, setEsc] = useState<Escolha>({ ano: anoInicial, categoria: null, soCampeonatos: false });
+  // momentos do diário marcados um por um na Minha temporada (valem só para o ano em que foram escolhidos)
+  const momentosEscolhidos = ((useLocation().state as { momentos?: Momento[] } | null)?.momentos ?? []);
+  const momentos = esc.ano === anoInicial ? momentosEscolhidos : [];
   useEffect(() => { if (categorias.length === 1 && esc.categoria === null) setEsc((e) => ({ ...e, categoria: categorias[0] })); }, [categorias, esc.categoria]);
 
   const nomeDoAtleta = (jid: string) => {
@@ -54,9 +59,9 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
     if (j.apelido?.trim()) return j.apelido.trim();
     const p = j.nome.trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
   };
-  const calculado: Base | null = useMemo(() => (time ? retroDoTime(d, time, esc, nomeDoAtleta) : jogador ? retroDoAtleta(d, jogador.id, esc.ano) : null),
+  const calculado: Base | null = useMemo(() => (time ? retroDoTime(d, time, esc, nomeDoAtleta) : jogador ? retroDoAtleta(d, jogador.id, esc.ano, momentos) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [d, time, jogador, esc, elenco]);
+    [d, time, jogador, esc, elenco, JSON.stringify(momentos)]);
 
   // textos que a pessoa pode mudar
   const [textos, setTextos] = useState<{ l1: string; l2: string; itens: { titulo: string; texto: string }[]; fim: [string, string, string]; obrigado: string } | null>(null);
@@ -149,6 +154,7 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
   }
 
   if (!time && !jogador) return <main className="pagina"><Topo titulo="Retrospectiva" /><p className="muted">Carregando…</p></main>;
+  if (jogador && !podeEditar(d, jogador.id)) return <main className="pagina"><Topo titulo="Minha retrospectiva" /><p className="aviso">A arte da temporada fica só com a família que cuida do atleta.</p></main>;
   const nFotos = vagas.filter((s) => fotos[s]).length;
 
   return (

@@ -10,7 +10,7 @@ export const W = 1600, H = 900;
 const TXT = 'Inter, system-ui, sans-serif';
 const FUNDO = '#141414', CARTAO = '#1d1d1d', CARTAO2 = '#242424', CINZA = '#9a9a9a';
 
-export type Slot = 'capa' | 'capa2' | 'numeros' | 'competicoes' | 'conquistas' | 'lista' | 'construimos' | 'fim';
+export type Slot = 'capa' | 'capa2' | 'numeros' | 'competicoes' | 'conquistas' | 'lista' | 'momentos' | 'construimos' | 'fim';
 export interface Foto { src: string; recortada: boolean }
 
 export interface Retro {
@@ -23,6 +23,8 @@ export interface Retro {
   conquistas: { titulo: string; sub: string; itens: { selo: string; nome: string; resumo: string }[] };
   lista: { titulo: string; sub: string; itens: { nome: string; valor: string; detalhe?: string }[] };
   construimos: { titulo: string; sub: string; itens: { titulo: string; texto: string }[] };
+  /** Melhores momentos: só textos do diário que a família marcou, um por um (nunca sentimento ou bem-estar). */
+  momentos?: { titulo: string; sub: string; itens: { titulo: string; texto: string }[] };
   fim: { titulo: string; linhas: [string, string, string]; obrigado: string };
   fotos: Partial<Record<Slot, Foto>>;
 }
@@ -253,6 +255,21 @@ async function pgLista(b: Base) {
   await rodape(b);
 }
 
+async function pgMomentos(b: Base) {
+  const { x, r } = b; const p = r.momentos!;
+  fundo(b); topo(b, p.titulo, p.sub);
+  let y = 290;
+  for (const it of p.itens.slice(0, 3)) {
+    x.textAlign = 'left'; x.fillStyle = b.ac; caber(x, it.titulo, 1100, (n) => `800 ${n}px ${TXT}`, 30, 20); x.fillText(it.titulo, 74, y);
+    x.fillStyle = '#fff'; x.font = `italic 400 26px ${TXT}`;
+    const ls = quebrar(x, `“${it.texto}”`, 1440);
+    const mostra = ls.slice(0, 2); if (ls.length > 2) mostra[1] = cortar(x, mostra[1] + '…', 1440);
+    mostra.forEach((l, i) => x.fillText(l, 74, y + 42 + i * 34));
+    y += 70 + mostra.length * 34 + 24;
+  }
+  await rodape(b);
+}
+
 async function pgConstruimos(b: Base) {
   const { x, r } = b; const p = r.construimos;
   fundo(b); topo(b, p.titulo, p.sub);
@@ -287,7 +304,8 @@ async function pgFim(b: Base) {
 
 /** Lista das páginas que vão sair (algumas só aparecem quando há o que mostrar). */
 export function paginas(r: Retro): Slot[] {
-  return (['capa', 'numeros', 'competicoes', 'conquistas', 'lista', 'construimos', 'fim'] as Slot[]).filter((s) =>
+  return (['capa', 'numeros', 'competicoes', 'conquistas', 'lista', 'momentos', 'construimos', 'fim'] as Slot[]).filter((s) =>
+    (s !== 'momentos' || (r.momentos?.itens.length ?? 0) > 0) &&
     (s !== 'competicoes' || r.competicoes.linhas.length > 0) &&
     (s !== 'conquistas' || r.conquistas.itens.length > 0) &&
     (s !== 'lista' || r.lista.itens.length > 0) &&
@@ -295,7 +313,7 @@ export function paginas(r: Retro): Slot[] {
 }
 
 const DESENHO: Record<Exclude<Slot, 'capa2'>, (b: Base) => Promise<void>> = {
-  capa: pgCapa, numeros: pgNumeros, competicoes: pgCompeticoes, conquistas: pgConquistas, lista: pgLista, construimos: pgConstruimos, fim: pgFim,
+  capa: pgCapa, numeros: pgNumeros, competicoes: pgCompeticoes, conquistas: pgConquistas, lista: pgLista, momentos: pgMomentos, construimos: pgConstruimos, fim: pgFim,
 };
 
 /** Desenha uma página (a de número `pagina`, contando de 1). */

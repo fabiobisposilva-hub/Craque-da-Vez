@@ -45,6 +45,7 @@ import { JogoDetalhe } from './pages/JogoDetalhe';
 import { PerfilJogador } from './pages/PerfilJogador';
 import { NovoTime, TimeDetalhe, Times } from './pages/Times';
 import { Retrospectiva } from './pages/Retrospectiva';
+import { MinhaTemporada } from './pages/MinhaTemporada';
 
 function ComMenu() {
   return (
@@ -209,6 +210,7 @@ function Rotas() {
         <Route path="/jogo/:id/convocacao" element={<Convocacao />} />
         <Route path="/times/:id/retrospectiva" element={<Retrospectiva modo="time" />} />
         <Route path="/jogador/:id/retrospectiva" element={<Retrospectiva modo="atleta" />} />
+        <Route path="/jogador/:id/temporada" element={<MinhaTemporada />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/planos" element={<Planos />} />
         <Route path="/jogador/:id/card" element={<CardDoCraque />} />
