@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Erro, Escudo, Topo } from '../components/Comuns';
 import { Ic } from '../components/Icone';
 import { cuidoDoTime, useDados } from '../lib/dados';
 import { relatorioDoTime, relatorioLiberado } from '../lib/relatorio';
 import { mensagemDeErro } from '../lib/supabase';
+import { timesDoTecnico } from '../lib/modo';
 
 const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
 
@@ -13,13 +14,17 @@ export function Relatorio() {
   const { id = '' } = useParams();
   const d = useDados();
   const time = d.times.find((t) => t.id === id);
+  const nav = useNavigate();
+  const meus = timesDoTecnico(d);
   const [agora] = useState(() => Date.now());
   const doTime = useMemo(() => d.jogos.filter((g) => g.time_id === id && !g.substituido_por && new Date(g.data_hora).getTime() <= agora), [d.jogos, id, agora]);
   const anos = useMemo(() => [...new Set(doTime.map((g) => new Date(g.data_hora).getFullYear()))].sort((a, b) => b - a), [doTime]);
   const categorias = useMemo(() => [...new Set(doTime.map((g) => g.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })), [doTime]);
   const [anoEsc, setAno] = useState<number | null>(null);
   const ano = anoEsc ?? anos[0] ?? new Date(agora).getFullYear();
-  const [cat, setCat] = useState<string>('Todas');
+  const [catEsc, setCat] = useState<string | null>(null);
+  const [catPainel] = useState(() => { try { return localStorage.getItem('craque:tec-cat') ?? 'Todas'; } catch { return 'Todas'; } });
+  const cat = catEsc ?? (categorias.includes(catPainel) ? catPainel : categorias.length === 1 ? categorias[0] : 'Todas');
   const [soCamp, setSoCamp] = useState(false);
   const r = useMemo(() => (time ? relatorioDoTime(d, time, ano, cat, soCamp, agora) : null), [d, time, ano, cat, soCamp, agora]);
   const [etapa, setEtapa] = useState<string | null>(null);
@@ -64,14 +69,20 @@ export function Relatorio() {
       </div>
 
       <section className="cartao pilha" style={{ gap: 8 }}>
+        {meus.length > 1 && (
+          <div className="chips" aria-label="Time">
+            {meus.map((t) => <button key={t.id} type="button" className="chip" aria-pressed={t.id === time.id} onClick={() => { setAno(null); setCat(null); nav(`/times/${t.id}/relatorio`, { replace: true }); }}>{t.nome}</button>)}
+          </div>
+        )}
         <div className="chips" aria-label="Temporada">
           {(anos.length ? anos : [ano]).map((a) => <button key={a} type="button" className="chip" aria-pressed={a === ano} onClick={() => setAno(a)}>{a}</button>)}
         </div>
         {categorias.length > 1 && (
           <div className="chips" aria-label="Categoria">
-            {['Todas', ...categorias].map((c) => <button key={c} type="button" className="chip" aria-pressed={c === cat} onClick={() => setCat(c)}>{c}</button>)}
+            {[...categorias, 'Todas'].map((c) => <button key={c} type="button" className="chip" aria-pressed={c === cat} onClick={() => setCat(c)}>{c === 'Todas' ? 'Todas as categorias' : c}</button>)}
           </div>
         )}
+        {cat !== 'Todas' && <p className="muted small" style={{ margin: 0 }}>Só os jogos e os atletas do {cat}.</p>}
         <label className="aceite"><input type="checkbox" checked={soCamp} onChange={(e) => setSoCamp(e.target.checked)} /><span>Só jogos de campeonato (sem amistosos)</span></label>
       </section>
 
@@ -97,7 +108,7 @@ export function Relatorio() {
 
         <section className="cartao pilha" style={{ gap: 6 }}>
           <h2 className="lj-titulo" style={{ margin: 0 }}>Atletas</h2>
-          <p className="muted small" style={{ margin: 0 }}>Em ordem alfabética, sem ranking.</p>
+          <p className="muted small" style={{ margin: 0 }}>{cat !== 'Todas' ? `Atletas que jogaram pelo ${cat}, em` : 'Em'} ordem alfabética, sem ranking.</p>
           <table className="rel-tabela">
             <thead><tr><th>Atleta</th><th>J</th><th>G</th><th>A</th><th>Craque</th></tr></thead>
             <tbody>{r.atletas.map((a) => <tr key={a.chave}><td>{a.nome}</td><td>{a.jogos}</td><td>{a.gols}</td><td>{a.assist}</td><td>{a.craque}</td></tr>)}</tbody>

@@ -45,6 +45,9 @@ describe('relatório da temporada', () => {
 
   it('filtros de categoria e só campeonatos; colocação do campeonato', () => {
     expect(relatorioDoTime(d, time, 2026, 'Sub-12', false, agora).campanha.j).toBe(1);
+    // só os atletas da categoria escolhida: no Sub-12 jogou só o Bruno; no Sub-10, Ana e Zeca (do Sub-10) e Bruno
+    expect(relatorioDoTime(d, time, 2026, 'Sub-12', false, agora).atletas.map((x) => x.nome)).toEqual(['Bruno']);
+    expect(relatorioDoTime(d, time, 2026, 'Sub-10', false, agora).atletas.map((x) => [x.nome, x.jogos])).toEqual([['Ana', 1], ['Bruno', 1], ['Zeca', 1]]);
     const so = relatorioDoTime(d, time, 2026, null, true, agora);
     expect(so.jogos.map((g) => g.id)).toEqual(['1']);
     expect(r.porCampeonato[0]).toMatchObject({ nome: 'Copa', colocacao: 'Vice' });
