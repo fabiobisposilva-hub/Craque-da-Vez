@@ -7,6 +7,7 @@ import { compartilharImagem } from '../lib/cartaoJogo';
 import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { CartazDoJogo } from '../components/CartazDoJogo';
+import { DiarioDoTimeNoJogo } from './PainelTecnico';
 import { VerEscalacao } from '../components/Escalacao';
 import { VerPenaltis } from '../components/Penaltis';
 import { Interacoes, useInteracoes } from '../components/Interacoes';
@@ -141,6 +142,7 @@ export function JogoDetalhe() {
 
       {ehFuturo(jogo) && <AvisoSuspensao jogo={jogo} d={d} />}
       {ehFuturo(jogo) && <CartazDoJogo jogo={jogo} d={d} />}
+      {ehFuturo(jogo) && time?.tipo === 'tecnico' && time.dono_id === d.meuId && <Link to={`/jogo/${jogo.id}/convocacao`} className="btn btn-contorno">📋 Convocação dos atletas</Link>}
       {ehFuturo(jogo) && time?.tipo === 'tecnico' && time.dono_id === d.meuId && (
         <button type="button" className="btn btn-fantasma" onClick={() => {
           const quando = `${data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} às ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
@@ -237,6 +239,7 @@ export function JogoDetalhe() {
               };
               return (
                 <>
+                  {souTec && <DiarioDoTimeNoJogo timeId={time!.id} jogoId={jogo.id} jogaram={parts.map((p) => p.jogador_id)} />}
                   {souTec && <button className="btn btn-primario" disabled={gerando} onClick={() => enviar('time')}><Ic n="whatsapp" /> {gerando ? 'Preparando…' : 'Enviar resultado para o time'}</button>}
                   {meu && <button className="btn btn-fantasma" disabled={gerando} onClick={() => enviar('meu')}><Ic n="imagem" /> {gerando ? 'Preparando…' : `Compartilhar o jogo de ${atleta ? chamarDe(atleta) : 'atleta'}`}</button>}
                 </>

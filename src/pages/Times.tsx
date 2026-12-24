@@ -8,9 +8,14 @@ import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
+import { timesDoTecnico, useModo } from '../lib/modo';
+import { TrocaModo } from './PainelTecnico';
 import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
-import { mensagemDeErro, supabase } from '../lib/supabase';
+import { categoriaGuardada, esquecerTime, mensagemDeErro, supabase } from '../lib/supabase';
+import { ConvidarAtletas } from '../components/ConvidarAtletas';
+import { mascaraTelefone } from '../lib/elenco';
+import { VERSAO_TERMOS } from '../lib/tipos';
 import { chamarDe, contaNasEstatisticas, periodoNoTime, POSICOES, SITUACOES, type Campeonato, type Colega, type Time } from '../lib/tipos';
 import { LinhaJogo } from '../components/LinhaJogo';
 import { PeriodoNoTime } from '../components/PeriodoNoTime';
@@ -30,16 +35,24 @@ export function Times() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   // Times do jogador escolhido + times que eu administro (técnico)
   const doAtivo = new Set(ativo ? d.vinculos.filter((v) => v.jogador_id === ativo.id).map((v) => v.time_id) : []);
-  const times = d.times.filter((t) => doAtivo.has(t.id) || (t.tipo === 'tecnico' ? tecnicoVisivel(d, t, ativo?.id) : t.dono_id === d.meuId && !ativo));
-  const precisaEscolher = !d.carregando && !ativo && meusJogadores.length > 1;
+  const [modo, setModo, souTec] = useModo(d);
+  const tec = modo === 'tecnico';
+  const times = tec ? timesDoTecnico(d)
+    : d.times.filter((t) => doAtivo.has(t.id) || (t.tipo === 'tecnico' ? tecnicoVisivel(d, t, ativo?.id) : t.dono_id === d.meuId && !ativo));
+  const precisaEscolher = !tec && !d.carregando && !ativo && meusJogadores.length > 1;
   return (
     <main className="tela">
-      <Topo titulo="Times" voltar={false}>
-        <Link to="/times/novo" className="btn btn-primario btn-pequeno">+ Novo time</Link>
+      <Topo titulo={tec ? 'Meus times' : 'Times'} voltar={false}>
+        {souTec ? <TrocaModo modo={modo} onChange={setModo} /> : <Link to="/times/novo" className="btn btn-primario btn-pequeno">+ Novo time</Link>}
       </Topo>
-      {ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
+      {tec && <Link to="/times/novo" className="btn btn-fantasma btn-pequeno" style={{ alignSelf: 'flex-end' }}>+ Novo time</Link>}
+      {codigoUrl && entrando && !d.carregando && (
+        <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl}
+          onPronto={() => { setEntrando(false); d.recarregar(); }} onCancelar={() => { esquecerTime(); setEntrando(false); }} />
+      )}
+      {!tec && ativo && <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />}
       {precisaEscolher && <EscolherJogador jogadores={meusJogadores} onEscolher={setAtivo} titulo="os times" />}
-      {!d.carregando && !precisaEscolher && times.length === 0 && (
+      {!d.carregando && !precisaEscolher && times.length === 0 && !entrando && (
         <div className="vazio">
           <div className="bola"><Ic n="escudo" t={40} /></div>
           <h3>Nenhum time ainda</h3>
@@ -47,7 +60,7 @@ export function Times() {
         </div>
       )}
       {!precisaEscolher && (() => {
-        const vinc = (tid: string) => (ativo ? d.vinculos.find((v) => v.jogador_id === ativo.id && v.time_id === tid) : undefined);
+        const vinc = (tid: string) => (ativo && !tec ? d.vinculos.find((v) => v.jogador_id === ativo.id && v.time_id === tid) : undefined);
         const cartao = (t: Time) => {
           const elenco = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo').length;
           const jogos = d.jogos.filter((j) => j.time_id === t.id && !j.substituido_por).length;
@@ -79,8 +92,9 @@ export function Times() {
           </>
         );
       })()}
-      {entrando ? (
-        <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl} onPronto={() => { setEntrando(false); d.recarregar(); }} />
+      {tec || codigoUrl ? null : entrando ? (
+        <EntrarComCodigo jogadores={d.jogadores.filter((j) => podeEditar(d, j.id))} codigoInicial={codigoUrl}
+          onPronto={() => { setEntrando(false); d.recarregar(); }} onCancelar={() => { esquecerTime(); setEntrando(false); }} />
       ) : (
         d.jogadores.length > 0 && (
           <button className="btn btn-fantasma" onClick={() => setEntrando(true)}>Tenho um código de time</button>
@@ -90,25 +104,108 @@ export function Times() {
   );
 }
 
-function EntrarComCodigo({ jogadores, onPronto, codigoInicial = '' }: { jogadores: { id: string; nome: string }[]; onPronto: () => void; codigoInicial?: string }) {
-  const [f, setF] = useState({ codigo: codigoInicial, jogador: jogadores[0]?.id ?? '' });
+interface PreviaTime { nome: string; modalidade: string; cor: string | null; escudo_url: string | null; tecnico: string; categorias: string[] }
+
+function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }: {
+  jogadores: { id: string; nome: string; apelido: string }[]; onPronto: () => void; onCancelar: () => void; codigoInicial?: string;
+}) {
+  const [codigo, setCodigo] = useState(codigoInicial);
+  const [escolhidos, setEscolhidos] = useState<string[]>(jogadores.length === 1 ? [jogadores[0].id] : []);
+  const unico = jogadores.length === 1 ? jogadores[0].id : null;
+  useEffect(() => { if (unico) setEscolhidos((x) => (x.length ? x : [unico])); }, [unico]);
+  const [diario, setDiario] = useState(false);
+  const [telefone, setTelefone] = useState('');
+  const [previa, setPrevia] = useState<PreviaTime | null | undefined>(undefined);
   const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [pronto, setPronto] = useState<string | null>(null);
+  const cod = codigo.trim().toUpperCase();
+  const [categoria] = useState(() => new URLSearchParams(location.search).get('cat') ?? categoriaGuardada());
+  useEffect(() => {
+    if (cod.length < 4) return setPrevia(undefined);
+    let vivo = true;
+    supabase.rpc('time_pelo_codigo', { p_codigo: cod }).then(({ data, error }) => { if (vivo) setPrevia(error ? undefined : (data as PreviaTime) ?? null); });
+    return () => { vivo = false; };
+  }, [cod]);
+  const nomeDe = (id: string) => { const j = jogadores.find((x) => x.id === id); return j ? j.apelido || j.nome.split(' ')[0] : ''; };
+
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.rpc('entrar_no_time', { p_codigo: f.codigo, p_jogador: f.jogador });
-    if (error) setErro(mensagemDeErro(error));
-    else onPronto();
+    if (!escolhidos.length) return setErro('Escolha quem vai entrar no time.');
+    if (telefone.replace(/\D/g, '').length < 10) return setErro('Informe o telefone (WhatsApp) do responsável, com DDD.');
+    setSalvando(true); setErro(null);
+    for (const jid of escolhidos) {
+      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
+      if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
+      if (diario) await supabase.rpc('registrar_consentimento', { p_jogador: jid, p_tipo: 'bem_estar_tecnico', p_valor: 'aceito', p_versao: VERSAO_TERMOS });
+    }
+    esquecerTime();
+    setSalvando(false);
+    setPronto(escolhidos.map(nomeDe).join(' e '));
   }
+
+  if (pronto)
+    return (
+      <section className="cartao pilha convite-ok">
+        <div className="convite-ok-ic" aria-hidden="true">✅</div>
+        <h3>{pronto} entrou no {previa?.nome ?? 'time'}{categoria && previa?.categorias.includes(categoria) ? ` · ${categoria}` : ''}!</h3>
+        <p className="muted small">Agora os jogos que o técnico lançar aparecem na Agenda e os gols e assistências vão direto para o perfil.</p>
+        <button className="btn btn-primario" onClick={onPronto}>Ver o time</button>
+      </section>
+    );
+
+  if (!jogadores.length)
+    return (
+      <section className="cartao pilha">
+        <h3>Convite para o time {cod}</h3>
+        <p className="muted small">Primeiro, cadastre o atleta (leva 1 minuto). Depois o app volta aqui para colocá-lo no time.</p>
+        <Link to="/jogador/novo" className="btn btn-primario">Cadastrar meu filho</Link>
+        <button type="button" className="link" onClick={onCancelar}>Agora não</button>
+      </section>
+    );
+
   return (
-    <form className="cartao pilha" onSubmit={entrar}>
-      <h3>Entrar no time de um técnico</h3>
-      <p className="muted small">Ao usar o código, você autoriza o técnico a lançar os jogos deste time. Ele vê só o que acontece no time dele.</p>
-      <input id="codigo-time" required placeholder="Código do time" autoCapitalize="characters" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} aria-label="Código do time" />
-      <select id="codigo-jogador" value={f.jogador} onChange={(e) => setF({ ...f, jogador: e.target.value })} aria-label="Jogador">
-        {jogadores.map((j) => <option key={j.id} value={j.id}>{j.nome}</option>)}
-      </select>
+    <form className="cartao pilha convite-time" onSubmit={entrar}>
+      {previa ? (
+        <div className="convite-time-topo">
+          <Escudo nome={previa.nome} url={previa.escudo_url} cor={previa.cor ?? undefined} tamanho={64} />
+          <div className="cresce" style={{ minWidth: 0 }}>
+            <p className="selo" style={{ margin: 0 }}>Convite do técnico{previa.tecnico ? ` ${previa.tecnico}` : ''}</p>
+            <h3 style={{ margin: '2px 0' }}>{previa.nome}</h3>
+            <p className="muted small" style={{ margin: 0 }}>{previa.modalidade[0].toUpperCase() + previa.modalidade.slice(1)}{categoria && previa.categorias.includes(categoria) ? '' : previa.categorias.length ? ' · ' + previa.categorias.join(' · ') : ''}</p>
+            {categoria && previa.categorias.includes(categoria) && <span className="convite-cat">{categoria}</span>}
+          </div>
+        </div>
+      ) : <h3>Entrar no time de um técnico</h3>}
+      {!codigoInicial && <input id="codigo-time" required placeholder="Código do time" autoCapitalize="characters" value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-label="Código do time" />}
+      {previa === null && <p className="erro small" style={{ margin: 0 }}>Não achamos um time com esse código. Confira com o técnico.</p>}
+      <div className="pilha" style={{ gap: 8 }}>
+        <b className="small">Quem vai jogar neste time?</b>
+        <div className="chips">
+          {jogadores.map((j) => (
+            <button key={j.id} type="button" className="chip" aria-pressed={escolhidos.includes(j.id)}
+              onClick={() => setEscolhidos(escolhidos.includes(j.id) ? escolhidos.filter((x) => x !== j.id) : [...escolhidos, j.id])}>{nomeDe(j.id)}</button>
+          ))}
+        </div>
+      </div>
+      <div className="convite-o-que pilha">
+        <b className="small">O que o técnico vai ver</b>
+        <p className="small">✅ Nome, apelido, foto de perfil e categoria</p>
+        <p className="small">✅ Dia do aniversário (sem o ano), para ele lembrar</p>
+        <p className="small">✅ O seu telefone, para falar com você quando precisar</p>
+        <p className="small">✅ Os jogos deste time: gols, assistências e cartões que ele lançar</p>
+        <p className="small">🔒 Outras fotos, ano de nascimento e outros times continuam só com a família</p>
+      </div>
+      <label className="campo">Seu telefone (WhatsApp)
+        <input inputMode="tel" required value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} placeholder="(61) 99999-9999" />
+      </label>
+      <label className="linha convite-check">
+        <input type="checkbox" checked={diario} onChange={(e) => setDiario(e.target.checked)} />
+        <span className="small"><b>Também autorizo o técnico a acompanhar o diário e o bem-estar</b> (como se sentiu nos jogos). Opcional, dá para mudar depois em Conta → Privacidade.</span>
+      </label>
       <Erro msg={erro} />
-      <button className="btn btn-primario">Entrar no time</button>
+      <button className="btn btn-primario" disabled={salvando || previa === null}>{salvando ? 'Entrando…' : escolhidos.length ? `Colocar ${escolhidos.map(nomeDe).join(' e ')} no time` : 'Entrar no time'}</button>
+      <button type="button" className="link" onClick={onCancelar}>Cancelar</button>
     </form>
   );
 }
@@ -296,7 +393,8 @@ export function TimeDetalhe() {
         <div className="cartao">
           <p className="selo">Código do time</p>
           <b className="num" style={{ fontSize: 28, letterSpacing: '0.14em' }}>{time.codigo}</b>
-          <p className="muted small">Passe este código às famílias. Elas entram em Times → Entrar no time de um técnico, e isso vale como a autorização do responsável.</p>
+          <p className="muted small">Escolha a categoria e mande o convite no grupo das famílias. Quem toca no link entra direto no time, já na categoria certa. Isso vale como a autorização do responsável.</p>
+          <ConvidarAtletas time={time} categorias={cats} />
         </div>
       )}
       {souDono && time.tipo === 'tecnico' && (() => {
@@ -353,7 +451,7 @@ export function TimeDetalhe() {
         {elenco.length === 0 && <p className="muted small">Ninguém no elenco ainda. Abra o perfil de um jogador e toque em “Colocar num time”.</p>}
         {elenco.map(({ v, j }) => (
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
-            <Link to={`/jogador/${j!.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link to={time.tipo === 'tecnico' && souDono ? `/tecnico/acompanhamento?atleta=${j!.id}` : `/jogador/${j!.id}`} className="linha" style={{ color: 'inherit', textDecoration: 'none' }}>
               <Avatar jogador={j!} numero={v.numero_camisa} />
               <div className="cresce" style={{ minWidth: 0 }}>
                 <h3>{chamarDe(j!)}</h3>

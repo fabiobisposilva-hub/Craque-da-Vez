@@ -4,7 +4,7 @@ import { Erro, Rodape } from '../components/Comuns';
 import { Logo } from '../components/Logo';
 import { BotaoGoogle } from '../components/BotaoGoogle';
 import { BotaoEntrarDigital } from '../components/Digital';
-import { mensagemDeErro, supabase } from '../lib/supabase';
+import { mensagemDeErro, supabase, timeGuardado } from '../lib/supabase';
 
 export function Entrar() {
   const [email, setEmail] = useState('');
@@ -33,6 +33,12 @@ export function Entrar() {
   return (
     <main className="tela sem-menu" style={{ paddingTop: 40 }}>
       <Logo compacto />
+      {timeGuardado() && (
+        <div className="aviso convite-entrar">
+          <b style={{ color: 'var(--text)' }}>⚽ Você recebeu o convite de um time!</b><br />
+          Crie sua conta grátis (ou entre) para colocar seu filho no time. Depois disso, o convite abre sozinho.
+        </div>
+      )}
       <BotaoEntrarDigital />
       <Link to="/criar-conta" className="btn btn-primario" style={{ marginTop: 8 }}>Criar conta grátis</Link>
       <BotaoGoogle />
