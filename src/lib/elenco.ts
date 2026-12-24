@@ -16,7 +16,7 @@ export function useElenco(timeId: string | undefined) {
   const [lista, setLista] = useState<AtletaElenco[] | null>(null);
   const carregar = useCallback(async () => {
     if (!timeId) return;
-    const { data, error } = await supabase.rpc('elenco_do_time', { p_time: timeId });
+    const { data, error } = await supabase.rpc('elenco_completo_do_time', { p_time: timeId });
     const l = error ? [] : ((data as AtletaElenco[]) ?? []);
     const links = await linksDasFotos(l.map((a) => a.foto_url ?? '')).catch(() => ({} as Record<string, string>));
     setLista(l.map((a) => ({ ...a, foto_link: a.foto_url ? links[a.foto_url] ?? (a.foto_url.startsWith('http') ? a.foto_url : null) : null })));

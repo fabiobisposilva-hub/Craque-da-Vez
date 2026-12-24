@@ -72,7 +72,7 @@ revoke execute on function public.entrar_no_time(text, uuid, text, int, text, te
 grant execute on function public.entrar_no_time(text, uuid, text, int, text, text) to authenticated;
 
 -- 4. Elenco para o técnico: atletas do app (foto, apelido, dia/mês do aniversário, telefone) + nomes da súmula.
-create or replace function public.elenco_do_time(p_time uuid) returns jsonb
+create or replace function public.elenco_completo_do_time(p_time uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.eh_dono_time(p_time) then raise exception 'Só o técnico do time vê o elenco completo.'; end if;
@@ -96,8 +96,8 @@ begin
       where c.time_id = p_time
     ) s), '[]'::jsonb);
 end $$;
-revoke all on function public.elenco_do_time(uuid) from public, anon;
-grant execute on function public.elenco_do_time(uuid) to authenticated;
+revoke all on function public.elenco_completo_do_time(uuid) from public, anon;
+grant execute on function public.elenco_completo_do_time(uuid) to authenticated;
 
 -- 5. Foto de perfil visível ao técnico do time (só a foto de perfil, não a capa nem outras fotos)
 drop policy if exists "tecnico ve foto de perfil do elenco" on storage.objects;
