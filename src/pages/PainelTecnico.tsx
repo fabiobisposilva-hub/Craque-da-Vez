@@ -2,6 +2,7 @@ import { timesDoTecnico, type Modo } from '../lib/modo';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Escudo, Topo } from '../components/Comuns';
+import { Ic } from '../components/Icone';
 import { Confronto, dataDoJogo, ehFuturo } from '../components/Confronto';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { useElenco } from '../lib/elenco';
@@ -23,34 +24,7 @@ export function TrocaModo({ modo, onChange }: { modo: Modo; onChange: (m: Modo) 
 }
 
 
-export interface LinhaAtleta { chave: string; nome: string; jogador_id: string | null; jogos: number; gols: number; assist: number; craque: number; cats: string[] }
-
-/** Números de cada atleta nos jogos: a súmula do técnico vale; sem súmula, os lançamentos de cada atleta. */
-export function numerosDosAtletas(d: Pick<Dados, 'participacoes' | 'jogadores'>, jogos: Jogo[]): LinhaAtleta[] {
-  const m = new Map<string, LinhaAtleta>();
-  const nomeDe = (id: string) => { const j = d.jogadores.find((x) => x.id === id); return j ? chamarDe(j) : 'Atleta'; };
-  const acharId = (nome: string) => {
-    const n = nome.trim().toLowerCase();
-    return d.jogadores.find((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].some((x) => x && x.trim().toLowerCase() === n))?.id ?? null;
-  };
-  const somar = (chave: string, nome: string, id: string | null, g: number, a: number, c: boolean, cat: string) => {
-    const l = m.get(chave) ?? { chave, nome, jogador_id: id, jogos: 0, gols: 0, assist: 0, craque: 0, cats: [] };
-    if (cat && !l.cats.includes(cat)) l.cats.push(cat);
-    l.jogos += 1; l.gols += g; l.assist += a; l.craque += c ? 1 : 0; m.set(chave, l);
-  };
-  for (const g of jogos) {
-    const sumula = (g.escalacao ?? []).filter((e) => e.nome.trim());
-    if (sumula.length) {
-      for (const e of sumula) {
-        const id = acharId(e.nome);
-        somar(id ?? 'n:' + e.nome.trim().toLowerCase(), e.nome.trim(), id, e.gols ?? 0, e.assistencias ?? 0, !!e.craque, g.categoria);
-      }
-    } else {
-      for (const p of d.participacoes.filter((x) => x.jogo_id === g.id)) somar(p.jogador_id, nomeDe(p.jogador_id), p.jogador_id, p.gols, p.assistencias, p.craque_do_jogo, g.categoria);
-    }
-  }
-  return [...m.values()];
-}
+import { campanha, numerosDosAtletas, type LinhaAtleta } from '../lib/campanha';
 
 export function useEscolhas(d: Dados) {
   const meus = timesDoTecnico(d);
@@ -105,9 +79,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
     .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   const proximo = doTime.filter((g) => ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora))[0];
   const pendentes = doTime.filter((g) => emAndamento(g)).length;
-  const v = jogos.filter((g) => g.resultado === 'V').length, em = jogos.filter((g) => g.resultado === 'E').length, der = jogos.length - v - em;
-  const gp = jogos.reduce((t, g) => t + g.gols_pro, 0), gc = jogos.reduce((t, g) => t + g.gols_contra, 0);
-  const aprov = jogos.length ? Math.round(((3 * v + em) / (3 * jogos.length)) * 100) : 0;
+  const { v, e: em, d: der, gp, gc, aprov } = campanha(jogos);
   const atletas = useMemo(() => numerosDosAtletas(d, jogos), [d, jogos.map((g) => g.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [enviando, setEnviando] = useState(false);
@@ -219,6 +191,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
         <button type="button" className="btn btn-primario" onClick={enviarResumo} disabled={!jogos.length || enviando}>{enviando ? 'Preparando…' : 'Enviar resumo para o time'}</button>
         <Link to="/tecnico/atletas" className="btn btn-fantasma">Meus atletas</Link>
       </div>
+      {time && <Link to={`/times/${time.id}/relatorio`} className="btn btn-fantasma"><Ic n="documento" /> Relatório da temporada (PDF)</Link>}
       <Link to="/lancar" className="btn btn-contorno">+ Lançar ou agendar jogo</Link>
     </main>
   );

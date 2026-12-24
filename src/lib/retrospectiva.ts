@@ -32,7 +32,7 @@ export interface Retro {
 type Ctx = CanvasRenderingContext2D;
 type RGB = [number, number, number];
 
-function rgb(hex: string | null | undefined): RGB {
+export function rgb(hex: string | null | undefined): RGB {
   const h = (hex || '#FFC20E').replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6), 16);
   return Number.isNaN(n) ? [255, 194, 14] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -46,7 +46,7 @@ function destaque(c: RGB): string {
 const rgba = (c: RGB, a: number) => `rgba(${c.join(',')},${a})`;
 
 const cacheImg = new Map<string, Promise<HTMLImageElement | null>>();
-function abrir(src: string | null | undefined): Promise<HTMLImageElement | null> {
+export function abrir(src: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
   if (!cacheImg.has(src)) cacheImg.set(src, (async () => {
     try { const i = new Image(); if (!src.startsWith('blob:') && !src.startsWith('data:')) i.crossOrigin = 'anonymous'; i.src = src; await i.decode(); return i; } catch { return null; }
@@ -338,12 +338,13 @@ export async function gerarPaginas(r: Retro, aoAvancar?: (feitas: number, total:
 }
 
 /** Monta um PDF simples (uma imagem por página, 16:9) direto no celular, sem biblioteca extra. */
-export async function montarPdf(jpegs: Blob[]): Promise<Blob> {
+/** Junta as páginas (JPEG) num PDF. Por padrão, páginas da apresentação (16:9); `pag` muda o tamanho (ex.: A4). */
+export async function montarPdf(jpegs: Blob[], pag: { pw: number; ph: number; w: number; h: number } = { pw: 960, ph: 540, w: W, h: H }): Promise<Blob> {
   const enc = new TextEncoder();
   const partes: Uint8Array[] = []; const offsets: number[] = []; let tam = 0;
   const add = (p: Uint8Array | string) => { const u = typeof p === 'string' ? enc.encode(p) : p; partes.push(u); tam += u.length; };
   const obj = (n: number, corpo: () => void) => { offsets[n] = tam; add(`${n} 0 obj\n`); corpo(); add('\nendobj\n'); };
-  const pw = 960, ph = 540, n = jpegs.length;
+  const { pw, ph } = pag, n = jpegs.length;
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
   const kids = jpegs.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
@@ -353,7 +354,7 @@ export async function montarPdf(jpegs: Blob[]): Promise<Blob> {
     const bytes = new Uint8Array(await j.arrayBuffer());
     const conteudo = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
     obj(p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
-    obj(im, () => { add(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); add(bytes); add('\nendstream'); });
+    obj(im, () => { add(`<< /Type /XObject /Subtype /Image /Width ${pag.w} /Height ${pag.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); add(bytes); add('\nendstream'); });
     obj(ct, () => add(`<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`));
   }
   const total = 3 + n * 3, xref = tam;

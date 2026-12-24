@@ -8,7 +8,8 @@ import { chamar, dataAniversario, diasAte, linkWhats, mascaraTelefone, useElenco
 import { souDonoDoTime, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { contaNasEstatisticas, POSICOES, type Time } from '../lib/tipos';
-import { numerosDosAtletas, Seletores, useEscolhas } from './PainelTecnico';
+import { Seletores, useEscolhas } from './PainelTecnico';
+import { numerosDosAtletas } from '../lib/campanha';
 
 const sem = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 

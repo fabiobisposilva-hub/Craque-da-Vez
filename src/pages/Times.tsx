@@ -533,6 +533,13 @@ export function TimeDetalhe() {
           </div>
         </section>
       )}
+      {time.tipo === 'tecnico' && cuido && (
+        <Link to={`/times/${time.id}/relatorio`} className="cartao linha" style={{ gap: 12, textDecoration: 'none', color: 'inherit' }}>
+          <Ic n="documento" t={26} />
+          <span className="cresce"><b>Relatório da temporada</b><br /><span className="muted small">Campanha, campeonatos e atletas, em PDF para as famílias</span></span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
       {time.tipo === 'tecnico' && cuido && <Colaboradores time={time} souDono={souDono} onMudou={d.recarregar} />}
       {souDono && <ExcluirTime timeId={time.id} nome={time.nome} jogos={d.jogos.filter((g) => g.time_id === time.id).length} campeonatos={camps.length} />}
     </main>
