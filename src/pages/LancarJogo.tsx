@@ -832,7 +832,7 @@ export function LancarJogo() {
       {(comResultado || agendar) && (
         <div className="lj-salvar">
           <Erro msg={erro} />
-          <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId ? 'Salvar alterações' : agendar ? 'Agendar jogo' : 'Salvar resultado'}</button>
+          <button className="btn btn-primario" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : jogoId && original?.g.encerrado === false && comResultado ? 'Finalizar jogo' : jogoId ? 'Salvar alterações' : agendar ? 'Agendar jogo' : 'Salvar resultado'}</button>
         </div>
       )}
       {!(comResultado || agendar) && <Erro msg={erro} />}

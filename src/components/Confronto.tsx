@@ -26,18 +26,19 @@ export function quantoFalta(iso: string, agora = new Date()) {
 
 /** Selo grande de jogo agendado, com a data. */
 export function SeloAgendado({ data }: { data: string }) {
+  const passou = new Date(data).getTime() <= Date.now();
   return (
     <div className="selo-agendado">
       <span className="selo-agendado-palavra"><Ic n="agenda" t={14} /> Agendado</span>
       <span className="selo-agendado-data">{dataDoJogo(data)}</span>
-      <span className="selo-agendado-falta">{quantoFalta(data)}</span>
+      <span className="selo-agendado-falta">{passou ? 'Já aconteceu · falta finalizar' : quantoFalta(data)}</span>
     </div>
   );
 }
 
 /** Nosso time × adversário, com os dois escudos e o placar (ou "vs" se o jogo ainda não aconteceu). */
 export function Confronto({ jogo, time, escudoAdversario }: {
-  jogo: Pick<Jogo, 'gols_pro' | 'gols_contra' | 'resultado' | 'adversario' | 'data_hora' | 'penaltis' | 'penaltis_pro' | 'penaltis_contra'>;
+  jogo: Pick<Jogo, 'gols_pro' | 'gols_contra' | 'resultado' | 'adversario' | 'data_hora' | 'penaltis' | 'penaltis_pro' | 'penaltis_contra'> & { ao_vivo?: boolean };
   time?: Pick<Time, 'nome' | 'escudo_url' | 'cor'> | null;
   escudoAdversario: string | null;
 }) {
@@ -53,7 +54,7 @@ export function Confronto({ jogo, time, escudoAdversario }: {
           <b className="confronto-vs">vs</b>
         ) : (
           <>
-            {emAndamento(jogo) ? <span className="selo-andamento"><Ic n="relogio" t={14} /> Em andamento</span> : <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>}
+            {emAndamento(jogo) ? <span className="selo-andamento"><Ic n="relogio" t={14} /> {jogo.ao_vivo ? 'Em andamento' : 'A finalizar'}</span> : <b className="num confronto-placar">{jogo.gols_pro} × {jogo.gols_contra}</b>}
             {jogo.penaltis && jogo.penaltis_pro != null && jogo.penaltis_contra != null && (
               <span className="penaltis-mini">({jogo.penaltis_pro} × {jogo.penaltis_contra} pên.)</span>
             )}

@@ -158,7 +158,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
         )}
       </div>
 
-      {pendentes > 0 && <Link to="/agenda" className="aviso" style={{ display: 'block', textDecoration: 'none' }}>⏳ <b style={{ color: 'var(--text)' }}>{pendentes} jogo{pendentes === 1 ? '' : 's'}</b> precisa{pendentes === 1 ? '' : 'm'} do resultado. Toque para registrar.</Link>}
+      {pendentes > 0 && <Link to="/agenda" className="aviso" style={{ display: 'block', textDecoration: 'none' }}>⏳ <b style={{ color: 'var(--text)' }}>{pendentes} jogo{pendentes === 1 ? '' : 's'}</b> precisa{pendentes === 1 ? '' : 'm'} ser finalizado{pendentes === 1 ? '' : 's'}. Toque para finalizar.</Link>}
 
       {dono && <AlertaConversa timeId={time.id} categoria={categoria} />}
       {dono && <AvisosDoDia timeId={time.id} nome={time.nome} categoria={categoria} proximo={proximo} />}

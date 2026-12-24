@@ -72,11 +72,11 @@ export function JogoDetalhe() {
       <Topo titulo="Jogo" />
 
       <SeloDecisivo fase={jogo.fase} />
-      {ehFuturo(jogo) && <SeloAgendado data={jogo.data_hora} />}
+      {(ehFuturo(jogo) || emAndamento(jogo)) && <SeloAgendado data={jogo.data_hora} />}
       {emAndamento(jogo) && (
         <div className="aviso pilha" style={{ gap: 8 }}>
-          <span><b style={{ color: 'var(--text)' }}>Falta o placar final.</b></span>
-          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Lançar agora</Link>}
+          <span><b style={{ color: 'var(--text)' }}>O jogo já aconteceu.</b> Coloque o placar e salve para finalizar: aí ele sai da agenda.</span>
+          {podeAlterar && <Link to={`/jogo/${jogo.id}/editar`} className="btn btn-primario">Finalizar jogo</Link>}
         </div>
       )}
       <section className="cartao pilha">
@@ -89,7 +89,7 @@ export function JogoDetalhe() {
             {ehFuturo(jogo) ? (
               <b className="confronto-vs" style={{ fontSize: 26 }}>vs</b>
             ) : emAndamento(jogo) ? (
-              <span className="selo-andamento"><Ic n="relogio" t={14} /> Em andamento</span>
+              <span className="selo-andamento"><Ic n="relogio" t={14} /> {jogo.ao_vivo ? 'Em andamento' : 'A finalizar'}</span>
             ) : (
               <>
                 <div className="gols num" style={{ fontSize: 36 }}>{jogo.gols_pro} × {jogo.gols_contra}</div>
