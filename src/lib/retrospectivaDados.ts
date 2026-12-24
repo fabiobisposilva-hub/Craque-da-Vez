@@ -3,6 +3,7 @@ import type { Dados } from './dados';
 import { golsDoJogador } from './estatisticas';
 import { contaNasEstatisticas, type Jogo, type Time } from './tipos';
 import type { Retro } from './retrospectiva';
+import { campanha, emOrdemAlfabetica, jogosDaTemporada, numerosDosAtletas } from './campanha';
 import { temporadaDoAtleta } from './temporada';
 
 const pct = (v: number, e: number, j: number) => (j ? ((3 * v + e) / (3 * j)) * 100 : 0).toFixed(2).replace('.', ',') + '%';
@@ -12,18 +13,7 @@ const SELO: Record<string, string> = { campeao: 'CAMPEÃO', vice: 'VICE-CAMPEÃO
 
 export interface Escolha { ano: number; categoria: string | null; soCampeonatos: boolean }
 
-/** Jogos do time que contam na temporada escolhida. */
-export function jogosDoTime(d: Dados, timeId: string, e: Escolha): Jogo[] {
-  return d.jogos.filter((j) => j.time_id === timeId && !j.substituido_por && new Date(j.data_hora) <= new Date() && contaNasEstatisticas(j)
-    && new Date(j.data_hora).getFullYear() === e.ano && (!e.categoria || j.categoria === e.categoria) && (!e.soCampeonatos || j.tipo === 'campeonato'))
-    .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
-}
-
-function placar(js: Jogo[]) {
-  const v = js.filter((j) => j.resultado === 'V').length, e = js.filter((j) => j.resultado === 'E').length, dd = js.filter((j) => j.resultado === 'D').length;
-  const gp = js.reduce((s, j) => s + j.gols_pro, 0), gc = js.reduce((s, j) => s + j.gols_contra, 0);
-  return { j: js.length, v, e, d: dd, gp, gc };
-}
+const placar = (js: Jogo[]) => campanha(js);
 function resumoLinha(p: { j: number; v: number; e: number; d: number }) {
   return [plural(p.j, 'jogo', 'jogos'), p.v && plural(p.v, 'vitória', 'vitórias'), p.e && plural(p.e, 'empate', 'empates'), p.d && plural(p.d, 'derrota', 'derrotas')].filter(Boolean).join(' • ');
 }
@@ -37,36 +27,13 @@ function porCompeticao(d: Dados, js: Jogo[]) {
   }).sort((a, b) => b.jogos.length - a.jogos.length);
 }
 
-/** Gols de cada atleta do time: atletas do app (participações) + nomes da súmula do técnico. */
-export function golsPorAtleta(d: Dados, js: Jogo[], nomeDoAtleta: (id: string) => string) {
-  const conta = new Map<string, { nome: string; gols: number }>();
-  const somar = (k: string, nome: string, n: number) => { if (n <= 0) return; const a = conta.get(k) ?? { nome, gols: 0 }; a.gols += n; conta.set(k, a); };
-  for (const j of js) {
-    const parts = d.participacoes.filter((p) => p.jogo_id === j.id);
-    const nomesNoApp = new Set<string>();
-    for (const p of parts) {
-      const jog = d.jogadores.find((x) => x.id === p.jogador_id);
-      [jog?.nome, jog?.apelido, nomeDoAtleta(p.jogador_id)].forEach((n) => n && nomesNoApp.add(n.trim().toLowerCase()));
-      somar(p.jogador_id, nomeDoAtleta(p.jogador_id), golsDoJogador(j, p));
-    }
-    for (const s of j.escalacao ?? []) {
-      const k = s.nome.trim().toLowerCase();
-      if (!k || nomesNoApp.has(k)) continue;
-      somar(`n:${k}`, s.nome.trim(), s.gols ?? 0);
-    }
-  }
-  // o mesmo nome (atleta do app e nome na súmula de outro jogo) vira uma linha só
-  const porNome = new Map<string, { nome: string; gols: number }>();
-  for (const a of conta.values()) { const k = a.nome.toLowerCase(); const x = porNome.get(k); if (x) x.gols += a.gols; else porNome.set(k, { ...a }); }
-  return [...porNome.values()].sort((a, b) => b.gols - a.gols || a.nome.localeCompare(b.nome));
-}
-
 /** Retrospectiva do time (para o técnico). */
-export function retroDoTime(d: Dados, t: Time, e: Escolha, nomeDoAtleta: (id: string) => string): Omit<Retro, 'fotos'> {
-  const js = jogosDoTime(d, t.id, e), p = placar(js), comps = porCompeticao(d, js);
+export function retroDoTime(d: Dados, t: Time, e: Escolha): Omit<Retro, 'fotos'> {
+  const js = jogosDaTemporada(d.jogos, t.id, e.ano, e.categoria, e.soCampeonatos), p = placar(js), comps = porCompeticao(d, js);
   const titulos = comps.filter((c) => c.camp && SELO[c.camp.situacao]);
   const campeao = titulos.filter((c) => c.camp!.situacao === 'campeao').length;
-  const gols = golsPorAtleta(d, js, nomeDoAtleta);
+  // mesma conta do Painel do técnico; em ordem alfabética, sem ranking
+  const gols = emOrdemAlfabetica(numerosDosAtletas(d, js)).filter((a) => a.gols > 0);
   const cat = e.categoria ?? 'Todas as categorias';
   const rodape = `TEMPORADA ${e.ano} • BALANÇO ESPORTIVO`;
   return {
@@ -89,7 +56,7 @@ export function retroDoTime(d: Dados, t: Time, e: Escolha, nomeDoAtleta: (id: st
       itens: titulos.map((c) => ({ selo: SELO[c.camp!.situacao], nome: c.nome, resumo: resumoLinha(c.p) })),
     },
     lista: {
-      titulo: 'Gols da equipe', sub: 'Atletas que marcaram, conforme as súmulas lançadas.',
+      titulo: 'Gols da equipe', sub: 'Atletas que marcaram, em ordem alfabética.',
       itens: gols.map((g) => ({ nome: g.nome, valor: String(g.gols) })),
     },
     construimos: {
