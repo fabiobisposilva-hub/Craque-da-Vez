@@ -17,16 +17,18 @@ export interface Dados {
   catalogo: { nome: string; escudo_url: string }[];
   /** Meu papel em cada jogador: titular/responsável editam, leitor só vê. */
   papeis: Record<string, Papel>;
+  /** Times do técnico em que sou colaborador (não dono). */
+  colaboro: string[];
 }
 
-const vazio: Dados = { meuId: null, jogadores: [], times: [], vinculos: [], jogos: [], participacoes: [], campeonatos: [], adversarios: [], colegas: [], catalogo: [], papeis: {} };
+const vazio: Dados = { meuId: null, jogadores: [], times: [], vinculos: [], jogos: [], participacoes: [], campeonatos: [], adversarios: [], colegas: [], catalogo: [], papeis: {}, colaboro: [] };
 
 /** Tudo o que o usuário pode ver (a RLS do banco limita). Escala de família e time: cabe numa carga só. */
 export async function carregarTudo(): Promise<Dados> {
   // getSession lê do próprio celular (não vai ao servidor): mais rápido que getUser
   const { data: sess } = await supabase.auth.getSession();
   const meuId = sess.session?.user.id ?? null;
-  const [j, t, v, g, p, c, a, r, k, cat] = await Promise.all([
+  const [j, t, v, g, p, c, a, r, k, cat, col] = await Promise.all([
     supabase.from('jogadores').select('*').order('nome'),
     supabase.from('times').select('*').order('nome'),
     supabase.from('jogador_times').select('*'),
@@ -37,12 +39,14 @@ export async function carregarTudo(): Promise<Dados> {
     supabase.from('jogador_responsaveis').select('jogador_id, papel').eq('usuario_id', meuId ?? '').eq('status', 'ativo'),
     supabase.from('time_colegas').select('*').order('nome'),
     supabase.from('escudos_catalogo').select('nome, escudo_url'),
+    supabase.rpc('meus_times_colaborador'),
   ]);
   const erro = j.error ?? t.error ?? v.error ?? g.error ?? p.error ?? c.error;
   if (erro) throw erro;
   const jogadores = j.data as Jogador[];
   // Técnico: os atletas do elenco dos times dele chegam só com nome, apelido e ano (sem foto, sem data completa)
-  const meusTimes = ((t.data ?? []) as Time[]).filter((x) => x.dono_id === meuId);
+  const colaboro = col.error ? [] : ((col.data ?? []) as string[]);
+  const meusTimes = ((t.data ?? []) as Time[]).filter((x) => x.dono_id === meuId || colaboro.includes(x.id));
   for (const tm of meusTimes) {
     const { data: el } = await supabase.rpc('elenco_do_time', { p_time: tm.id });
     for (const e of (el ?? []) as { id: string; nome: string; apelido: string; ano_nascimento: number }[]) {
@@ -69,7 +73,17 @@ export async function carregarTudo(): Promise<Dados> {
     colegas: k.error ? [] : (k.data as Colega[]),
     catalogo: cat.error ? [] : (cat.data as Dados['catalogo']),
     papeis,
+    colaboro,
   };
+}
+
+/** Cuido deste time do técnico (sou o dono ou colaborador)? Lançar, editar, escalação, elenco e campeonatos. */
+export function cuidoDoTime(d: Pick<Dados, 'meuId' | 'colaboro'>, t: { id: string; tipo: string; dono_id: string | null } | null | undefined): boolean {
+  return !!t && t.tipo === 'tecnico' && (t.dono_id === d.meuId || d.colaboro.includes(t.id));
+}
+/** Sou o técnico dono? Excluir, convidar colaboradores, convocar e acompanhamento. */
+export function souDonoDoTime(d: Pick<Dados, 'meuId'>, t: { tipo: string; dono_id: string | null } | null | undefined): boolean {
+  return !!t && t.tipo === 'tecnico' && t.dono_id === d.meuId;
 }
 
 /** Posso editar este jogador? (família convidada só para ver não pode) */
@@ -78,8 +92,8 @@ export async function carregarTudo(): Promise<Dados> {
  * Se algum atleta meu joga nele (ex.: o pai é técnico e jogador), só para esse atleta: as contas não se misturam.
  * Se nenhum atleta meu joga nele (só treino), aparece sempre.
  */
-export function tecnicoVisivel(d: Pick<Dados, 'meuId' | 'vinculos' | 'papeis'>, t: { id: string; tipo: string; dono_id: string | null }, ativoId?: string | null): boolean {
-  if (t.tipo !== 'tecnico' || t.dono_id !== d.meuId) return false;
+export function tecnicoVisivel(d: Pick<Dados, 'meuId' | 'vinculos' | 'papeis' | 'colaboro'>, t: { id: string; tipo: string; dono_id: string | null }, ativoId?: string | null): boolean {
+  if (!cuidoDoTime(d, t)) return false;
   const meusNoTime = d.vinculos.filter((v) => v.time_id === t.id && v.status === 'ativo' && d.papeis[v.jogador_id]).map((v) => v.jogador_id);
   return !meusNoTime.length || (!!ativoId && meusNoTime.includes(ativoId));
 }

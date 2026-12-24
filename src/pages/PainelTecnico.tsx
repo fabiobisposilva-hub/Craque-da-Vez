@@ -6,7 +6,7 @@ import { Confronto, dataDoJogo, ehFuturo } from '../components/Confronto';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { useElenco } from '../lib/elenco';
 import { AvisoAniversario, BotaoResponsavel } from './Elenco';
-import { escudoDoAdversario, useDados, type Dados } from '../lib/dados';
+import { escudoDoAdversario, souDonoDoTime, useDados, type Dados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
 import { AVISO_DIARIO, CONVERSAR, NO_JOGO, sinal, type RespostaBemEstar } from '../components/BemEstar';
 import { chamarDe, contaNasEstatisticas, emAndamento, FASES, textoPenaltis, type Jogo } from '../lib/tipos';
@@ -143,13 +143,14 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
   }
 
   if (!time) return null;
+  const dono = souDonoDoTime(d, time);
   return (
     <main className="tela">
       <Topo titulo="Painel do técnico" voltar={false}>{troca}</Topo>
       <Seletores e={e} />
       <div className="linha" style={{ gap: 10 }}>
         <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={40} />
-        <div className="cresce"><b>{time.nome}</b><p className="muted small" style={{ margin: 0 }}>{categoria === 'Todas' ? 'Todas as categorias' : categoria} · temporada {ano}</p></div>
+        <div className="cresce"><b>{time.nome}</b><p className="muted small" style={{ margin: 0 }}>{categoria === 'Todas' ? 'Todas as categorias' : categoria} · temporada {ano}{dono ? '' : ' · você é colaborador'}</p></div>
         {anos.length > 1 && (
           <select aria-label="Temporada" value={ano} onChange={(x) => setAno(Number(x.target.value))} style={{ width: 'auto' }}>
             {anos.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -159,8 +160,8 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
 
       {pendentes > 0 && <Link to="/agenda" className="aviso" style={{ display: 'block', textDecoration: 'none' }}>⏳ <b style={{ color: 'var(--text)' }}>{pendentes} jogo{pendentes === 1 ? '' : 's'}</b> precisa{pendentes === 1 ? '' : 'm'} do resultado. Toque para registrar.</Link>}
 
-      <AlertaConversa timeId={time.id} categoria={categoria} />
-      <AvisosDoDia timeId={time.id} nome={time.nome} categoria={categoria} proximo={proximo} />
+      {dono && <AlertaConversa timeId={time.id} categoria={categoria} />}
+      {dono && <AvisosDoDia timeId={time.id} nome={time.nome} categoria={categoria} proximo={proximo} />}
 
       <div className="tec-kpis">
         <div><b>{jogos.length}</b><span>Jogos</span></div>
@@ -194,7 +195,7 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
             {proximo.categoria}{proximo.fase ? ` · ${FASES.find(([k]) => k === proximo.fase)?.[1]}` : ''}{proximo.local ? ` · ${proximo.local}` : ''}
           </p>
           <div className="grade-2">
-            <Link to={`/jogo/${proximo.id}/convocacao`} className="btn btn-primario btn-pequeno">📋 Convocação</Link>
+            {dono && <Link to={`/jogo/${proximo.id}/convocacao`} className="btn btn-primario btn-pequeno">📋 Convocação</Link>}
             <CartazDoJogo jogo={proximo} d={d} classe="btn btn-fantasma btn-pequeno" />
           </div>
         </section>
@@ -307,6 +308,7 @@ export function Acompanhamento() {
     <main className="tela">
       <Topo titulo="Acompanhamento" />
       <Seletores e={e} />
+      {e.time && !souDonoDoTime(d, e.time) ? <p className="aviso">O diário e o bem-estar dos atletas ficam só com o técnico dono do time, quando a família autoriza. Colaboradores não veem.</p> : <>
       <p className="aviso">{AVISO_DIARIO}</p>
       <p className="muted small" style={{ margin: 0 }}><b style={{ color: 'var(--text)' }}>Não é diagnóstico</b>: é um sinal para uma boa conversa. Se perceber algo sério, fale com a família.</p>
       {!a ? <p className="muted">Carregando…</p> : (
@@ -345,6 +347,7 @@ export function Acompanhamento() {
           {a.sem_autorizacao > 0 && <p className="muted small">{a.sem_autorizacao} atleta{a.sem_autorizacao === 1 ? '' : 's'} do elenco sem autorização da família (ela libera em Conta → Privacidade).</p>}
         </>
       )}
+      </>}
     </main>
   );
 }

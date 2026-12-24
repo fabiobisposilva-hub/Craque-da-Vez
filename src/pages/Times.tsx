@@ -10,7 +10,7 @@ import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
 import { ADULTAS, categoriaNatural, categoriasDaCarreira, idadeEmAnos, todasCategorias } from '../lib/categorias';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { TrocaModo } from './PainelTecnico';
-import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
+import { buscarSeFaltar, cuidoDoTime, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { categoriaGuardada, esquecerTime, mensagemDeErro, supabase } from '../lib/supabase';
 import { ConvidarAtletas } from '../components/ConvidarAtletas';
@@ -340,6 +340,8 @@ export function TimeDetalhe() {
   if (!time) return <main className="tela"><Topo titulo="Time" /><p className="muted">Time não encontrado.</p></main>;
 
   const souDono = time.dono_id === meuId;
+  // dono ou colaborador do time do técnico: lança, edita, escalação, elenco e campeonatos
+  const cuido = souDono || cuidoDoTime(d, time);
   const jogos = d.jogos.filter((j) => j.time_id === time.id && !j.substituido_por && (!catSel || j.categoria === catSel));
   const elenco = d.vinculos.filter((v) => v.time_id === time.id && v.status === 'ativo')
     .map((v) => ({ v, j: d.jogadores.find((j) => j.id === v.jogador_id) })).filter((x) => x.j);
@@ -452,13 +454,13 @@ export function TimeDetalhe() {
               ))}
             </tbody>
           </table>
-          {!souDono && <p className="muted small" style={{ marginTop: 8 }}>Mostra só os seus jogadores.</p>}
+          {!cuido && <p className="muted small" style={{ marginTop: 8 }}>Mostra só os seus jogadores.</p>}
         </section>
       )}
 
       <section className="pilha">
         <div className="secao-titulo"><h2>Elenco</h2></div>
-        {time.tipo === 'tecnico' && !souDono && <p className="aviso">Time do técnico: só ele lança jogos e altera o time. Você acompanha tudo por aqui.</p>}
+        {time.tipo === 'tecnico' && !cuido && <p className="aviso">Time do técnico: só ele lança jogos e altera o time. Você acompanha tudo por aqui.</p>}
         {elenco.length === 0 && <p className="muted small">Ninguém no elenco ainda. Abra o perfil de um jogador e toque em “Colocar num time”.</p>}
         {elenco.map(({ v, j }) => (
           <div key={j!.id} className="cartao pilha" style={{ gap: 10 }}>
@@ -473,7 +475,7 @@ export function TimeDetalhe() {
                 <p className={'small ' + (v.fim ? 'muted' : 'periodo-atual')}>{periodoNoTime(v)}</p>
               </div>
             </Link>
-            {(time.tipo === 'tecnico' ? souDono : podeEditar(d, j!.id)) && (
+            {(time.tipo === 'tecnico' ? cuido : podeEditar(d, j!.id)) && (
               <div className="grade-2 campos-elenco">
                 <label className="campo-mini">
                   <span>Posição</span>
@@ -497,7 +499,7 @@ export function TimeDetalhe() {
                 </label>
               </div>
             )}
-            {(time.tipo === 'tecnico' ? souDono : podeEditar(d, j!.id)) && (
+            {(time.tipo === 'tecnico' ? cuido : podeEditar(d, j!.id)) && (
               <PeriodoNoTime inicio={v.inicio ?? ''} fim={v.fim ?? ''} onChange={async (p) => {
                 if (p.inicio && p.fim && p.fim < p.inicio) return alert('A data "Jogou até" não pode ser antes de "Começou a jogar em".');
                 const { error } = await supabase.from('jogador_times').update({ inicio: p.inicio || null, fim: p.fim || null }).match({ jogador_id: j!.id, time_id: time.id });
@@ -515,9 +517,9 @@ export function TimeDetalhe() {
       })()}
 
       <ColegasDoTime timeId={time.id} modalidade={time.modalidade} colegas={d.colegas.filter((c) => c.time_id === time.id)}
-        podeEditar={souDono || (time.tipo !== 'tecnico' && elenco.some(({ j }) => podeEditar(d, j!.id)))} onMudou={d.recarregar} />
+        podeEditar={cuido || (time.tipo !== 'tecnico' && elenco.some(({ j }) => podeEditar(d, j!.id)))} onMudou={d.recarregar} />
 
-      <Campeonatos timeId={time.id} categorias={cats.length ? cats : [...new Set(elenco.map(({ j }) => categoriaNatural(j!.data_nascimento)))]} camps={camps} podeEditar={souDono || time.tipo === 'particular'} onMudou={d.recarregar}
+      <Campeonatos timeId={time.id} categorias={cats.length ? cats : [...new Set(elenco.map(({ j }) => categoriaNatural(j!.data_nascimento)))]} camps={camps} podeEditar={cuido || time.tipo === 'particular'} podeExcluir={souDono || time.tipo === 'particular'} onMudou={d.recarregar}
         time={time} jogosPorCamp={(cid) => d.jogos.filter((g) => g.campeonato_id === cid && !g.substituido_por).length} />
 
       {jogos.length > 0 && (
@@ -531,13 +533,14 @@ export function TimeDetalhe() {
           </div>
         </section>
       )}
+      {time.tipo === 'tecnico' && cuido && <Colaboradores time={time} souDono={souDono} onMudou={d.recarregar} />}
       {souDono && <ExcluirTime timeId={time.id} nome={time.nome} jogos={d.jogos.filter((g) => g.time_id === time.id).length} campeonatos={camps.length} />}
     </main>
   );
 }
 
-function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou, time, jogosPorCamp }: {
-  timeId: string; categorias: string[]; camps: Campeonato[]; podeEditar: boolean; onMudou: () => void;
+function Campeonatos({ timeId, categorias, camps, podeEditar, podeExcluir, onMudou, time, jogosPorCamp }: {
+  timeId: string; categorias: string[]; camps: Campeonato[]; podeEditar: boolean; podeExcluir: boolean; onMudou: () => void;
   time?: Pick<Time, 'nome' | 'escudo_url' | 'cor'>; jogosPorCamp: (id: string) => number;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -615,7 +618,7 @@ function Campeonatos({ timeId, categorias, camps, podeEditar, onMudou, time, jog
                   {Object.entries(SITUACOES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </label>
-              <button className="btn-icone" title="Excluir campeonato" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}><Ic n="lixeira" t={18} /></button>
+              {podeExcluir && <button className="btn-icone" title="Excluir campeonato" aria-label={`Excluir ${c.nome}`} onClick={() => { setApagando(c.id); setErroApagar(null); }}><Ic n="lixeira" t={18} /></button>}
             </div>
           ) : (
             <span className="etiqueta" style={{ alignSelf: 'flex-start' }}>{SITUACOES[c.situacao]}</span>
@@ -733,6 +736,88 @@ function ExcluirTime({ timeId, nome, jogos, campeonatos }: { timeId: string; nom
         <button className="btn btn-primario" disabled={!confirmado || excluindo} onClick={excluir}>{excluindo ? 'Excluindo…' : 'Sim, excluir'}</button>
         <button className="btn btn-fantasma" onClick={() => { setAberto(false); setTexto(''); }}>Cancelar</button>
       </div>
+    </section>
+  );
+}
+
+type ListaColab = { colaboradores: { usuario_id: string; nome: string; entrou_em: string }[]; convites: { codigo: string; expira_em: string }[] };
+const linkColab = (codigo: string) => `${location.origin}/colaborar/${codigo}`;
+
+/** Colaboradores do técnico (até 6). O dono convida por link individual e remove quando quiser; o colaborador pode sair. */
+function Colaboradores({ time, souDono, onMudou }: { time: Time; souDono: boolean; onMudou: () => void }) {
+  const [lista, setLista] = useState<ListaColab | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [novo, setNovo] = useState<string | null>(null);
+  const carregar = () => supabase.rpc('colaboradores_do_time', { p_time: time.id }).then(({ data, error }) => { if (error) setErro(mensagemDeErro(error)); else setLista(data as ListaColab); });
+  useEffect(() => { carregar(); }, [time.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!lista) return null;
+  const usados = lista.colaboradores.length + lista.convites.length;
+  const meuId = (u: string) => !souDono && lista.colaboradores.some((c) => c.usuario_id === u);
+
+  async function convidar() {
+    setOcupado(true); setErro(null);
+    const { data, error } = await supabase.rpc('criar_convite_colaborador', { p_time: time.id });
+    setOcupado(false);
+    if (error) return setErro(mensagemDeErro(error));
+    setNovo(data as string); carregar();
+  }
+  async function remover(u: string) {
+    setOcupado(true); setErro(null);
+    const { error } = await supabase.rpc('remover_colaborador', { p_time: time.id, p_usuario: u });
+    setOcupado(false); setConfirmar(null);
+    if (error) return setErro(mensagemDeErro(error));
+    if (!souDono) return onMudou();
+    carregar();
+  }
+  async function cancelar(codigo: string) {
+    const { error } = await supabase.rpc('cancelar_convite_colaborador', { p_codigo: codigo });
+    if (error) return setErro(mensagemDeErro(error));
+    if (novo === codigo) setNovo(null);
+    carregar();
+  }
+  const texto = (codigo: string) => `Oi! Quero sua ajuda no ${time.nome} pelo Craque da Vez: você vai poder lançar jogos, montar a escalação e cuidar do elenco. Toque para aceitar (vale por 7 dias, só para você): ${linkColab(codigo)}`;
+
+  return (
+    <section className="cartao pilha" style={{ gap: 10 }}>
+      <div className="secao-titulo"><h2>Colaboradores</h2>{souDono && <span className="muted small">{usados} de 6</span>}</div>
+      {souDono
+        ? <p className="muted small" style={{ margin: 0 }}>Quem ajuda você: lança e edita jogos, monta escalação, cuida do elenco e dos campeonatos. <b style={{ color: 'var(--text)' }}>Não</b> exclui nada, não convida ninguém, não convoca e não vê diário, bem-estar, telefone e aniversário dos atletas.</p>
+        : <p className="muted small" style={{ margin: 0 }}>Você ajuda neste time: lança e edita jogos, escalação, elenco e campeonatos. Excluir, convocar e o acompanhamento ficam com o técnico.</p>}
+      {lista.colaboradores.map((c) => (
+        <div key={c.usuario_id} className="linha" style={{ gap: 8 }}>
+          <span className="cresce"><b>{c.nome}</b>{meuId(c.usuario_id) && <span className="muted small"> (você)</span>}<span className="muted small" style={{ display: 'block' }}>desde {new Date(c.entrou_em).toLocaleDateString('pt-BR')}</span></span>
+          {(souDono || meuId(c.usuario_id)) && (confirmar === c.usuario_id ? (
+            <span className="linha" style={{ gap: 6 }}>
+              <button type="button" className="btn btn-primario btn-pequeno" disabled={ocupado} onClick={() => remover(c.usuario_id)}>{souDono ? 'Remover' : 'Sair'}</button>
+              <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => setConfirmar(null)}>Cancelar</button>
+            </span>
+          ) : <button type="button" className="link small" onClick={() => setConfirmar(c.usuario_id)}>{souDono ? 'Remover' : 'Sair do time'}</button>)}
+        </div>
+      ))}
+      {confirmar && <p className="muted small" style={{ margin: 0 }}>{souDono ? 'A pessoa perde o acesso ao time na hora. Os jogos que ela lançou continuam.' : 'Você perde o acesso ao time na hora. Para voltar, precisa de um convite novo.'}</p>}
+      {souDono && lista.convites.map((c) => (
+        <div key={c.codigo} className="linha" style={{ gap: 8 }}>
+          <span className="cresce small">Convite pendente <span className="muted">· vence {new Date(c.expira_em).toLocaleDateString('pt-BR')}</span></span>
+          <a className="link small" href={'https://wa.me/?text=' + encodeURIComponent(texto(c.codigo))} target="_blank" rel="noopener noreferrer">Reenviar</a>
+          <button type="button" className="link small" onClick={() => cancelar(c.codigo)}>Cancelar</button>
+        </div>
+      ))}
+      {souDono && novo && (
+        <div className="cartao pilha" style={{ gap: 8, background: 'var(--surface-2)' }}>
+          <b className="small">Convite criado. Mande só para a pessoa que vai ajudar:</b>
+          <div className="grade-2">
+            <a className="btn btn-primario btn-pequeno" href={'https://wa.me/?text=' + encodeURIComponent(texto(novo))} target="_blank" rel="noopener noreferrer"><Ic n="whatsapp" /> WhatsApp</a>
+            <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => navigator.clipboard?.writeText(linkColab(novo)).then(() => alert('Link copiado.'))}>Copiar link</button>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>Vale por 7 dias e para uma pessoa só, maior de 18 anos, com conta no app.</p>
+        </div>
+      )}
+      {souDono && (usados < 6
+        ? <button type="button" className="btn btn-contorno" disabled={ocupado} onClick={convidar}>+ Convidar colaborador</button>
+        : <p className="muted small" style={{ margin: 0 }}>Limite de 6 colaboradores (contando convites pendentes). Remova alguém ou cancele um convite para chamar outra pessoa.</p>)}
+      <Erro msg={erro} />
     </section>
   );
 }

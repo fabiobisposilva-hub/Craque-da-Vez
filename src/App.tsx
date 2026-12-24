@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { ConfirmaIdadeETermos, faltaConfirmar } from './components/Comuns';
 import { Logo } from './components/Logo';
 import { Menu } from './components/Menu';
-import { conviteGuardado, guardarConviteDoLink, supabase, timeGuardado } from './lib/supabase';
+import { colabGuardado, conviteGuardado, guardarConviteDoLink, supabase, timeGuardado } from './lib/supabase';
 import { VERSAO_TERMOS } from './lib/tipos';
 import { SeguirPendente } from './components/Seguidores';
 
@@ -36,6 +36,7 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { configurado } from './lib/supabase';
 import { Abertura } from './pages/Abertura';
 import { Conta } from './pages/Conta';
+import { Colaborar } from './pages/Colaborar';
 import { CriarConta } from './pages/CriarConta';
 import { Entrar, NovaSenha } from './pages/Entrar';
 import { Inicio } from './pages/Inicio';
@@ -124,6 +125,16 @@ function TimePendente() {
   return null;
 }
 
+/** Chegou pelo link de colaborador? Abre o convite assim que entrar. */
+function ColabPendente() {
+  const nav = useNavigate();
+  useEffect(() => {
+    const c = colabGuardado();
+    if (c && location.pathname !== `/colaborar/${c}`) nav(`/colaborar/${c}`, { replace: true });
+  }, [nav]);
+  return null;
+}
+
 function EmAnalise({ recusado }: { recusado: boolean }) {
   return (
     <main className="tela sem-menu pilha" style={{ paddingTop: 40, textAlign: 'center' }}>
@@ -175,6 +186,7 @@ function Rotas() {
     <MarcarAcesso />
     <ConvitePendente />
     <TimePendente />
+    <ColabPendente />
     <SeguirPendente />
     <PapelDeParede />
     <Routes>
@@ -202,6 +214,7 @@ function Rotas() {
         <Route path="/jogador/:id/diario" element={<DiarioLista />} />
         <Route path="/jogo/:jogoId/diario/:jogadorId" element={<DiarioJogo />} />
         <Route path="/conta/privacidade" element={<PrivacidadeConfig />} />
+        <Route path="/colaborar/:codigo" element={<Colaborar />} />
       </Route>
       <Route path="/jogador/novo" element={<EditarJogador />} />
       <Route path="/jogador/:id/editar" element={<EditarJogador />} />

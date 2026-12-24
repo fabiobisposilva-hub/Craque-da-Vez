@@ -80,6 +80,9 @@ export interface Jogo {
   confronto?: 'unico' | 'ida' | 'volta' | null;
   resumo: string | null;
   lancado_por: string;
+  /** Quem editou por último e quando (0047). */
+  editado_por?: string | null;
+  editado_em?: string | null;
   escalacao?: Escalado[] | null;
   penaltis?: boolean;
   penaltis_pro?: number | null;

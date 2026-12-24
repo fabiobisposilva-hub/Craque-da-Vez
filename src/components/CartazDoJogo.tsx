@@ -5,7 +5,7 @@ import { Erro } from './Comuns';
 import { ApagarRecorte } from './ApagarRecorte';
 import { compartilharImagem } from '../lib/cartaoJogo';
 import { mensagemDeErro } from '../lib/supabase';
-import { escudoDoAdversario, podeEditar, type Dados } from '../lib/dados';
+import { cuidoDoTime, escudoDoAdversario, podeEditar, type Dados } from '../lib/dados';
 import { chamarDe, FASES, type Jogo } from '../lib/tipos';
 import type { DadosCartaz, EstiloCartaz } from '../lib/cartaz';
 
@@ -36,7 +36,7 @@ export function CartazDoJogo({ jogo, d, classe = 'btn btn-primario' }: { jogo: J
   const atleta = meus.find((j) => j.id === (atletaId ?? meus[0]?.id));
   const time = d.times.find((t) => t.id === jogo.time_id);
   // o técnico do time faz a chamada mesmo sem atleta dele no elenco (ex.: time de adultos que ele treina)
-  const souTecnico = !!time && time.tipo === 'tecnico' && time.dono_id === d.meuId;
+  const souTecnico = cuidoDoTime(d, time);
 
   // monta (ou remonta, ao marcar "mostrar local") a chamada e, se tiver foto, os modelos com o atleta
   useEffect(() => {

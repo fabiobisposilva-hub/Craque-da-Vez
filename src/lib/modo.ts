@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Dados } from './dados';
+import { cuidoDoTime, type Dados } from './dados';
 
 /** Modo do app para quem é técnico: "tecnico" (times que treina) ou "jogador" (a família e os atletas dela). */
 export type Modo = 'tecnico' | 'jogador';
@@ -14,11 +14,11 @@ export function definirModo(m: Modo) {
   window.dispatchEvent(new Event(EVENTO));
 }
 
-/** Times em que eu sou o técnico. */
-export const timesDoTecnico = (d: Pick<Dados, 'times' | 'meuId'>) => d.times.filter((t) => t.tipo === 'tecnico' && t.dono_id === d.meuId);
+/** Times em que eu sou o técnico (dono ou colaborador). */
+export const timesDoTecnico = (d: Pick<Dados, 'times' | 'meuId' | 'colaboro'>) => d.times.filter((t) => cuidoDoTime(d, t));
 
 /** Modo atual (vale para todas as abas). Quem não é técnico está sempre no modo jogador. */
-export function useModo(d: Pick<Dados, 'times' | 'meuId' | 'jogadores' | 'papeis'>): [Modo, (m: Modo) => void, boolean] {
+export function useModo(d: Pick<Dados, 'times' | 'meuId' | 'jogadores' | 'papeis' | 'colaboro'>): [Modo, (m: Modo) => void, boolean] {
   const [salvo, setSalvo] = useState<Modo | null>(lerSalvo);
   useEffect(() => {
     const ouvir = () => setSalvo(lerSalvo());

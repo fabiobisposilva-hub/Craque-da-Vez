@@ -6,7 +6,7 @@ import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { useJogadorAtivo } from '../lib/ativo';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
-import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
+import { cuidoDoTime, escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { TrocaModo } from './PainelTecnico';
 import { agregado, emAndamento, NOME_CONFRONTO, outroJogoDoConfronto } from '../lib/tipos';
@@ -26,7 +26,7 @@ export function Agenda() {
   const semResultado = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && emAndamento(g)).sort((a, b) => b.data_hora.localeCompare(a.data_hora));
   const editavel = (timeId: string) => {
     const t = d.times.find((x) => x.id === timeId);
-    return !!t && (t.dono_id === d.meuId || (t.tipo !== 'tecnico' && !!j && podeEditar(d, j.id)));
+    return !!t && (t.dono_id === d.meuId || cuidoDoTime(d, t) || (t.tipo !== 'tecnico' && !!j && podeEditar(d, j.id)));
   };
   const linhaConfronto = (g: (typeof d.jogos)[number]) => {
     if (!g.confronto || g.confronto === 'unico') return null;

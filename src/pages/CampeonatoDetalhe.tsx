@@ -8,7 +8,7 @@ import { mensagemDeErro, supabase } from '../lib/supabase';
 import { usePremios } from '../lib/premios';
 import { Erro, Escudo, Topo } from '../components/Comuns';
 import { LinhaJogo } from '../components/LinhaJogo';
-import { buscarSeFaltar, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
+import { buscarSeFaltar, cuidoDoTime, souDonoDoTime, escudoDoAdversario, podeEditar, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { chamarDe, contaNasEstatisticas, FASES, iconeDoPremio, nomePremio, PREMIOS_ESCOLHA, SITUACOES, type TipoPremio } from '../lib/tipos';
 
@@ -61,8 +61,8 @@ export function CampeonatoDetalhe() {
   const meus = [...nums].map(([jid, n]) => ({ j: d.jogadores.find((x) => x.id === jid), ...n })).filter((x) => x.j).sort((a, b) => b.gols - a.gols || b.assist - a.assist);
   const premiosDaqui = premios.filter((p) => p.campeonato_id === c.id);
   const doTecnico = time?.tipo === 'tecnico';
-  const souTecnico = doTecnico && time?.dono_id === d.meuId;
-  const podeExcluirCamp = doTecnico ? souTecnico
+  const souTecnico = cuidoDoTime(d, time);
+  const podeExcluirCamp = doTecnico ? souDonoDoTime(d, time)
     : time?.dono_id === d.meuId || d.vinculos.some((x) => x.time_id === c.time_id && x.status === 'ativo' && podeEditar(d, x.jogador_id));
   // Time do técnico: só ele registra prêmios (para o elenco); time da família: os responsáveis
   const editaveis = d.jogadores.filter((j) => (doTecnico ? souTecnico : podeEditar(d, j.id)) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));

@@ -13,7 +13,7 @@ import { useJogadorAtivo } from '../lib/ativo';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { EditorPenaltis, penaltisVazio, type DadosPenaltis } from '../components/Penaltis';
 import { categoriaNatural, categoriasElegiveis, podeJogar, resultado, todasCategorias } from '../lib/categorias';
-import { escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
+import { cuidoDoTime, escudoDoAdversario, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { chamarDe, FASES, outroJogoDoConfronto, type Escalado, type Jogador, type Jogo } from '../lib/tipos';
 
@@ -206,7 +206,7 @@ export function LancarJogo() {
     const ids = new Set(d.vinculos.filter((v) => v.time_id === timeId && v.status === 'ativo').map((v) => v.jogador_id));
     // Só os jogadores que eu posso lançar (família convidada só para ver fica de fora)
     // No time do técnico, ele lança todo o elenco; nos outros, só o jogador escolhido
-    if (time?.dono_id === d.meuId && time.tipo === 'tecnico') return d.jogadores.filter((j) => ids.has(j.id));
+    if (cuidoDoTime(d, time)) return d.jogadores.filter((j) => ids.has(j.id));
     // Editando: todos que jogaram este jogo e que eu posso lançar (irmãos inclusive), mesmo que tenham saído do time
     const doJogo = new Set(jogoId ? d.participacoes.filter((x) => x.jogo_id === jogoId && podeEditar(d, x.jogador_id)).map((x) => x.jogador_id) : []);
     return d.jogadores.filter((j) => doJogo.has(j.id) || (ids.has(j.id) && j.id === ativo?.id));
@@ -238,7 +238,7 @@ export function LancarJogo() {
   // Na escalação só aparecem os elegíveis para a categoria do jogo (e quem já está salvo no jogo)
   const elegiveis = elenco.filter((j) => podeJogar(j.data_nascimento, categoria, temporada) || jogouNoSalvo(j.id));
   // Modo técnico: súmula completa (todos do elenco, com e sem conta no app)
-  const souTecnico = !!time && time.dono_id === d.meuId && time.tipo === 'tecnico';
+  const souTecnico = cuidoDoTime(d, time);
   const nomesComConta = elegiveis.flatMap((j) => [j.apelido, j.nome, j.nome.split(' ')[0]].filter(Boolean).map((n) => n!.trim().toLowerCase()));
   const ehComConta = (nome: string) => nomesComConta.includes(nome.trim().toLowerCase());
   const golsSemConta = (lista: Escalado[]) => lista.filter((e) => e.nome.trim() && (souTecnico || !ehComConta(e.nome))).reduce((s, e) => s + (e.gols ?? 0), 0);
