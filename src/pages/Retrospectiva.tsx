@@ -82,8 +82,22 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
     if (usouRecorte.current) import('../lib/recorte').then((m) => m.limparRecorte()).catch(() => {});
   }, []);
 
+  // cores da arte: as do time (padrão), as de outro time do atleta, as do app ou uma cor escolhida
+  const opcoesCor = useMemo(() => {
+    const ids = time ? [time.id] : [...new Set(d.vinculos.filter((v) => v.jogador_id === id && v.status === 'ativo').map((v) => v.time_id))];
+    const doTime = ids.map((tid) => d.times.find((t) => t.id === tid)).filter((t): t is NonNullable<typeof t> => !!t && !!t.cor)
+      .map((t) => ({ chave: t.id, rotulo: t.nome, cor: t.cor!, escudo: t.escudo_url }));
+    return [...doTime, { chave: 'app', rotulo: 'Craque da Vez', cor: '#E8000B', escudo: undefined as string | null | undefined }];
+  }, [d.vinculos, d.times, id, time]);
+  const [corEsc, setCorEsc] = useState<{ chave: string; cor: string } | null>(null);
+  const corAtiva = corEsc ?? (calculado?.cor ? { chave: opcoesCor.find((o) => o.cor === calculado.cor)?.chave ?? 'livre', cor: calculado.cor } : { chave: 'app', cor: '#E8000B' });
+  const escudoDaCor = opcoesCor.find((o) => o.chave === corAtiva.chave && o.chave !== 'app')?.escudo;
+  const timeDaCor = corEsc ? opcoesCor.find((o) => o.chave === corAtiva.chave && o.chave !== 'app')?.rotulo : undefined;
+
   const r: Retro | null = calculado && textos ? {
-    ...calculado, fotos,
+    ...calculado, fotos, cor: corAtiva.cor, escudo: escudoDaCor ?? calculado.escudo,
+    // no modo atleta, as cores de um time trazem junto o nome dele no topo das páginas
+    ...(jogador && timeDaCor ? { time: timeDaCor, cabecalho: `${calculado.cabecalho.split(' • ')[0]} • ${timeDaCor}` } : {}),
     capa: { ...calculado.capa, linha1: textos.l1, linha2: textos.l2 },
     construimos: { ...calculado.construimos, itens: textos.itens },
     fim: { ...calculado.fim, linhas: textos.fim, obrigado: textos.obrigado },
@@ -179,7 +193,22 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
       </section>
 
       <section className="cartao pilha" style={{ gap: 10 }}>
-        <p className="selo">2. Fotos {modo === 'time' ? 'dos atletas' : 'suas'}</p>
+        <p className="selo">2. Cores da arte</p>
+        <div className="chips">
+          {opcoesCor.map((o) => (
+            <button key={o.chave} type="button" className="chip" aria-pressed={corAtiva.chave === o.chave} onClick={() => setCorEsc({ chave: o.chave, cor: o.cor })}>
+              <span className="retro-cor" style={{ background: o.cor }} aria-hidden /> {o.rotulo}
+            </button>
+          ))}
+          <label className="chip" aria-pressed={corAtiva.chave === 'livre'} style={{ cursor: 'pointer' }}>
+            <span className="retro-cor" style={{ background: corAtiva.chave === 'livre' ? corAtiva.cor : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} aria-hidden /> Outra cor
+            <input type="color" value={corAtiva.cor} onChange={(e) => setCorEsc({ chave: 'livre', cor: e.target.value })} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
+          </label>
+        </div>
+      </section>
+
+      <section className="cartao pilha" style={{ gap: 10 }}>
+        <p className="selo">3. Fotos {modo === 'time' ? 'dos atletas' : 'suas'}</p>
         <div className="aviso small">
           📸 {modo === 'time'
             ? <>Antes de gerar, escolha as fotos dos atletas: <b>uma por página</b>, de preferência <b>em pé, de uniforme e de corpo inteiro</b>, com fundo simples.</>
@@ -212,7 +241,7 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
 
       {textos && (
         <details className="cartao pilha" style={{ gap: 8 }}>
-          <summary><b>3. Textos</b> <span className="muted small">(opcional: ajuste as frases)</span></summary>
+          <summary><b>4. Textos</b> <span className="muted small">(opcional: ajuste as frases)</span></summary>
           <label className="campo">Frase da capa (linha branca)<input value={textos.l1} maxLength={30} onChange={(e) => setTextos({ ...textos, l1: e.target.value })} /></label>
           <label className="campo">Frase da capa (linha colorida)<input value={textos.l2} maxLength={30} onChange={(e) => setTextos({ ...textos, l2: e.target.value })} /></label>
           {textos.itens.map((it, i) => (
@@ -229,7 +258,7 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
       )}
 
       <section className="pilha" style={{ gap: 10 }}>
-        <p className="selo">4. Prévia ({lista.length} páginas)</p>
+        <p className="selo">5. Prévia ({lista.length} páginas)</p>
         {previas.length === 0 && <p className="muted small">Montando a prévia…</p>}
         <div className="retro-previas">{previas.map((p, i) => <img key={i} src={p} alt={`Página ${i + 1}`} />)}</div>
       </section>

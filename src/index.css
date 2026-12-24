@@ -1002,3 +1002,4 @@ a.tec-atleta:active { transform: scale(.99); }
 .mt-kpis small.sobe { color: #3ecf7a; }
 .mt-kpis small.desce { color: #ff8a80; }
 .mt-momento { align-items: flex-start; }
+.retro-cor { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); vertical-align: -2px; }
