@@ -4,6 +4,8 @@ import { Erro, Topo } from '../components/Comuns';
 import { Ic } from '../components/Icone';
 import { cuidoDoTime, podeEditar, useDados } from '../lib/dados';
 import { mensagemDeErro } from '../lib/supabase';
+import { useFamiliaPro } from '../lib/pro';
+import { Trava } from './Pro';
 import { desenharPagina, gerarPaginas, montarPdf, paginas, type Foto, type Retro, type Slot } from '../lib/retrospectiva';
 import { retroDoAtleta, retroDoTime, type Escolha, type Momento } from '../lib/retrospectivaDados';
 
@@ -31,6 +33,7 @@ async function compartilhar(arquivos: File[], texto: string) {
 export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
   const { id } = useParams();
   const d = useDados();
+  const pro = useFamiliaPro(modo === 'atleta' ? id : null);
   const time = modo === 'time' ? d.times.find((t) => t.id === id) : undefined;
   const jogador = modo === 'atleta' ? d.jogadores.find((j) => j.id === id) : undefined;
 
@@ -161,6 +164,7 @@ export function Retrospectiva({ modo }: { modo: 'time' | 'atleta' }) {
 
   if (!time && !jogador) return <main className="pagina"><Topo titulo="Retrospectiva" /><p className="muted">Carregando…</p></main>;
   if (time && !cuidoDoTime(d, time)) return <main className="pagina"><Topo titulo="Retrospectiva da temporada" /><p className="aviso">A apresentação fica com o técnico e os colaboradores do time.</p></main>;
+  if (jogador && pro === false) return <main className="pagina"><Topo titulo="Minha retrospectiva" /><Trava jogadorId={jogador.id}>{null}</Trava></main>;
   if (jogador && !podeEditar(d, jogador.id)) return <main className="pagina"><Topo titulo="Minha retrospectiva" /><p className="aviso">A arte da temporada fica só com a família que cuida do atleta.</p></main>;
   const nFotos = vagas.filter((s) => fotos[s]).length;
 

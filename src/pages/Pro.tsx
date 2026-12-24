@@ -82,7 +82,7 @@ export function Planos() {
 /* ===================== Trava do Pro ===================== */
 
 /** Mostra o conteúdo só se a família do atleta tiver o Pro. Sem pressão: um aviso calmo e o link para os planos. */
-function Trava({ jogadorId, children }: { jogadorId: string; children: React.ReactNode }) {
+export function Trava({ jogadorId, children }: { jogadorId: string; children: React.ReactNode }) {
   const pro = useFamiliaPro(jogadorId);
   if (pro === null) return <p className="muted">Carregando…</p>;
   if (!pro) return <SemPro />;
