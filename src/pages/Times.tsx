@@ -397,6 +397,13 @@ export function TimeDetalhe() {
           <ConvidarAtletas time={time} categorias={cats} />
         </div>
       )}
+      {souDono && (
+        <Link to={`/times/${time.id}/retrospectiva`} className="cartao linha" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <Ic n="trofeu" t={26} />
+          <span className="cresce"><b>Retrospectiva da temporada</b><br /><span className="muted small">Números do ano com as fotos dos atletas, em PDF para as famílias</span></span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
       {souDono && time.tipo === 'tecnico' && (() => {
         const fora = d.jogadores.filter((j) => podeEditar(d, j.id) && !elenco.some((x) => x.j!.id === j.id));
         // depois que um atleta seu entra no elenco, some (as contas não se misturam)
