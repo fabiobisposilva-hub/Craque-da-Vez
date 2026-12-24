@@ -145,6 +145,16 @@ export function LancarJogo() {
   const tec = modo === 'tecnico';
   const timesDisponiveis = tec ? timesDoTecnico(d) : d.times.filter((t) =>
     (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id));
+  // Editando: só os times de quem jogou este jogo (como no Lançar), e sempre o time já salvo no jogo
+  const timesEdicao = useMemo(() => {
+    if (!jogoId) return [];
+    const salvo = d.times.find((t) => t.id === d.jogos.find((g) => g.id === jogoId)?.time_id);
+    const doJogo = d.participacoes.filter((p) => p.jogo_id === jogoId && podeEditar(d, p.jogador_id)).map((p) => p.jogador_id);
+    const quem = doJogo.length ? doJogo : ativo ? [ativo.id] : [];
+    const base = tec ? timesDoTecnico(d) : d.times.filter((t) => quem.some((jid) =>
+      (t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === jid && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, jid)));
+    return salvo && !base.some((t) => t.id === salvo.id) ? [salvo, ...base] : base;
+  }, [jogoId, d, tec, ativo]);
   // Começa no time do último jogo lançado (ou no primeiro disponível)
   const ultimoJogo = useMemo(() => {
     const ids = new Set(timesDisponiveis.map((t) => t.id));
@@ -471,7 +481,7 @@ export function LancarJogo() {
       <label className="campo">
         Nosso time
         <select id="lj-time" value={timeId} onChange={(e) => { setTimeId(e.target.value); setParts({}); }}>
-          {(jogoId ? d.times : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+          {(jogoId ? timesEdicao : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
         </select>
       </label>
       {time && detalhes && (

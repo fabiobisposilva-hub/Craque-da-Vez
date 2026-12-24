@@ -7,7 +7,7 @@ import { enviarEscudo } from '../lib/imagens';
 import { salvarEscudoTime } from '../lib/escudos';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
 import { lerJogadorAtivo, useJogadorAtivo } from '../lib/ativo';
-import { categoriaNatural, categoriasDaCarreira, todasCategorias } from '../lib/categorias';
+import { ADULTAS, categoriaNatural, categoriasDaCarreira, idadeEmAnos, todasCategorias } from '../lib/categorias';
 import { timesDoTecnico, useModo } from '../lib/modo';
 import { TrocaModo } from './PainelTecnico';
 import { buscarSeFaltar, escudoDoAdversario, escudoDoCatalogo, podeEditar, tecnicoVisivel, useDados } from '../lib/dados';
@@ -106,8 +106,8 @@ export function Times() {
 
 interface PreviaTime { nome: string; modalidade: string; cor: string | null; escudo_url: string | null; tecnico: string; categorias: string[] }
 
-function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }: {
-  jogadores: { id: string; nome: string; apelido: string }[]; onPronto: () => void; onCancelar: () => void; codigoInicial?: string;
+export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }: {
+  jogadores: { id: string; nome: string; apelido: string; data_nascimento?: string }[]; onPronto: () => void; onCancelar: () => void; codigoInicial?: string;
 }) {
   const [codigo, setCodigo] = useState(codigoInicial);
   const [escolhidos, setEscolhidos] = useState<string[]>(jogadores.length === 1 ? [jogadores[0].id] : []);
@@ -128,11 +128,16 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
     return () => { vivo = false; };
   }, [cod]);
   const nomeDe = (id: string) => { const j = jogadores.find((x) => x.id === id); return j ? j.apelido || j.nome.split(' ')[0] : ''; };
+  // Time só de adultos (Livre, Master…) com criança escolhida: pede confirmação
+  const [confirmaAdulto, setConfirmaAdulto] = useState(false);
+  const soAdultos = !!previa && previa.categorias.length > 0 && previa.categorias.every((c) => (ADULTAS as readonly string[]).includes(c));
+  const menores = soAdultos ? escolhidos.filter((id) => { const j = jogadores.find((x) => x.id === id); return j?.data_nascimento && idadeEmAnos(j.data_nascimento) < 18; }) : [];
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     if (!escolhidos.length) return setErro('Escolha quem vai entrar no time.');
     if (telefone.replace(/\D/g, '').length < 10) return setErro('Informe o telefone (WhatsApp) do responsável, com DDD.');
+    if (menores.length && !confirmaAdulto) return setErro('Confirme que ele joga neste time de adultos.');
     setSalvando(true); setErro(null);
     for (const jid of escolhidos) {
       const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
@@ -203,8 +208,14 @@ function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }
         <input type="checkbox" checked={diario} onChange={(e) => setDiario(e.target.checked)} />
         <span className="small"><b>Também autorizo o técnico a acompanhar o diário e o bem-estar</b> (como se sentiu nos jogos). Opcional, dá para mudar depois em Conta → Privacidade.</span>
       </label>
+      {menores.length > 0 && (
+        <div className="aviso small pilha" style={{ gap: 6 }}>
+          <span>⚠️ <b>{previa!.nome}</b> só tem categorias de adultos ({previa!.categorias.join(', ')}) e {menores.map(nomeDe).join(' e ')} {menores.length > 1 ? 'têm' : 'tem'} menos de 18 anos.</span>
+          <label className="aceite"><input type="checkbox" checked={confirmaAdulto} onChange={(e) => setConfirmaAdulto(e.target.checked)} /><span>Confirmo que {menores.map(nomeDe).join(' e ')} {menores.length > 1 ? 'jogam' : 'joga'} neste time</span></label>
+        </div>
+      )}
       <Erro msg={erro} />
-      <button className="btn btn-primario" disabled={salvando || previa === null}>{salvando ? 'Entrando…' : escolhidos.length ? `Colocar ${escolhidos.map(nomeDe).join(' e ')} no time` : 'Entrar no time'}</button>
+      <button className="btn btn-primario" disabled={salvando || previa === null || (menores.length > 0 && !confirmaAdulto)}>{salvando ? 'Entrando…' : escolhidos.length ? `Colocar ${escolhidos.map(nomeDe).join(' e ')} no time` : 'Entrar no time'}</button>
       <button type="button" className="link" onClick={onCancelar}>Cancelar</button>
     </form>
   );

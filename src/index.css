@@ -970,3 +970,7 @@ a.tec-atleta:active { transform: scale(.99); }
 .retro-acoes { position: sticky; bottom: 0; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; background: linear-gradient(transparent, var(--bg) 30%); }
 .retro-acoes .btn { flex: 1; min-width: 160px; }
 @media (min-width: 1024px) { .retro-previas { grid-template-columns: 1fr 1fr; } }
+.time-familia { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--border); cursor: pointer; }
+.time-familia.marcado { border-color: var(--accent); background: rgba(232, 0, 11, 0.08); }
+.time-familia.desativado { opacity: 0.6; cursor: default; }
+.time-familia input[type='radio'] { width: 18px; height: 18px; flex: none; }
