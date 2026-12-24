@@ -8,7 +8,7 @@ import { useElenco } from '../lib/elenco';
 import { AvisoAniversario, BotaoResponsavel } from './Elenco';
 import { escudoDoAdversario, useDados, type Dados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
-import { CONVERSAR, NO_JOGO, sinal, type RespostaBemEstar } from '../components/BemEstar';
+import { AVISO_DIARIO, CONVERSAR, NO_JOGO, sinal, type RespostaBemEstar } from '../components/BemEstar';
 import { chamarDe, contaNasEstatisticas, emAndamento, FASES, type Jogo } from '../lib/tipos';
 
 export { timesDoTecnico };
@@ -231,7 +231,7 @@ export function Linha({ para, children }: { para: string | null; children: React
 
 export interface EntradaAcomp extends RespostaBemEstar {
   jogo_id: string; data: string; adversario: string; gols_pro: number; gols_contra: number; resultado: 'V' | 'E' | 'D';
-  sentimento: string | null; sensacao: string | null; momento: string | null; aprendizado: string | null; melhorar: string | null;
+  sensacao: string | null; momento: string | null; aprendizado: string | null; melhorar: string | null;
 }
 interface AtletaAcomp { jogador_id: string; nome: string; categoria: string | null; entradas: EntradaAcomp[] }
 
@@ -286,7 +286,6 @@ export function AlertaConversa({ timeId, categoria }: { timeId: string; categori
 const TXT_NO_JOGO = Object.fromEntries(NO_JOGO);
 const TXT_CONVERSAR = Object.fromEntries(CONVERSAR);
 const TXT_FORA: Record<string, string> = { tudo_bem: '😄 Tudo bem', cansado: '😴 Cansado ou dormindo mal', escola: '📚 Preocupado com escola, trabalho ou estudos', casa: '😢 Triste ou preocupado com algo de casa ou pessoal' };
-const TXT_SENT: Record<string, string> = { muito_bem: '😄 Muito bem', bem: '🙂 Bem', normal: '😐 Normal', cansado: '😮‍💨 Cansado' };
 
 /** Acompanhamento do técnico: diário e bem-estar dos atletas autorizados pela família. */
 export function Acompanhamento() {
@@ -308,7 +307,8 @@ export function Acompanhamento() {
     <main className="tela">
       <Topo titulo="Acompanhamento" />
       <Seletores e={e} />
-      <p className="aviso">Respostas de “Como você está?” e o diário dos atletas cuja família autorizou. <b style={{ color: 'var(--text)' }}>Não é diagnóstico</b>: é um sinal para uma boa conversa. Se perceber algo sério, fale com a família.</p>
+      <p className="aviso">{AVISO_DIARIO}</p>
+      <p className="muted small" style={{ margin: 0 }}><b style={{ color: 'var(--text)' }}>Não é diagnóstico</b>: é um sinal para uma boa conversa. Se perceber algo sério, fale com a família.</p>
       {!a ? <p className="muted">Carregando…</p> : (
         <>
           {nomePedido && <p className="aviso">A família de <b style={{ color: 'var(--text)' }}>{chamarDe(nomePedido)}</b> ainda não liberou o diário para o técnico. Quando liberar, ele aparece aqui.</p>}
@@ -358,13 +358,12 @@ export function EntradaDoAtleta({ g, semJogo }: { g: EntradaAcomp; semJogo?: boo
       {g.fora && <p className="small" style={{ margin: 0 }}>Fora do futebol: {TXT_FORA[g.fora] ?? g.fora}</p>}
       {g.conversar && <p className="small" style={{ margin: 0 }}>Conversar: {TXT_CONVERSAR[g.conversar]}</p>}
       {g.texto && <blockquote className="acomp-texto">“{g.texto}”</blockquote>}
-      {(g.sentimento || g.sensacao || g.momento || g.aprendizado || g.melhorar) && (
+      {(g.sensacao || g.momento || g.aprendizado || g.melhorar) && (
         <div className="acomp-diario">
-          <b className="small">📔 Diário</b>
-          {g.sentimento && <p className="small">{TXT_SENT[g.sentimento] ?? g.sentimento}</p>}
+          <b className="small">📔 O que escreveu (marcou “Família e professor”)</b>
           {g.sensacao && <p className="small"><b>Na partida:</b> {g.sensacao}</p>}
           {g.momento && <p className="small"><b>Melhor momento:</b> {g.momento}</p>}
-          {g.aprendizado && <p className="small"><b>Aprendeu:</b> {g.aprendizado}</p>}
+          {g.aprendizado && <p className="small"><b>Aprendeu / quer melhorar:</b> {g.aprendizado}</p>}
           {g.melhorar && <p className="small"><b>Quer melhorar:</b> {g.melhorar}</p>}
         </div>
       )}

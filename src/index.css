@@ -964,3 +964,10 @@ a.tec-atleta:active { transform: scale(.99); }
 .time-familia.marcado { border-color: var(--accent); background: rgba(232, 0, 11, 0.08); }
 .time-familia.desativado { opacity: 0.6; cursor: default; }
 .time-familia input[type='radio'] { width: 18px; height: 18px; flex: none; }
+
+/* Diário único: bloco "fora do jogo" recolhido */
+.dj-fora { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); }
+.dj-fora > summary { cursor: pointer; font-weight: 700; list-style: none; }
+.dj-fora > summary::before { content: '＋ '; color: var(--accent); }
+.dj-fora[open] > summary::before { content: '－ '; }
+.dj-form textarea { width: 100%; }

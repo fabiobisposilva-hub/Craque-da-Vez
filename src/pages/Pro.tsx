@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EscolherImagem, Erro, Escudo, Topo, dataCurta } from '../components/Comuns';
 import { compartilharImagem } from '../lib/cartaoJogo';
 import { aparar, caixaDoAtleta, gerarCard, MODELOS_CARD } from '../lib/cardCraque';
 import { categoriaNatural, idadeEmAnos, temporadaAtual } from '../lib/categorias';
-import { PerguntasBemEstar } from '../components/BemEstar';
+import { AVISO_DIARIO, CONVERSAR, foraOpcoes, NO_JOGO } from '../components/BemEstar';
 import { escudoDoAdversario, useDados } from '../lib/dados';
 import { golsDoJogador } from '../lib/estatisticas';
 import { contaNasEstatisticas } from '../lib/tipos';
@@ -472,9 +472,13 @@ export function Conquistas() {
 
 /* ===================== Diário do atleta ===================== */
 
-type Sentimento = 'muito_bem' | 'bem' | 'normal' | 'cansado';
-const SENTIMENTOS: [Sentimento, string][] = [['muito_bem', '😄 Muito bem'], ['bem', '🙂 Bem'], ['normal', '😐 Normal'], ['cansado', '😮‍💨 Cansado']];
-interface Entrada { jogo_id: string; jogador_id: string; sentimento: Sentimento | null; sensacao: string | null; aprendizado: string | null; momento: string | null; melhorar: string | null }
+/** Resposta do formulário antigo "Como me senti?" (só aparece em registros antigos, nunca vai ao técnico). */
+const SENTIMENTO_ANTIGO: Record<string, string> = { muito_bem: '😄 Muito bem', bem: '🙂 Bem', normal: '😐 Normal', cansado: '😮‍💨 Cansado' };
+interface Entrada {
+  jogo_id: string; jogador_id: string; sentimento: string | null; sensacao: string | null; aprendizado: string | null;
+  momento: string | null; melhorar: string | null; leitores?: string | null;
+}
+interface BemEstarLinha { jogo_id: string; no_jogo: string | null; fora: string | null; conversar: string | null; texto: string | null; leitores: string | null }
 const TIPO_TXT: Record<string, string> = { amistoso: 'Amistoso', treino: 'Treino', pelada: 'Pelada', campeonato: 'Campeonato' };
 
 function CartaoDoJogo({ jogoId, jogadorId }: { jogoId: string; jogadorId: string }) {
@@ -506,30 +510,76 @@ export function DiarioJogo() {
   const nav = useNavigate();
   const d = useDados();
   const j = d.jogadores.find((x) => x.id === jogadorId);
+  const adulto = !!j && idadeEmAnos(j.data_nascimento) >= 18;
   const podeEscrever = d.papeis[jogadorId] === 'titular' || d.papeis[jogadorId] === 'responsavel';
-  const [ent, setEnt] = useState<Entrada>({ jogo_id: jogoId, jogador_id: jogadorId, sentimento: null, sensacao: '', aprendizado: '', momento: '', melhorar: '' });
+  const vazio = { no_jogo: '', fora: '', conversar: '', sensacao: '', momento: '', aprendizado: '', melhorar: '', texto: '', leitores: 'familia' };
+  const [f, setF] = useState(vazio);
+  // O que já veio do banco: campos antigos só aparecem se tiverem algo, para nada se perder ao editar.
+  const [antigo, setAntigo] = useState<{ sentimento: string | null; melhorar: boolean; texto: boolean }>({ sentimento: null, melhorar: false, texto: false });
+  const [carregado, setCarregado] = useState(false);
+  const [autorizado, setAutorizado] = useState(false);
+  const [estado, setEstado] = useState<'editando' | 'salvando' | 'salvo'>('editando');
   const [erro, setErro] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  const [salvando, setSalvando] = useState(false);
+  const enviando = useRef(false);
   const pro = useFamiliaPro(jogadorId);
 
   useEffect(() => {
     if (!pro) return;
-    supabase.from('diario').select('jogo_id, jogador_id, sentimento, sensacao, aprendizado, momento, melhorar').eq('jogo_id', jogoId).eq('jogador_id', jogadorId).maybeSingle()
-      .then(({ data }) => { if (data) setEnt({ ...(data as Entrada), sensacao: data.sensacao ?? '', aprendizado: data.aprendizado ?? '', momento: data.momento ?? '', melhorar: data.melhorar ?? '' }); });
+    let vivo = true;
+    Promise.all([
+      supabase.from('diario').select('sentimento, sensacao, aprendizado, momento, melhorar, leitores').eq('jogo_id', jogoId).eq('jogador_id', jogadorId).maybeSingle(),
+      supabase.from('bem_estar').select('no_jogo, fora, conversar, texto, leitores').eq('jogo_id', jogoId).eq('jogador_id', jogadorId).maybeSingle(),
+      supabase.rpc('bem_estar_autorizado', { j: jogadorId }),
+    ]).then(([di, be, au]) => {
+      if (!vivo) return;
+      const x = di.data, y = be.data;
+      setF({
+        no_jogo: y?.no_jogo ?? '', fora: y?.fora ?? '', conversar: y?.conversar ?? '',
+        sensacao: x?.sensacao ?? '', momento: x?.momento ?? '', aprendizado: x?.aprendizado ?? '', melhorar: x?.melhorar ?? '',
+        texto: y?.texto ?? '', leitores: x?.leitores ?? y?.leitores ?? 'familia',
+      });
+      setAntigo({ sentimento: x?.sentimento ?? null, melhorar: !!x?.melhorar, texto: !!y?.texto });
+      setAutorizado(au.data === true);
+      setCarregado(true);
+    });
+    return () => { vivo = false; };
   }, [jogoId, jogadorId, pro]);
 
   async function salvar() {
-    setSalvando(true); setErro(null); setOk(false);
-    const { error } = await supabase.from('diario').upsert({
-      jogo_id: jogoId, jogador_id: jogadorId, sentimento: ent.sentimento, sensacao: ent.sensacao?.trim() || null,
-      aprendizado: ent.aprendizado?.trim() || null, momento: ent.momento?.trim() || null, melhorar: ent.melhorar?.trim() || null, atualizado_em: new Date().toISOString(),
-    }, { onConflict: 'jogo_id,jogador_id' });
-    setSalvando(false);
-    if (error) return setErro(ehErroPro(error) ? 'Esta parte faz parte do Modo Pro.' : mensagemDeErro(error));
-    setOk(true);
-    setTimeout(() => nav(`/jogador/${jogadorId}/diario`), 600);
+    if (enviando.current) return;                       // dois toques não salvam duas vezes
+    if (!f.no_jogo) { setErro('Escolha como você se sentiu no jogo.'); return; }
+    enviando.current = true; setEstado('salvando'); setErro(null);
+    const { error } = await supabase.rpc('salvar_diario_jogo', {
+      p_jogo: jogoId, p_jogador: jogadorId, p_no_jogo: f.no_jogo, p_fora: f.fora, p_conversar: f.conversar,
+      p_sensacao: f.sensacao, p_momento: f.momento, p_aprendizado: f.aprendizado, p_melhorar: f.melhorar,
+      p_texto: f.texto, p_leitores: autorizado ? f.leitores : 'familia',
+    });
+    enviando.current = false;
+    if (error) {
+      setEstado('editando');                             // o que foi digitado continua na tela
+      setErro(`Não deu para salvar agora. O que você escreveu continua aqui: tente de novo. (${ehErroPro(error) ? 'Esta parte faz parte do Modo Pro.' : mensagemDeErro(error)})`);
+      return;
+    }
+    setEstado('salvo');
   }
+
+  const escolha = (titulo: string, campo: 'no_jogo' | 'fora' | 'conversar', opcoes: [string, string][], obrigatoria = false) => (
+    <div className="pilha" style={{ gap: 6 }}>
+      <b>{titulo}{obrigatoria && <span className="muted small"> (obrigatória)</span>}</b>
+      <div className="be-opcoes" role="group" aria-label={titulo}>
+        {opcoes.map(([v, t]) => (
+          <button key={v} type="button" disabled={!podeEscrever} aria-pressed={f[campo] === v}
+            onClick={() => setF({ ...f, [campo]: f[campo] === v && !obrigatoria ? '' : v })}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+  const texto = (titulo: string, campo: 'sensacao' | 'momento' | 'aprendizado' | 'melhorar' | 'texto', linhas: number, max: number, dica?: string) => (
+    <label className="pilha" style={{ gap: 6 }}>
+      <b>{titulo} <span className="muted small">(opcional)</span></b>
+      <textarea rows={linhas} maxLength={max} disabled={!podeEscrever} value={f[campo]} onChange={(e) => setF({ ...f, [campo]: e.target.value })} placeholder={dica} />
+    </label>
+  );
 
   return (
     <main className="tela">
@@ -537,37 +587,53 @@ export function DiarioJogo() {
       <Trava jogadorId={jogadorId}>
         <div className="pilha" style={{ gap: 14 }}>
           <div className="cartao"><CartaoDoJogo jogoId={jogoId} jogadorId={jogadorId} /></div>
-          <PerguntasBemEstar jogoId={jogoId} jogadorId={jogadorId} adulto={!!j && idadeEmAnos(j.data_nascimento) >= 18} podeEscrever={podeEscrever} />
-          <h2 className="lj-titulo">📔 Meu diário do jogo</h2>
-          <section className="cartao pilha dj-bloco">
-            <b><span aria-hidden="true">💭</span> Como me senti?</b>
-            <div className="chips" role="group" aria-label="Como me senti">
-              {SENTIMENTOS.map(([v, t]) => <button key={v} className="chip" disabled={!podeEscrever} aria-pressed={ent.sentimento === v} onClick={() => setEnt({ ...ent, sentimento: v })}>{t}</button>)}
-            </div>
-          </section>
-          <label className="cartao pilha dj-bloco">
-            <b><span aria-hidden="true">⚽</span> O que aconteceu na partida?</b>
-            <textarea rows={4} maxLength={1000} disabled={!podeEscrever} value={ent.sensacao ?? ''} onChange={(e) => setEnt({ ...ent, sensacao: e.target.value })}
-              placeholder="Conte do seu jeito: o frio na barriga antes de começar, a alegria do gol, a vontade de virar o jogo…" />
-          </label>
-          <label className="cartao pilha dj-bloco">
-            <b><span aria-hidden="true">⭐</span> Meu melhor momento</b>
-            <input maxLength={200} disabled={!podeEscrever} value={ent.momento ?? ''} onChange={(e) => setEnt({ ...ent, momento: e.target.value })} placeholder="Ex.: o drible antes do gol" />
-          </label>
-          <label className="cartao pilha dj-bloco">
-            <b><span aria-hidden="true">📘</span> O que aprendi hoje?</b>
-            <textarea rows={3} maxLength={1000} disabled={!podeEscrever} value={ent.aprendizado ?? ''} onChange={(e) => setEnt({ ...ent, aprendizado: e.target.value })} />
-          </label>
-          <label className="cartao pilha dj-bloco">
-            <b><span aria-hidden="true">🎯</span> O que posso melhorar?</b>
-            <textarea rows={3} maxLength={1000} disabled={!podeEscrever} value={ent.melhorar ?? ''} onChange={(e) => setEnt({ ...ent, melhorar: e.target.value })} placeholder="Ex.: chutar mais com a perna esquerda" />
-          </label>
-          <p className="aviso">🔒 Só a família lê o diário.</p>
-          <Erro msg={erro} />
-          {ok && <p className="small">Salvo no diário ✓</p>}
-          {podeEscrever
-            ? <button className="btn btn-primario" disabled={salvando} onClick={salvar}>{salvando ? 'Salvando…' : 'Salvar no diário'}</button>
-            : <p className="muted small">A torcida lê o diário, mas só os responsáveis escrevem.</p>}
+          {!carregado ? <p className="muted">Carregando…</p> : estado === 'salvo' ? (
+            <section className="cartao pilha be-caixa" style={{ textAlign: 'center' }}>
+              <p className="be-valeu">Salvo no diário ✓</p>
+              <p className="small" style={{ margin: 0 }}>Valeu por contar! Cuidar da cabeça também é treinar. 💪</p>
+              {f.conversar === 'professor' && (autorizado
+                ? <p className="muted small">O professor vai ver que você quer conversar.</p>
+                : <p className="aviso">Para o professor ver, a família precisa autorizar em <b>Conta → Privacidade</b>. Enquanto isso, conte para alguém da família. 💙</p>)}
+              {f.conversar === 'familia' && <p className="muted small">Sua família vai ver que você quer conversar.</p>}
+              <div className="grade-2">
+                <button type="button" className="btn btn-primario" onClick={() => nav(`/jogador/${jogadorId}/diario`)}>Ver o diário</button>
+                <button type="button" className="btn btn-fantasma" onClick={() => setEstado('editando')}>Editar</button>
+              </div>
+            </section>
+          ) : (
+            <section className="cartao pilha be-caixa dj-form" aria-label="Diário do jogo">
+              <h2 className="lj-titulo" style={{ margin: 0 }}>📔 Meu diário do jogo</h2>
+              {escolha('Como você se sentiu no jogo?', 'no_jogo', NO_JOGO, true)}
+              {antigo.sentimento && <p className="muted small" style={{ margin: 0 }}>No diário antigo você marcou: {SENTIMENTO_ANTIGO[antigo.sentimento] ?? antigo.sentimento}</p>}
+              {texto('Conte como foi a partida', 'sensacao', 4, 1000, 'Do seu jeito: o frio na barriga, a alegria do gol, a vontade de virar o jogo…')}
+              {texto('Meu melhor momento', 'momento', 2, 200, 'Ex.: o drible antes do gol')}
+              {texto('O que aprendi ou posso melhorar?', 'aprendizado', 3, 1000, 'Ex.: aprendi a tocar de primeira; quero chutar mais com a esquerda')}
+              {antigo.melhorar && texto('O que posso melhorar? (escrito antes)', 'melhorar', 2, 1000)}
+              {antigo.texto && texto('Quer contar mais alguma coisa? (escrito antes)', 'texto', 2, 1000)}
+              <details className="dj-fora" open={!!(f.fora || f.conversar) || undefined}>
+                <summary>Quer falar de algo fora do jogo?</summary>
+                <div className="pilha" style={{ gap: 12, marginTop: 10 }}>
+                  {escolha('E fora do futebol, como você está?', 'fora', foraOpcoes(adulto))}
+                  {escolha('Quer conversar com alguém?', 'conversar', CONVERSAR)}
+                </div>
+              </details>
+              {autorizado && (
+                <div className="pilha" style={{ gap: 6 }}>
+                  <b>Quem pode ler o que escrevi?</b>
+                  <div className="chips" role="group" aria-label="Quem pode ler o que escrevi">
+                    <button type="button" className="chip" disabled={!podeEscrever} aria-pressed={f.leitores !== 'familia_professor'} onClick={() => setF({ ...f, leitores: 'familia' })}>Só família</button>
+                    <button type="button" className="chip" disabled={!podeEscrever} aria-pressed={f.leitores === 'familia_professor'} onClick={() => setF({ ...f, leitores: 'familia_professor' })}>Família e professor</button>
+                  </div>
+                </div>
+              )}
+              <p className="aviso" style={{ margin: 0 }}>{AVISO_DIARIO}</p>
+              <p className="muted small" style={{ margin: 0 }}>Não é avaliação nem diagnóstico: é só para cuidar de você.</p>
+              <Erro msg={erro} />
+              {podeEscrever
+                ? <button type="button" className="btn btn-primario" disabled={estado === 'salvando'} onClick={salvar}>{estado === 'salvando' ? 'Salvando…' : 'Salvar'}</button>
+                : <p className="muted small">A família lê o diário, mas só os responsáveis escrevem.</p>}
+            </section>
+          )}
         </div>
       </Trava>
     </main>
@@ -579,13 +645,16 @@ export function DiarioLista() {
   const d = useDados();
   const j = d.jogadores.find((x) => x.id === id);
   const [entradas, setEntradas] = useState<Entrada[] | null>(null);
+  const [bem, setBem] = useState<BemEstarLinha[]>([]);
   const pro = useFamiliaPro(id);
   const podeEscrever = d.papeis[id] === 'titular' || d.papeis[id] === 'responsavel';
 
   useEffect(() => {
     if (!pro) return;
-    supabase.from('diario').select('jogo_id, jogador_id, sentimento, sensacao, aprendizado, momento, melhorar').eq('jogador_id', id)
-      .then(({ data }) => setEntradas((data ?? []) as Entrada[]));
+    Promise.all([
+      supabase.from('diario').select('jogo_id, jogador_id, sentimento, sensacao, aprendizado, momento, melhorar, leitores').eq('jogador_id', id),
+      supabase.from('bem_estar').select('jogo_id, no_jogo, fora, conversar, texto, leitores').eq('jogador_id', id),
+    ]).then(([di, be]) => { setEntradas((di.data ?? []) as Entrada[]); setBem((be.data ?? []) as BemEstarLinha[]); });
   }, [id, pro]);
 
   const jogos = useMemo(() => {
@@ -593,27 +662,31 @@ export function DiarioLista() {
     return d.jogos.filter((g) => ids.has(g.id) && new Date(g.data_hora) <= new Date() && !g.substituido_por);
   }, [d.jogos, d.participacoes, id]);
   const porJogo = new Map((entradas ?? []).map((e) => [e.jogo_id, e]));
-  const SENT = Object.fromEntries(SENTIMENTOS);
+  const bemPorJogo = new Map(bem.map((b) => [b.jogo_id, b]));
+  const NO = Object.fromEntries(NO_JOGO);
 
   return (
     <main className="tela">
       <Topo titulo={`Diário${j ? ` de ${j.apelido}` : ''}`} />
       <Trava jogadorId={id}>
         <div className="pilha" style={{ gap: 10 }}>
-          <p className="aviso">🔒 Só a família lê o diário.</p>
+          <p className="aviso">{AVISO_DIARIO}</p>
           {!entradas ? <p className="muted">Carregando…</p> : !jogos.length ? <p className="muted">Nenhum jogo ainda.</p> : jogos.map((g) => {
             const e = porJogo.get(g.id);
-            if (!e && !podeEscrever) return null;
+            const b = bemPorJogo.get(g.id);
+            if (!e && !b && !podeEscrever) return null;
             return (
               <Link key={g.id} to={`/jogo/${g.id}/diario/${id}`} className="cartao pilha" style={{ gap: 6, color: 'inherit', textDecoration: 'none' }}>
                 <CartaoDoJogo jogoId={g.id} jogadorId={id} />
-                {e ? (
+                {e || b ? (
                   <>
-                    {e.sentimento && <p className="small">{SENT[e.sentimento]}</p>}
-                    {e.sensacao && <p className="small"><b>Na partida:</b> {e.sensacao}</p>}
-                    {e.momento && <p className="small"><b>Momento:</b> {e.momento}</p>}
-                    {e.aprendizado && <p className="small muted">{e.aprendizado}</p>}
-                    {e.melhorar && <p className="small"><b>Melhorar:</b> {e.melhorar}</p>}
+                    {b?.no_jogo ? <p className="small">{NO[b.no_jogo] ?? b.no_jogo}</p> : e?.sentimento && <p className="small">{SENTIMENTO_ANTIGO[e.sentimento] ?? e.sentimento}</p>}
+                    {e?.sensacao && <p className="small"><b>Na partida:</b> {e.sensacao}</p>}
+                    {e?.momento && <p className="small"><b>Melhor momento:</b> {e.momento}</p>}
+                    {e?.aprendizado && <p className="small"><b>Aprendi / posso melhorar:</b> {e.aprendizado}</p>}
+                    {e?.melhorar && <p className="small"><b>Melhorar:</b> {e.melhorar}</p>}
+                    {b?.texto && <p className="small"><b>Contou:</b> {b.texto}</p>}
+                    <p className="muted small" style={{ margin: 0 }}>{(e?.leitores ?? b?.leitores) === 'familia_professor' ? '👀 Família e professor' : '🔒 Só família'}</p>
                   </>
                 ) : <p className="muted small">Escrever no diário →</p>}
               </Link>

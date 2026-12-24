@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Erro, Topo } from '../components/Comuns';
 import { escolhasVazias, TermoMenor, VIS_OPCOES, type EscolhasTermo } from '../components/TermoMenor';
 import { idadeEmAnos } from '../lib/categorias';
+import { AVISO_DIARIO } from '../components/BemEstar';
 import { podeEditar, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { VERSAO_TERMOS, type Jogador, type Visibilidade } from '../lib/tipos';
@@ -183,9 +184,10 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
       )}
 
       <span className="selo">Diário e bem-estar</span>
+      <p className="muted small" style={{ margin: 0 }}>{AVISO_DIARIO}</p>
       <label className="aceite">
         <input type="checkbox" checked={bemEstarOk} onChange={async (e) => { await reg(j.id, 'bem_estar_tecnico', e.target.checked ? 'aceito' : 'revogado'); onMudou(); }} />
-        <span>Autorizo o técnico do time de {j.apelido} a acompanhar o diário e as respostas de “Como você está?” depois dos jogos. O texto livre só aparece para ele quando {j.apelido} escolher “Família e professor”. Não é diagnóstico: serve para cuidar do atleta. Pode retirar quando quiser.</span>
+        <span>Autorizo o técnico do time de {j.apelido} a ver como {j.apelido} se sentiu nos jogos e as respostas de “fora do jogo”. O que {j.apelido} escrever só aparece para ele quando marcar “Família e professor”. Não é diagnóstico: serve para cuidar do atleta. Desmarcar retira na hora, para todos os responsáveis.</span>
       </label>
 
       {titular && (excluindo ? (
