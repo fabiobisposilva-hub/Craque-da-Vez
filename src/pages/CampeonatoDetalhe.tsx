@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { CompartilharArte } from '../components/CompartilharArte';
 import { gerarArteCampeao, type Colocacao } from '../lib/artes';
 import { linksDasFotos } from '../lib/imagens';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { usePremios } from '../lib/premios';
 import { Erro, Escudo, Topo } from '../components/Comuns';
@@ -19,6 +19,9 @@ export function CampeonatoDetalhe() {
   const { premios, recarregar } = usePremios();
   const [novo, setNovo] = useState<{ jogador: string; tipos: TipoPremio[]; descricao: string } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const nav = useNavigate();
+  const [excluindo, setExcluindo] = useState(false);
+  const [apagando, setApagando] = useState(false);
   // foto do troféu deste campeonato (se a família guardou), para sugerir na arte
   const [fotosTrofeu, setFotosTrofeu] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -59,6 +62,8 @@ export function CampeonatoDetalhe() {
   const premiosDaqui = premios.filter((p) => p.campeonato_id === c.id);
   const doTecnico = time?.tipo === 'tecnico';
   const souTecnico = doTecnico && time?.dono_id === d.meuId;
+  const podeExcluirCamp = doTecnico ? souTecnico
+    : time?.dono_id === d.meuId || d.vinculos.some((x) => x.time_id === c.time_id && x.status === 'ativo' && podeEditar(d, x.jogador_id));
   // Time do técnico: só ele registra prêmios (para o elenco); time da família: os responsáveis
   const editaveis = d.jogadores.filter((j) => (doTecnico ? souTecnico : podeEditar(d, j.id)) && (nums.has(j.id) || d.vinculos.some((v) => v.jogador_id === j.id && v.time_id === c.time_id)));
 
@@ -200,6 +205,33 @@ export function CampeonatoDetalhe() {
       {jogos.length === 0 && <p className="muted small" style={{ textAlign: 'center' }}>Nenhum jogo lançado neste campeonato ainda.</p>}
 
       <Link to={`/times/${c.time_id}`} className="btn btn-fantasma">Ver todos os jogos do time</Link>
+
+      {podeExcluirCamp && (excluindo ? (
+        <section className="aviso pilha" aria-label="Excluir campeonato">
+          <b style={{ color: 'var(--text)' }}>Excluir “{c.nome} {c.temporada}”?</b>
+          <span>
+            {jogos.length
+              ? <>{jogos.length} jogo{jogos.length === 1 ? ' usa' : 's usam'} este campeonato. {jogos.length === 1 ? 'Ele continua' : 'Eles continuam'} no app como amistoso{jogos.length === 1 ? '' : 's'}, com placar e gols.</>
+              : <>Nenhum jogo usa este campeonato.</>}
+            {premiosDaqui.length > 0 && <> {premiosDaqui.length} prêmio{premiosDaqui.length === 1 ? ' individual' : 's individuais'} deste campeonato ({premiosDaqui.map((x) => nomePremio(x)).join(', ')}) {premiosDaqui.length === 1 ? 'será apagado' : 'serão apagados'}.</>}
+            {['campeao', 'vice', 'terceiro'].includes(c.situacao) && <> A colocação ({SITUACOES[c.situacao]}) sai da Sala das vitórias.</>}
+            {' '}Não dá para desfazer.
+          </span>
+          <div className="grade-2">
+            <button type="button" className="btn btn-primario btn-pequeno" style={{ width: '100%' }} disabled={apagando} onClick={async () => {
+              setApagando(true); setErro(null);
+              const { error } = await supabase.rpc('excluir_campeonato', { p_id: c.id });
+              setApagando(false);
+              if (error) return setErro(mensagemDeErro(error));
+              await d.recarregar();
+              nav(`/times/${c.time_id}`, { replace: true });
+            }}>{apagando ? 'Excluindo…' : 'Sim, excluir'}</button>
+            <button type="button" className="btn btn-fantasma btn-pequeno" style={{ width: '100%' }} onClick={() => setExcluindo(false)}>Cancelar</button>
+          </div>
+        </section>
+      ) : (
+        <button type="button" className="link small" style={{ alignSelf: 'center' }} onClick={() => setExcluindo(true)}>Excluir este campeonato</button>
+      ))}
     </main>
   );
 }

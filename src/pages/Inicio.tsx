@@ -5,7 +5,7 @@ import { QuemEuSigo } from '../components/Seguidores';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Avatar, Escudo, Rodape } from '../components/Comuns';
+import { Avatar, Escudo } from '../components/Comuns';
 import { dataDoJogo, ehFuturo } from '../components/Confronto';
 import { Logo } from '../components/Logo';
 import { categoriaNatural, idadeEmAnos } from '../lib/categorias';
@@ -93,8 +93,7 @@ export function Inicio() {
 
   return (
     <main className="tela">
-      <div className="marca-dagua" aria-hidden="true" />
-      <Logo />
+      <div className="inicio-logo"><Logo compacto /></div>
 
       {avisos}
       {d.erro && <div className="erro">{d.erro}</div>}
@@ -135,7 +134,6 @@ export function Inicio() {
       {d.jogadores.length > 0 && (
         <Link to="/jogador/novo" className="btn btn-fantasma">+ Cadastrar outro jogador</Link>
       )}
-      <Rodape />
     </main>
   );
 }

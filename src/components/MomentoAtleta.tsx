@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { dataCurta, Escudo } from './Comuns';
 import { golsDoJogador, resumir, type Linha } from '../lib/estatisticas';
 import { supabase } from '../lib/supabase';
-import { contaNasEstatisticas, type Campeonato, type Time } from '../lib/tipos';
+import { contaNasEstatisticas, textoPenaltis, type Campeonato, type Time } from '../lib/tipos';
 
 /**
  * Resumo do atleta contado como "momento": fase atual, último jogo (com o diário),
@@ -98,7 +98,7 @@ export function MomentoAtleta({ jogadorId, nascimento, linhas, times, campeonato
         <div className="fase-bolas">
           {fase.map((l) => (
             <Link key={l.jogo.id} to={`/jogo/${l.jogo.id}`} className={'fase-bola r-' + l.jogo.resultado + (l.part.craque_do_jogo ? ' craque' : '')}
-              aria-label={`${dataCurta(l.jogo.data_hora)}: ${l.jogo.gols_pro} a ${l.jogo.gols_contra} contra ${l.jogo.adversario}`}>
+              aria-label={`${dataCurta(l.jogo.data_hora)}: ${l.jogo.gols_pro} a ${l.jogo.gols_contra}${textoPenaltis(l.jogo)} contra ${l.jogo.adversario}`}>
               {goleiro ? (l.part.defesas ?? '·') : golsDoJogador(l.jogo, l.part)}
               {l.part.craque_do_jogo && <s aria-hidden="true">★</s>}
             </Link>
@@ -112,7 +112,10 @@ export function MomentoAtleta({ jogadorId, nascimento, linhas, times, campeonato
         <div className="pn-topo"><span className="pn-rotulo">Último jogo · {dataCurta(u.jogo.data_hora)}{u.jogo.tipo === 'campeonato' ? ' · Campeonato' : ''}</span><span className="selo-res">{resU}</span></div>
         <div className="uj-placar">
           <span className="uj-time"><Escudo nome={tU?.nome ?? ''} url={tU?.escudo_url} cor={tU?.cor} tamanho={44} /><small>{tU?.nome}</small></span>
-          <b>{u.jogo.gols_pro} <em>×</em> {u.jogo.gols_contra}</b>
+          <span style={{ display: 'grid', justifyItems: 'center', gap: 2 }}>
+            <b>{u.jogo.gols_pro} <em>×</em> {u.jogo.gols_contra}</b>
+            {textoPenaltis(u.jogo) && <span className="penaltis-mini">{textoPenaltis(u.jogo).trim()}</span>}
+          </span>
           <span className="uj-time"><Escudo nome={u.jogo.adversario} url={escudoAdversario(u.jogo.adversario)} tamanho={44} /><small>{u.jogo.adversario}</small></span>
         </div>
         {(gU > 0 || u.part.assistencias > 0 || u.part.craque_do_jogo || (goleiro && (u.part.defesas ?? 0) > 0)) && (

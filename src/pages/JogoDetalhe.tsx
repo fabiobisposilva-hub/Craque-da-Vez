@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { useFamiliaPro } from '../lib/pro';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { compartilharImagem } from '../lib/cartaoJogo';
-import { Avatar, Erro, Escudo, EscolherImagem, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
-import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
+import { Avatar, Erro, Escudo, Resultado, SeloDecisivo, TipoJogo, Topo } from '../components/Comuns';
 import { CartazDoJogo } from '../components/CartazDoJogo';
 import { DiarioDoTimeNoJogo } from './PainelTecnico';
 import { VerEscalacao } from '../components/Escalacao';
@@ -15,7 +14,7 @@ import { golsNaDisputa } from '../lib/estatisticas';
 import { ehFuturo, SeloAgendado } from '../components/Confronto';
 import { buscarSeFaltar, escudoDoAdversario, useDados } from '../lib/dados';
 import { mensagemDeErro, supabase } from '../lib/supabase';
-import { agregado, chamarDe, emAndamento, FASES, NOME_CONFRONTO } from '../lib/tipos';
+import { agregado, chamarDe, emAndamento, NOME_CONFRONTO } from '../lib/tipos';
 
 export function JogoDetalhe() {
   const { id } = useParams();
@@ -24,7 +23,6 @@ export function JogoDetalhe() {
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState(false);
-  const [enviando, setEnviando] = useState<'' | 'time' | 'adv'>('');
   const inter = useInteracoes(id);
   const novo = new URLSearchParams(useLocation().search).has('novo');
   const [gerando, setGerando] = useState(false);
@@ -34,20 +32,6 @@ export function JogoDetalhe() {
     Promise.all([supabase.rpc('pode_editar_jogo', { g: id }), supabase.rpc('pode_excluir_jogo', { g: id })])
       .then(([a, b]) => setPermissao({ editar: a.data === true, excluir: b.data === true }));
   }, [id]);
-
-  async function trocarEscudo(qual: 'time' | 'adv', arq: File, timeId: string, adversario: string) {
-    setEnviando(qual);
-    setErro(null);
-    try {
-      if (qual === 'time') await salvarEscudoTime(timeId, arq);
-      else await salvarEscudoAdversario(d.adversarios, d.meuId, adversario, arq);
-      await d.recarregar();
-    } catch (e) {
-      setErro(mensagemDeErro(e));
-    } finally {
-      setEnviando('');
-    }
-  }
 
   if (d.carregando) return <main className="tela" aria-busy="true" />;
   const jogo = d.jogos.find((g) => g.id === id);
@@ -66,7 +50,6 @@ export function JogoDetalhe() {
   const podeAlterar = permissao.editar || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
   const podeExcluir = permissao.excluir || jogo.lancado_por === d.meuId || time?.dono_id === d.meuId;
   const data = new Date(jogo.data_hora);
-  const fase = FASES.find(([k]) => k === jogo.fase)?.[1];
 
   async function excluir() {
     setExcluindo(true);
@@ -95,11 +78,6 @@ export function JogoDetalhe() {
           <div className="pilha" style={{ alignItems: 'center', gap: 6 }}>
             <Escudo nome={time?.nome ?? '?'} url={time?.escudo_url} cor={time?.cor} tamanho={56} />
             <p className="small" style={{ fontWeight: 700 }}>{time?.nome}</p>
-            {time && time.dono_id === d.meuId && (
-              <EscolherImagem id="esc-time" className="link small" desativado={!!enviando} onArquivo={(f) => trocarEscudo('time', f, time.id, jogo.adversario)}>
-                {enviando === 'time' ? 'Enviando…' : time.escudo_url ? 'Trocar escudo' : '+ Escudo'}
-              </EscolherImagem>
-            )}
           </div>
           <div className="pilha" style={{ alignItems: 'center', gap: 4 }}>
             {ehFuturo(jogo) ? (
@@ -117,9 +95,6 @@ export function JogoDetalhe() {
           <div className="pilha" style={{ alignItems: 'center', gap: 6 }}>
             <Escudo nome={jogo.adversario} url={escudoDoAdversario(d, jogo.adversario)} tamanho={56} />
             <p className="small" style={{ fontWeight: 700 }}>{jogo.adversario}</p>
-            <EscolherImagem id="esc-adv" className="link small" desativado={!!enviando} onArquivo={(f) => trocarEscudo('adv', f, jogo.time_id, jogo.adversario)}>
-              {enviando === 'adv' ? 'Enviando…' : escudoDoAdversario(d, jogo.adversario) ? 'Trocar escudo' : '+ Escudo'}
-            </EscolherImagem>
           </div>
         </div>
         <div style={{ textAlign: 'center' }}><TipoJogo jogo={jogo} campeonato={camp} /></div>
@@ -127,7 +102,7 @@ export function JogoDetalhe() {
           {data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} ·{' '}
           {data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
           <br />
-          {jogo.categoria} · {camp ? `${camp.nome} ${camp.temporada}${fase ? ` · ${fase}` : ''}` : jogo.tipo === 'treino' ? 'Treino' : jogo.tipo === 'pelada' ? 'Pelada' : 'Amistoso'}
+          {jogo.categoria}{camp ? ` · temporada ${camp.temporada}` : ''}
           {jogo.casa_fora && ` · ${jogo.casa_fora === 'casa' ? 'em casa' : 'fora'}`}
         </p>
         {jogo.confronto && jogo.confronto !== 'unico' && (() => {

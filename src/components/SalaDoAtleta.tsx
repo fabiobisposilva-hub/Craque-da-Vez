@@ -8,7 +8,7 @@ import { golsDoJogador, type Linha } from '../lib/estatisticas';
 import { CompartilharArte } from './CompartilharArte';
 import { EditorFotosTitulo, estiloAjuste, lerAjuste, type ResultadoFotos } from './FotosTitulo';
 import { gerarArteCampeao, type Colocacao } from '../lib/artes';
-import { iconeDoPremio, nomePremio, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
+import { iconeDoPremio, nomePremio, textoPenaltis, type Campeonato, type Premio, type TemporadaAntiga } from '../lib/tipos';
 
 type Foto = { chave: string; caminho: string; ajuste?: unknown };
 
@@ -187,12 +187,12 @@ export function SalaDoAtleta({ jogadorId, apelido, campeonatos, premios, linhas,
       {craques.length > 0 && (
         <button type="button" className="pn-caixa vit-craque" onClick={() => setVerCraque(!verCraque)}>
           <b className="pn-grande">{craques.length}×</b>
-          <span className="cresce"><b>Craque da partida</b><br /><span className="pn-rotulo">Último: {craques[0].jogo.gols_pro} × {craques[0].jogo.gols_contra} {craques[0].jogo.adversario}</span></span>
+          <span className="cresce"><b>Craque da partida</b><br /><span className="pn-rotulo">Último: {craques[0].jogo.gols_pro} × {craques[0].jogo.gols_contra}{textoPenaltis(craques[0].jogo)} {craques[0].jogo.adversario}</span></span>
           <span className="pn-rotulo">{verCraque ? 'fechar' : 'ver ›'}</span>
         </button>
       )}
       {verCraque && craques.map((l) => (
-        <Link key={l.jogo.id} to={`/jogo/${l.jogo.id}`} className="muted small premio-jogo">{dataCurta(l.jogo.data_hora)} · {l.jogo.gols_pro}×{l.jogo.gols_contra} {l.jogo.adversario}</Link>
+        <Link key={l.jogo.id} to={`/jogo/${l.jogo.id}`} className="muted small premio-jogo">{dataCurta(l.jogo.data_hora)} · {l.jogo.gols_pro}×{l.jogo.gols_contra}{textoPenaltis(l.jogo)} {l.jogo.adversario}</Link>
       ))}
 
       {premios.length > 0 && (
