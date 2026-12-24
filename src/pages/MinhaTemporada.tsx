@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Escudo, Topo } from '../components/Comuns';
+import { Trava } from './Pro';
 import { Ic } from '../components/Icone';
 import { podeEditar, useDados } from '../lib/dados';
 import { supabase } from '../lib/supabase';
@@ -17,8 +18,13 @@ function Numero({ v, rotulo, antes, ano }: { v: number; rotulo: string; antes?: 
   return <div><b>{v}</b><span>{rotulo}</span>{dif && <small className={dif.startsWith('+') ? 'sobe' : dif === '=' ? '' : 'desce'}>{dif === '=' ? 'igual' : dif} vs {ano - 1}</small>}</div>;
 }
 
-/** Minha temporada (modo jogador): o ano do atleta, com a mesma conta da aba Estatística. Só a família que cuida dele vê. */
+/** Minha temporada (modo jogador, recurso Pro): o ano do atleta, com a mesma conta da aba Estatística. Só a família que cuida dele vê. */
 export function MinhaTemporada() {
+  const { id = '' } = useParams();
+  return <main className="tela mt"><Topo titulo="Minha temporada" /><Trava jogadorId={id}><ConteudoTemporada /></Trava></main>;
+}
+
+function ConteudoTemporada() {
   const { id = '' } = useParams();
   const d = useDados();
   const nav = useNavigate();
@@ -40,8 +46,8 @@ export function MinhaTemporada() {
     supabase.from('diario').select('jogo_id, momento, sensacao, aprendizado').eq('jogador_id', id).then(({ data }) => setDiario((data ?? []) as Entrada[]));
   }, [id, familia]);
 
-  if (d.carregando) return <main className="tela" aria-busy="true" />;
-  if (!jogador || !familia) return <main className="tela"><Topo titulo="Minha temporada" /><p className="aviso">A temporada do atleta fica só com a família que cuida dele.</p></main>;
+  if (d.carregando) return <p className="muted">Carregando…</p>;
+  if (!jogador || !familia) return <p className="aviso">A temporada do atleta fica só com a família que cuida dele.</p>;
   if (!tp) return null;
   const { r, anterior } = tp;
   const jogoDe = (jid: string) => tp.linhas.find((l) => l.jogo.id === jid)?.jogo;
@@ -55,8 +61,7 @@ export function MinhaTemporada() {
   const alternar = (k: string) => setMarcados((m) => (m.includes(k) ? m.filter((x) => x !== k) : m.length >= 3 ? m : [...m, k]));
 
   return (
-    <main className="tela mt">
-      <Topo titulo="Minha temporada" />
+    <>
       <div className="linha" style={{ gap: 10 }}>
         <span className="cresce"><b>{chamarDe(jogador)}</b><span className="muted small" style={{ display: 'block' }}>O ano em números, com a mesma conta da aba Estatística.</span></span>
       </div>
@@ -135,6 +140,6 @@ export function MinhaTemporada() {
         </button>
         <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>Você vê todas as páginas antes de compartilhar.</p>
       </>}
-    </main>
+    </>
   );
 }

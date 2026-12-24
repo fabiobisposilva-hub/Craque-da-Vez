@@ -168,8 +168,10 @@ export function LancarJogo() {
   const ativo = meusJogadores.find((j) => j.id === ativoId);
   const [modo] = useModo(d);
   const tec = modo === 'tecnico';
-  const timesDisponiveis = tec ? timesDoTecnico(d) : d.times.filter((t) =>
-    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id));
+  // times em que o atleta já encerrou o período ("Jogou até") não aparecem para marcar jogo novo
+  const encerrado = (tid: string) => !!ativo && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === tid && !!v.fim);
+  const timesDisponiveis = tec ? timesDoTecnico(d) : d.times.filter((t) => !encerrado(t.id) && (
+    (ativo && t.tipo !== 'tecnico' && d.vinculos.some((v) => v.jogador_id === ativo.id && v.time_id === t.id && v.status === 'ativo')) || tecnicoVisivel(d, t, ativo?.id)));
   // Editando: só os times de quem jogou este jogo (como no Lançar), e sempre o time já salvo no jogo
   const timesEdicao = useMemo(() => {
     if (!jogoId) return [];
