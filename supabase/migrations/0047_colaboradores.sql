@@ -162,7 +162,7 @@ end $$;
 do $$
 declare d text;
 begin
-  select pg_get_functiondef(p.oid) into d from pg_proc p where p.proname = 'editar_jogo' and p.pronamespace = 'public'::regnamespace;
+  select replace(pg_get_functiondef(p.oid), chr(13), '') into d from pg_proc p where p.proname = 'editar_jogo' and p.pronamespace = 'public'::regnamespace;
   d := replace(d, '  v_tecnico boolean;', '  v_tecnico boolean;' || chr(10) || '  v_antes jsonb;');
   d := replace(d, '  -- Refaz as participações', '  v_antes := (select jsonb_agg(to_jsonb(x) order by x.jogador_id) from jogo_participacoes x where x.jogo_id = g.id);' || chr(10) || '  -- Refaz as participações');
   d := replace(d, '  return g.id;' || chr(10) || 'end',
