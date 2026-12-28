@@ -555,6 +555,14 @@ export function LancarJogo() {
           <CampoAdversario valor={adversario} onChange={setAdversario}
             comEscudo={[...d.catalogo, ...d.adversarios.filter((a) => a.escudo_url).map((a) => ({ nome: a.nome, escudo_url: a.escudo_url! }))]} />
         </label>
+        {adversario.trim() && (
+          <div className="linha">
+            <Escudo nome={adversario} url={escudoDoAdversario(d, adversario)} tamanho={40} />
+            <EscolherImagem id="escudo-adv" desativado={enviandoEscudo} onArquivo={trocarEscudoAdversario}>
+              {enviandoEscudo ? 'Enviando…' : escudoDoAdversario(d, adversario) ? 'Trocar escudo do adversário' : '+ Escudo do adversário'}
+            </EscolherImagem>
+          </div>
+        )}
         <label className="campo">
           Data e horário
           <input id="lj-data" type="datetime-local" value={dataHora} onChange={(e) => { setDataHora(e.target.value); setAvisoAno(null); }} />
@@ -698,7 +706,7 @@ export function LancarJogo() {
 
         {podeEscudo && time && (
           <div className="pilha" style={{ gap: 8 }}>
-            <span className="selo">Escudos</span>
+            <span className="selo">Escudo do nosso time</span>
             <div className="linha">
               <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={40} />
               {time.dono_id === d.meuId ? (
@@ -708,14 +716,6 @@ export function LancarJogo() {
                 }}>{enviandoEscudo ? 'Enviando…' : time.escudo_url ? 'Trocar escudo do nosso time' : '+ Escudo do nosso time'}</EscolherImagem>
               ) : <span className="muted small">Escudo cadastrado pelo técnico</span>}
             </div>
-            {adversario.trim() && (
-              <div className="linha">
-                <Escudo nome={adversario} url={escudoDoAdversario(d, adversario)} tamanho={40} />
-                <EscolherImagem id="escudo-adv" desativado={enviandoEscudo} onArquivo={trocarEscudoAdversario}>
-                  {enviandoEscudo ? 'Enviando…' : escudoDoAdversario(d, adversario) ? 'Trocar escudo do adversário' : '+ Escudo do adversário'}
-                </EscolherImagem>
-              </div>
-            )}
           </div>
         )}
       </Bloco>
