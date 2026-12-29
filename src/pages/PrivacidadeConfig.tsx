@@ -136,8 +136,8 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
   async function excluir() {
     setErro(null);
     // apaga as fotos do atleta antes (pasta privada)
-    const { data: arqs } = await supabase.storage.from('fotos').list(j.id, { limit: 1000 });
-    if (arqs?.length) await supabase.storage.from('fotos').remove(arqs.map((a) => `${j.id}/${a.name}`));
+    const falta = await apagarPasta('fotos', j.id);
+    if (falta) return setErro('Não consegui apagar todas as fotos agora. Confira a internet e tente de novo.');
     const { error } = await supabase.rpc('excluir_jogador', { p_jogador: j.id });
     if (error) return setErro(mensagemDeErro(error));
     onMudou();
@@ -208,6 +208,19 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
   );
 }
 
+/** Apaga todos os arquivos de uma pasta, de 100 em 100, antes de excluir o atleta ou a conta (F11).
+ *  Devolve true se ainda sobrou arquivo (aí a exclusão para, para não deixar foto esquecida). */
+async function apagarPasta(balde: string, pasta: string): Promise<boolean> {
+  for (let volta = 0; volta < 50; volta++) {
+    const { data, error } = await supabase.storage.from(balde).list(pasta, { limit: 100 });
+    if (error) return true;
+    if (!data?.length) return false;
+    const { error: e2 } = await supabase.storage.from(balde).remove(data.map((a) => `${pasta}/${a.name}`));
+    if (e2) return true;
+  }
+  return true;
+}
+
 function ExcluirConta({ d, setErro }: { d: ReturnType<typeof useDados>; setErro: (e: string | null) => void }) {
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
@@ -218,13 +231,9 @@ function ExcluirConta({ d, setErro }: { d: ReturnType<typeof useDados>; setErro:
     try {
       // fotos dos atletas que eu cadastrei e meus papéis de parede
       for (const j of d.jogadores.filter((x) => d.papeis[x.id] === 'titular')) {
-        const { data } = await supabase.storage.from('fotos').list(j.id, { limit: 1000 });
-        if (data?.length) await supabase.storage.from('fotos').remove(data.map((a) => `${j.id}/${a.name}`));
+        if (await apagarPasta('fotos', j.id)) throw new Error('Não consegui apagar todas as fotos agora. Confira a internet e tente de novo.');
       }
-      if (d.meuId) {
-        const { data } = await supabase.storage.from('papeis').list(d.meuId, { limit: 1000 });
-        if (data?.length) await supabase.storage.from('papeis').remove(data.map((a) => `${d.meuId}/${a.name}`));
-      }
+      if (d.meuId && (await apagarPasta('papeis', d.meuId))) throw new Error('Não consegui apagar todas as fotos agora. Confira a internet e tente de novo.');
       const { error } = await supabase.rpc('excluir_minha_conta');
       if (error) throw error;
       await supabase.auth.signOut();

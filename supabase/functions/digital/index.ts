@@ -88,6 +88,6 @@ Deno.serve(async (req) => {
     return erro('Ação desconhecida.');
   } catch (e) {
     console.error(e);
-    return json({ erro: 'Não deu certo agora. Tente de novo ou entre com e-mail e senha.', detalhe: String((e as Error)?.message ?? e).slice(0, 200) }, 500);
+    return json({ erro: 'Não deu certo agora. Tente de novo ou entre com e-mail e senha.' }, 500);
   }
 });
