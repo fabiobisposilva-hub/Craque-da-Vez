@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Ic } from './Icone';
 import { avisosLigados, avisosSuportados, desligarAvisos, ligarAvisos } from '../lib/avisos';
 import { digitalLigada, temDigital } from '../lib/digital';
+import { ligarSomAbertura, somAberturaLigado } from '../lib/somAbertura';
 
 const DISPENSA = 'craque:avisos-dispensado';
 const dispensado = () => { try { return localStorage.getItem(DISPENSA) === '1'; } catch { return false; } };
@@ -48,6 +49,19 @@ export function ConfigAvisos() {
         ? <button className="btn btn-contorno" onClick={async () => { await desligarAvisos(); setLigado(false); setMsg('Avisos desligados.'); }}>Desligar avisos</button>
         : <button className="btn btn-primario" onClick={async () => { try { await ligarAvisos(); setLigado(true); setMsg('Avisos ligados.'); } catch (e) { setMsg((e as Error).message); } }}>Ligar avisos</button>}
       {msg && <p className="small">{msg}</p>}
+    </section>
+  );
+}
+
+/** Som da torcida ao tocar na abertura do app (fica guardado neste aparelho). */
+export function ConfigSomAbertura() {
+  const [ligado, setLigado] = useState(somAberturaLigado);
+  return (
+    <section className="cartao pilha" style={{ gap: 6 }}>
+      <label className="aceite">
+        <input type="checkbox" checked={ligado} onChange={(e) => { ligarSomAbertura(e.target.checked); setLigado(e.target.checked); }} />
+        <span><b>Som da torcida na abertura</b>: ao tocar na tela de abertura, a torcida comemora. Vale para este aparelho.</span>
+      </label>
     </section>
   );
 }
