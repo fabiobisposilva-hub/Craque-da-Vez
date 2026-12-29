@@ -106,6 +106,8 @@ export function Times() {
 
 interface PreviaTime { nome: string; modalidade: string; cor: string | null; escudo_url: string | null; tecnico: string; categorias: string[] }
 
+const CODIGO_NAO_ACHADO = 'Código de time não encontrado. Confira com o técnico.';
+
 export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial = '' }: {
   jogadores: { id: string; nome: string; apelido: string; data_nascimento?: string }[]; onPronto: () => void; onCancelar: () => void; codigoInicial?: string;
 }) {
@@ -124,7 +126,11 @@ export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial
   useEffect(() => {
     if (cod.length < 4) return setPrevia(undefined);
     let vivo = true;
-    supabase.rpc('time_pelo_codigo', { p_codigo: cod }).then(({ data, error }) => { if (vivo) setPrevia(error ? undefined : (data as PreviaTime) ?? null); });
+    supabase.rpc('time_pelo_codigo', { p_codigo: cod }).then(({ data, error }) => {
+      if (!vivo) return;
+      setPrevia(error ? undefined : (data as PreviaTime) ?? null);
+      if (error && /Muitas tentativas/.test(error.message)) setErro(error.message);
+    });
     return () => { vivo = false; };
   }, [cod]);
   const nomeDe = (id: string) => { const j = jogadores.find((x) => x.id === id); return j ? j.apelido || j.nome.split(' ')[0] : ''; };
@@ -140,8 +146,9 @@ export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial
     if (menores.length && !confirmaAdulto) return setErro('Confirme que ele joga neste time de adultos.');
     setSalvando(true); setErro(null);
     for (const jid of escolhidos) {
-      const { error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
+      const { data: entrou, error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
       if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
+      if (!entrou) { setSalvando(false); return setErro(CODIGO_NAO_ACHADO); }
       if (diario) await supabase.rpc('registrar_consentimento', { p_jogador: jid, p_tipo: 'bem_estar_tecnico', p_valor: 'aceito', p_versao: VERSAO_TERMOS });
     }
     esquecerTime();
@@ -423,8 +430,8 @@ export function TimeDetalhe() {
             <div className="chips">
               {fora.map((j) => (
                 <button key={j.id} type="button" className="chip" onClick={async () => {
-                  const { error } = await supabase.rpc('entrar_no_time', { p_codigo: time.codigo, p_jogador: j.id });
-                  if (error) alert(mensagemDeErro(error)); else d.recarregar();
+                  const { data: entrou, error } = await supabase.rpc('entrar_no_time', { p_codigo: time.codigo, p_jogador: j.id });
+                  if (error) alert(mensagemDeErro(error)); else if (!entrou) alert(CODIGO_NAO_ACHADO); else d.recarregar();
                 }}>+ {chamarDe(j)} joga aqui</button>
               ))}
             </div>
