@@ -22,13 +22,15 @@ export function recarregarVersaoNova() {
   location.reload();
 }
 
+import { mensagemSenhaRecusada } from './senha';
+
 export function mensagemDeErro(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String(e.message) : String(e);
   if (versaoVelha(msg)) { recarregarVersaoNova(); return 'O app foi atualizado. Abrindo a versão nova… tente de novo em seguida.'; }
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
   if (/User already registered/i.test(msg)) return 'Já existe uma conta com este e-mail.';
-  if (/Password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 8 caracteres.';
-  if (/weak|pwned|leaked/i.test(msg)) return 'Essa senha é fraca ou já apareceu em vazamentos. Escolha outra.';
+  const senha = mensagemSenhaRecusada(e);
+  if (senha) return senha;
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
   if (/captcha/i.test(msg)) return 'Confirme que você não é um robô e tente de novo.';
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
