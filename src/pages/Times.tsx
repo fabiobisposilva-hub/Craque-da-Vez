@@ -116,6 +116,7 @@ export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial
   const unico = jogadores.length === 1 ? jogadores[0].id : null;
   useEffect(() => { if (unico) setEscolhidos((x) => (x.length ? x : [unico])); }, [unico]);
   const [diario, setDiario] = useState(false);
+  const [aniversario, setAniversario] = useState(false);
   const [telefone, setTelefone] = useState('');
   const [previa, setPrevia] = useState<PreviaTime | null | undefined>(undefined);
   const [erro, setErro] = useState<string | null>(null);
@@ -146,7 +147,7 @@ export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial
     if (menores.length && !confirmaAdulto) return setErro('Confirme que ele joga neste time de adultos.');
     setSalvando(true); setErro(null);
     for (const jid of escolhidos) {
-      const { data: entrou, error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), ...(categoria ? { p_categoria: categoria } : {}) });
+      const { data: entrou, error } = await supabase.rpc('entrar_no_time', { p_codigo: cod, p_jogador: jid, p_telefone: telefone.replace(/\D/g, ''), p_aniversario: aniversario, ...(categoria ? { p_categoria: categoria } : {}) });
       if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
       if (!entrou) { setSalvando(false); return setErro(CODIGO_NAO_ACHADO); }
       if (diario) await supabase.rpc('registrar_consentimento', { p_jogador: jid, p_tipo: 'bem_estar_tecnico', p_valor: 'aceito', p_versao: VERSAO_TERMOS });
@@ -202,14 +203,17 @@ export function EntrarComCodigo({ jogadores, onPronto, onCancelar, codigoInicial
       </div>
       <div className="convite-o-que pilha">
         <b className="small">O que o técnico vai ver</b>
-        <p className="small">✅ Nome, apelido, foto de perfil e categoria</p>
-        <p className="small">✅ Dia do aniversário (sem o ano), para ele lembrar</p>
+        <p className="small">✅ Nome, apelido, foto de perfil e categoria (que indica a idade)</p>
         <p className="small">✅ O seu telefone, para falar com você quando precisar</p>
         <p className="small">✅ Os jogos deste time: gols, assistências e cartões que ele lançar</p>
-        <p className="small">🔒 Outras fotos, ano de nascimento e outros times continuam só com a família</p>
+        <p className="small">🔒 Outras fotos e outros times continuam só com a família</p>
       </div>
       <label className="campo">Seu telefone (WhatsApp)
         <input inputMode="tel" required value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} placeholder="(61) 99999-9999" />
+      </label>
+      <label className="linha convite-check">
+        <input type="checkbox" checked={aniversario} onChange={(e) => setAniversario(e.target.checked)} />
+        <span className="small"><b>Mostrar ao técnico o dia do aniversário</b> (dia e mês), para ele lembrar. Opcional, dá para mudar depois em Conta → Privacidade.</span>
       </label>
       <label className="linha convite-check">
         <input type="checkbox" checked={diario} onChange={(e) => setDiario(e.target.checked)} />

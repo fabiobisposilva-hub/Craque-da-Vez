@@ -123,6 +123,12 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
     await supabase.from('jogadores').update({ visibilidade: termo.visibilidade }).eq('id', j.id);
     onMudou();
   }
+  async function aniversarioParaTecnico(timeId: string, mostrar: boolean) {
+    setErro(null);
+    const { error } = await supabase.from('jogador_times').update({ mostra_aniversario: mostrar }).match({ jogador_id: j.id, time_id: timeId });
+    if (error) return setErro(mensagemDeErro(error));
+    onMudou();
+  }
   async function acessoTecnico(permitir: boolean) {
     await reg(j.id, 'acesso_tecnico', permitir ? 'aceito' : 'revogado');
     if (!permitir) for (const t of timesTecnico) await supabase.from('jogador_times').delete().match({ jogador_id: j.id, time_id: t.id });
@@ -172,12 +178,19 @@ function AtletaPrivacidade({ j, d, cons, ativo, onMudou, setErro }: {
           <span className="selo">Técnicos</span>
           <label className="aceite">
             <input type="checkbox" checked={tecnicoOk} onChange={(e) => acessoTecnico(e.target.checked)} />
-            <span>Autorizo que técnicos dos times de {j.apelido} vejam o nome e lancem as estatísticas dele nos jogos do time. Técnicos nunca veem fotos nem a data de nascimento.</span>
+            <span>Autorizo que técnicos dos times de {j.apelido} vejam o nome e lancem as estatísticas dele nos jogos do time. O técnico vê a categoria (que indica a idade) e a foto de perfil; as outras fotos, nunca.</span>
           </label>
           {timesTecnico.map((t) => (
-            <div key={t.id} className="linha small">
-              <span className="cresce">Técnico do <b>{t.nome}</b> tem acesso</span>
-              <button className="chip" onClick={() => tirarDoTime(t.id)}>Retirar acesso</button>
+            <div key={t.id} className="pilha" style={{ gap: 4 }}>
+              <div className="linha small">
+                <span className="cresce">Técnico do <b>{t.nome}</b> tem acesso</span>
+                <button className="chip" onClick={() => tirarDoTime(t.id)}>Retirar acesso</button>
+              </div>
+              <label className="aceite small">
+                <input type="checkbox" checked={!!d.vinculos.find((v) => v.jogador_id === j.id && v.time_id === t.id)?.mostra_aniversario}
+                  onChange={(e) => aniversarioParaTecnico(t.id, e.target.checked)} />
+                <span>Mostrar ao técnico do {t.nome} o dia do aniversário (dia e mês)</span>
+              </label>
             </div>
           ))}
         </>

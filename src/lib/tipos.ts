@@ -10,6 +10,8 @@ export interface Jogador {
   foto_url: string | null;
   capa_url: string | null;
   visibilidade: Visibilidade;
+  /** Amigos que seguem podem ver foto do perfil, papel de parede e fotos dos troféus (a família liga). */
+  amigos_veem_fotos?: boolean;
   /** Links temporários para mostrar as fotos privadas (preenchidos ao carregar). */
   foto_link?: string | null;
   capa_link?: string | null;
@@ -38,6 +40,8 @@ export interface JogadorTime {
   inicio?: string | null;
   /** Jogou até (vazio = time atual). */
   fim?: string | null;
+  /** O técnico vê o dia do aniversário (dia e mês). Só a família escolhe. */
+  mostra_aniversario?: boolean;
 }
 
 const mesAno = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', '/');

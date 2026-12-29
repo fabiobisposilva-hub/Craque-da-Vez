@@ -202,7 +202,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                 <Ic n="usuarios" t={24} />
                 <div className="cresce" style={{ minWidth: 0 }}>
                   <b>Convide quem torce por {chamarDe(jogador)}</b>
-                  <p className="muted small"><b>Família</b> vê tudo, inclusive fotos (1 convite por pessoa). <b>Amigos</b> veem foto do perfil, jogos e troféus (sem nome completo, idade nem local dos jogos), e você aprova cada um.</p>
+                  <p className="muted small"><b>Família</b> vê tudo, inclusive fotos (1 convite por pessoa). <b>Amigos</b> veem o apelido, os jogos e os troféus (sem nome completo, idade nem local dos jogos); as fotos só se você ligar. Você aprova cada um.</p>
                 </div>
               </div>
               <div className="grade-2">
@@ -416,7 +416,7 @@ function Convites({ jogadorId, vinculos, onMudou }: { jogadorId: string; vinculo
       {vinculos.map((v) => (
         <div key={v.time_id} className="pilha">
           <p>
-            <b>O técnico do time {v.time} convidou o atleta para o elenco.</b> Se você aprovar, o técnico poderá ver o nome e lançar as estatísticas do jogador <b>nos jogos deste time</b>. Ele não verá os dados de outros times, a data de nascimento completa nem as fotos.
+            <b>O técnico do time {v.time} convidou o atleta para o elenco.</b> Se você aprovar, o técnico poderá ver o nome e lançar as estatísticas do jogador <b>nos jogos deste time</b>. Ele verá a categoria (que indica a idade) e a foto de perfil, mas não os dados de outros times nem as outras fotos. O dia do aniversário só aparece se você ligar em Conta › Privacidade.
           </p>
           <div className="grade-2">
             <button className="btn btn-primario" onClick={() => responder(v.time_id, true)}>Aprovar</button>

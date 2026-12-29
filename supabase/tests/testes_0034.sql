@@ -13,6 +13,10 @@ begin
   select x.pai into pai from t34 x;
   insert into jogadores (nome, apelido, data_nascimento, criado_por, foto_url) values ('Miguel Bispo', 'Bispo', '2016-11-01', pai, 'x') returning id into j;
   update jogadores set foto_url = j || '/foto-1.jpg' where id = j;
+  -- desde a 0051 a família precisa ligar "amigos veem as fotos"; aqui ela ligou
+  if exists (select 1 from information_schema.columns where table_name = 'jogadores' and column_name = 'amigos_veem_fotos') then
+    execute 'update jogadores set amigos_veem_fotos = true where id = $1' using j;
+  end if;
   update t34 set jid = j;
   insert into times (nome, modalidade, dono_id) values ('Magnus', 'futsal', pai) returning id into t;
   insert into jogador_times (jogador_id, time_id) values (j, t);
