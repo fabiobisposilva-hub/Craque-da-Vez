@@ -35,6 +35,7 @@ import { PapelDeParede } from './components/PapelDeParede';
 import { AuthProvider, useAuth } from './lib/auth';
 import { configurado } from './lib/supabase';
 import { Abertura } from './pages/Abertura';
+import { AberturaAnimada } from './components/AberturaAnimada';
 import { Conta } from './pages/Conta';
 import { Colaborar } from './pages/Colaborar';
 import { CriarConta } from './pages/CriarConta';
@@ -249,6 +250,7 @@ export default function App() {
   }
   return (
     <div className="app">
+      <AberturaAnimada />
       <AuthProvider>
         <BrowserRouter>
           <Suspense fallback={<Abertura />}><Rotas /></Suspense>
