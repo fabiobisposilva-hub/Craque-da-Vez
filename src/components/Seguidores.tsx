@@ -18,6 +18,32 @@ export async function linkDeSeguir(jogadorId: string, novo = false): Promise<str
 export const mensagemSeguir = (apelido: string, link: string) =>
   `Segue o ${apelido} no Craque da Vez! ⚽\n\nToque no link, crie sua conta e peça para seguir. A família aprova e você acompanha os jogos, gols e troféus:\n${link}`;
 
+/** A família escolhe se os amigos que seguem veem as fotos (começa desligado). */
+function FotosParaAmigos({ jogadorId, nome }: { jogadorId: string; nome: string }) {
+  const [ligado, setLigado] = useState<boolean | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from('jogadores').select('amigos_veem_fotos').eq('id', jogadorId).maybeSingle()
+      .then(({ data }) => setLigado(!!(data as { amigos_veem_fotos?: boolean } | null)?.amigos_veem_fotos));
+  }, [jogadorId]);
+  if (ligado === null) return null;
+  async function mudar(v: boolean) {
+    setErro(null);
+    const { error } = await supabase.from('jogadores').update({ amigos_veem_fotos: v }).eq('id', jogadorId);
+    if (error) return setErro(mensagemDeErro(error));
+    setLigado(v);
+  }
+  return (
+    <>
+      <label className="aceite">
+        <input type="checkbox" checked={ligado} onChange={(e) => mudar(e.target.checked)} />
+        <span>Os amigos podem ver as fotos de {nome}: foto do perfil, papel de parede e fotos dos troféus. Desligado, eles veem só as iniciais.</span>
+      </label>
+      <Erro msg={erro} />
+    </>
+  );
+}
+
 /** Amigos que seguem o atleta: pedidos para aprovar, quem já segue e o link de seguir. */
 export function Seguidores({ jogadorId, nome }: { jogadorId: string; nome: string }) {
   const [lista, setLista] = useState<Seguidor[]>([]);
@@ -75,7 +101,8 @@ export function Seguidores({ jogadorId, nome }: { jogadorId: string; nome: strin
         <h3>Amigos que seguem {nome}</h3>
         <span className="muted small num">{seguindo.length} seguindo</span>
       </div>
-      <p className="muted small">Amigos aprovados veem <b>foto do perfil, papel de parede, jogos que já aconteceram e a Sala de troféus</b>. Não veem nome completo, data de nascimento, cidade, as outras fotos nem local e horário dos próximos jogos.</p>
+      <p className="muted small">Amigos aprovados veem <b>o apelido, os jogos que já aconteceram e a Sala de troféus</b>. Não veem nome completo, data de nascimento, cidade, as outras fotos nem local e horário dos próximos jogos.</p>
+      <FotosParaAmigos jogadorId={jogadorId} nome={nome} />
 
       {pedidos.length > 0 && (
         <div className="pilha" style={{ gap: 8 }}>
