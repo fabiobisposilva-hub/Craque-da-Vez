@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BotaoGoogle } from '../components/BotaoGoogle';
-import { ConfirmaIdadeETermos, Erro, faltaConfirmar } from '../components/Comuns';
+import { ConfirmaIdadeETermos, DicaSenha, Erro, faltaConfirmar } from '../components/Comuns';
 import { Logo } from '../components/Logo';
 import { mensagemDeErro, supabase } from '../lib/supabase';
 import { VERSAO_TERMOS } from '../lib/tipos';
+import { problemaDaSenha } from '../lib/senha';
 
 /** Cadastro rápido: nome, e-mail, senha e um toque. A pessoa já entra no app. */
 export function CriarConta() {
@@ -19,7 +20,8 @@ export function CriarConta() {
   async function criar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
-    if (f.senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.');
+    const fraca = problemaDaSenha(f.senha);
+    if (fraca) return setErro(fraca);
     const falta = faltaConfirmar(maior, aceitou);
     if (falta) return setErro(falta);
     setEnviando(true);
@@ -60,11 +62,12 @@ export function CriarConta() {
           <input id="email-novo" type="email" inputMode="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         </label>
         <label className="campo">
-          Senha (8 ou mais caracteres)
+          Senha
           <span className="campo-senha">
-            <input id="senha-nova" type={verSenha ? 'text' : 'password'} required minLength={8} autoComplete="new-password" value={f.senha} onChange={(e) => setF({ ...f, senha: e.target.value })} />
+            <input id="senha-nova" aria-describedby="regra-senha-nova" type={verSenha ? 'text' : 'password'} required autoComplete="new-password" value={f.senha} onChange={(e) => { setF({ ...f, senha: e.target.value }); setErro(null); }} />
             <button type="button" className="link" onClick={() => setVerSenha(!verSenha)}>{verSenha ? 'Esconder' : 'Mostrar'}</button>
           </span>
+          <DicaSenha id="regra-senha-nova" senha={f.senha} />
         </label>
         <ConfirmaIdadeETermos maior={maior} termos={aceitou} onMaior={setMaior} onTermos={setAceitou} />
         <Erro msg={erro} />

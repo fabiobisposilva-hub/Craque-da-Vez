@@ -1,4 +1,5 @@
 import { Ic } from './Icone';
+import { problemaDaSenha, REGRA_SENHA } from '../lib/senha';
 import { useNavigate } from 'react-router-dom';
 import { iniciais, type Jogador } from '../lib/tipos';
 
@@ -164,4 +165,14 @@ export function faltaConfirmar(maior: boolean, termos: boolean): string | null {
   if (!maior) return 'Só adultos (18 anos ou mais) criam conta. Menor de idade: peça para seu responsável criar.';
   if (!termos) return 'Para continuar, aceite os Termos de Uso e a Política de Privacidade.';
   return null;
+}
+
+/** Regra da senha nova, visível antes de enviar. Fica verde quando a senha já atende. */
+export function DicaSenha({ id, senha }: { id: string; senha: string }) {
+  const boa = senha.length > 0 && !problemaDaSenha(senha);
+  return (
+    <span id={id} className={'dica-senha small' + (boa ? ' ok' : '')} aria-live="polite">
+      {boa ? '✓ Senha boa: 8 ou mais caracteres, com letras e números.' : REGRA_SENHA}
+    </span>
+  );
 }

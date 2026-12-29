@@ -1021,3 +1021,7 @@ a.tec-atleta:active { transform: scale(.99); }
 .passos-lista .feito .passo-num { background: var(--vitoria); border-color: var(--vitoria); color: #fff; }
 .passos-lista .feito b { color: var(--text-muted); font-weight: 600; }
 .passos-lista .atual .passo-num { border-color: var(--accent); color: var(--text); }
+
+/* Regra da senha nova (cadastro e nova senha) */
+.dica-senha { display: block; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+.dica-senha.ok { color: var(--vitoria); }

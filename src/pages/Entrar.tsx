@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Erro, Rodape } from '../components/Comuns';
+import { DicaSenha, Erro, Rodape } from '../components/Comuns';
 import { Logo } from '../components/Logo';
 import { BotaoGoogle } from '../components/BotaoGoogle';
 import { BotaoEntrarDigital } from '../components/Digital';
 import { mensagemDeErro, supabase, timeGuardado } from '../lib/supabase';
+import { problemaDaSenha } from '../lib/senha';
 
 export function Entrar() {
   const [email, setEmail] = useState('');
@@ -74,6 +75,9 @@ export function NovaSenha() {
   const [ok, setOk] = useState(false);
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
+    const fraca = problemaDaSenha(senha);
+    if (fraca) return setErro(fraca);
+    setErro(null);
     const { error } = await supabase.auth.updateUser({ password: senha });
     if (error) setErro(mensagemDeErro(error));
     else setOk(true);
@@ -84,7 +88,8 @@ export function NovaSenha() {
       <form className="pilha" onSubmit={salvar}>
         <label className="campo">
           Nova senha
-          <input id="nova-senha" type="password" autoComplete="new-password" minLength={8} required value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <input id="nova-senha" type="password" autoComplete="new-password" aria-describedby="regra-nova-senha" required value={senha} onChange={(e) => { setSenha(e.target.value); setErro(null); }} />
+          <DicaSenha id="regra-nova-senha" senha={senha} />
         </label>
         <Erro msg={erro} />
         {ok ? (
