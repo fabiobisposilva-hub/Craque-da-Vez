@@ -1,4 +1,4 @@
-import { ConfigAvisos } from '../components/Avisos';
+import { ConfigAvisos, ConfigSomAbertura } from '../components/Avisos';
 import { atualizarDados } from '../lib/dados';
 import { ConfigDigital } from '../components/Digital';
 import { Ic } from '../components/Icone';
@@ -80,6 +80,7 @@ export function Conta() {
       </section>
       <ConfigDigital />
       <ConfigAvisos />
+      <ConfigSomAbertura />
 
       <span className="selo grupo-titulo">Família</span>
       {meus.map((j) => (
