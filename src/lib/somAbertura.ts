@@ -9,13 +9,16 @@ export function ligarSomAbertura(ligar: boolean) {
 }
 
 let audio: HTMLAudioElement | null = null;
-/** Toca a torcida (só depois de um toque: o celular não deixa tocar sozinho). Continua tocando com o app já aberto. */
-export function tocarTorcida() {
-  if (!somAberturaLigado()) return;
+/**
+ * Toca a torcida. Devolve false se o celular não deixar tocar sem um toque na tela
+ * (iPhone sempre; Android quando o app não está instalado).
+ */
+export async function tocarTorcida(): Promise<boolean> {
   try {
     audio ??= new Audio('/abertura/torcida.mp3');
     audio.volume = 0.7;
     audio.currentTime = 0;
-    void audio.play().catch(() => {});
-  } catch { /* sem som neste aparelho */ }
+    await audio.play();
+    return true;
+  } catch { return false; }
 }

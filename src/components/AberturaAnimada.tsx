@@ -1,50 +1,65 @@
 import { useEffect, useState } from 'react';
-import type React from 'react';
 import { somAberturaLigado, tocarTorcida } from '../lib/somAbertura';
 
 const DURACAO = 2300;
-const DURACAO_COM_SOM = 3000;  // dá tempo de ver "Toque para entrar" e tocar
-const DEPOIS_DO_TOQUE = 1500;
+const DURACAO_COM_SOM = 3000;   // o som tem 3 segundos
+const ESPERA_TOQUE = 6000;      // sem toque, segue sem som
 
 /** Só ao abrir o app, e nunca para quem pediu "reduzir movimento" no celular. */
 function querAbertura() {
   try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; }
 }
 
+type Fase = 'tentando' | 'esperando' | 'animando' | 'fim';
+
 /**
- * Abertura animada (uns 2 segundos): o arco vermelho se desenha, o jogador entra,
- * a bola chega girando e o raio do chute acende; depois o nome e o slogan.
- * O app carrega por baixo. Tocar: a torcida grita (se o som estiver ligado) e o app abre.
+ * Abertura animada: o arco vermelho se desenha, o jogador entra, a bola chega girando,
+ * o raio do chute acende e aparecem o nome e o slogan. O app carrega por baixo.
+ * Com o som ligado, a torcida começa junto com a logo. Se o celular não deixar tocar
+ * sozinho (iPhone), aparece "Toque para entrar" e o toque começa logo e torcida juntas.
  */
 export function AberturaAnimada() {
-  const [ativa, setAtiva] = useState(querAbertura);
-  const [tocou, setTocou] = useState(false);
   const [comSom] = useState(somAberturaLigado);
+  const [fase, setFase] = useState<Fase>(() => (!querAbertura() ? 'fim' : comSom ? 'tentando' : 'animando'));
+  const [soou, setSoou] = useState(false);
+
+  // tenta tocar sozinho; se o celular bloquear, espera o toque
   useEffect(() => {
-    if (!ativa) return;
-    const t = setTimeout(() => setAtiva(false), tocou ? DEPOIS_DO_TOQUE : comSom ? DURACAO_COM_SOM : DURACAO);
-    return () => clearTimeout(t);
-  }, [ativa, tocou, comSom]);
-  if (!ativa) return null;
+    if (fase !== 'tentando') return;
+    let vivo = true;
+    tocarTorcida().then((ok) => { if (!vivo) return; setSoou(ok); setFase(ok ? 'animando' : 'esperando'); });
+    return () => { vivo = false; };
+  }, [fase]);
+  useEffect(() => {
+    if (fase === 'esperando') { const t = setTimeout(() => setFase('animando'), ESPERA_TOQUE); return () => clearTimeout(t); }
+    if (fase === 'animando') { const t = setTimeout(() => setFase('fim'), soou ? DURACAO_COM_SOM : DURACAO); return () => clearTimeout(t); }
+  }, [fase, soou]);
+
+  if (fase === 'fim') return null;
   function tocar() {
-    if (tocou) return setAtiva(false);
-    if (!comSom) return setAtiva(false);
-    tocarTorcida();
-    setTocou(true);
+    if (fase === 'esperando') { void tocarTorcida().then(setSoou); setSoou(true); setFase('animando'); }
+    else if (fase === 'animando') setFase('fim');
   }
   return (
-    <div className={`abertura-animada${tocou ? ' tocou' : ''}`} role="button" tabIndex={0}
-      style={{ '--aa-fim': comSom ? '2.55s' : '1.85s' } as React.CSSProperties}
-      aria-label={comSom ? 'Abrindo o Craque da Vez. Toque para entrar com a torcida.' : 'Abrindo o Craque da Vez. Toque para pular.'}
+    <div className="abertura-animada" role="button" tabIndex={0}
+      style={{ '--aa-fim': soou ? '2.55s' : '1.85s' } as React.CSSProperties}
+      aria-label={fase === 'esperando' ? 'Toque para entrar no Craque da Vez.' : 'Abrindo o Craque da Vez. Toque para pular.'}
       onClick={tocar} onKeyDown={tocar}>
-      <div className="aa-logo">
-        <img className="aa-arco" src="/abertura/arco.webp" alt="" />
-        <img className="aa-jogador" src="/abertura/jogador.webp" alt="" />
-        <img className="aa-raio" src="/abertura/raio.webp" alt="" />
-        <img className="aa-bola" src="/abertura/bola.webp" alt="" />
-        <img className="aa-texto" src="/abertura/texto.webp" alt="" />
-      </div>
-      {comSom && <span className="aa-toque" aria-hidden="true">Toque para entrar 📣</span>}
+      {fase === 'esperando' && (
+        <div className="aa-espera">
+          <img src="/abertura/bola-toque.webp" alt="" />
+          <span>Toque para entrar 📣</span>
+        </div>
+      )}
+      {fase === 'animando' && (
+        <div className="aa-logo">
+          <img className="aa-arco" src="/abertura/arco.webp" alt="" />
+          <img className="aa-jogador" src="/abertura/jogador.webp" alt="" />
+          <img className="aa-raio" src="/abertura/raio.webp" alt="" />
+          <img className="aa-bola" src="/abertura/bola.webp" alt="" />
+          <img className="aa-texto" src="/abertura/texto.webp" alt="" />
+        </div>
+      )}
     </div>
   );
 }
