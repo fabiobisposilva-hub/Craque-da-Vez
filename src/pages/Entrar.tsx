@@ -73,14 +73,21 @@ export function NovaSenha() {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [outrosSairam, setOutrosSairam] = useState(false);
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     const fraca = problemaDaSenha(senha);
     if (fraca) return setErro(fraca);
     setErro(null);
+    setSalvando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
-    if (error) setErro(mensagemDeErro(error));
-    else setOk(true);
+    if (error) { setSalvando(false); return setErro(mensagemDeErro(error)); }
+    // Segurança: a senha nova desconecta a conta dos outros aparelhos (este continua conectado)
+    const saida = await supabase.auth.signOut({ scope: 'others' });
+    setOutrosSairam(!saida.error);
+    setSalvando(false);
+    setOk(true);
   }
   return (
     <main className="tela sem-menu" style={{ paddingTop: 40 }}>
@@ -93,11 +100,16 @@ export function NovaSenha() {
         </label>
         <Erro msg={erro} />
         {ok ? (
-          <Link className="btn btn-primario" to="/">
-            Senha alterada. Ir para o início
-          </Link>
+          <>
+            <p className="aviso small" role="status">
+              {outrosSairam
+                ? 'Senha alterada. Por segurança, sua conta foi desconectada dos outros aparelhos: neles, entre de novo com a senha nova.'
+                : 'Senha alterada. Se você usa o app em outro aparelho, entre de novo lá com a senha nova.'}
+            </p>
+            <Link className="btn btn-primario" to="/">Ir para o início</Link>
+          </>
         ) : (
-          <button className="btn btn-primario">Salvar senha</button>
+          <button className="btn btn-primario" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar senha'}</button>
         )}
       </form>
     </main>
