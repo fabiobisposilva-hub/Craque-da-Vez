@@ -1,3 +1,4 @@
+import { mensagemTecnica } from './erros';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -28,7 +29,8 @@ export function mensagemDeErro(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String(e.message) : String(e);
   if (versaoVelha(msg)) { recarregarVersaoNova(); return 'O app foi atualizado. Abrindo a versão nova… tente de novo em seguida.'; }
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
-  if (/User already registered/i.test(msg)) return 'Já existe uma conta com este e-mail.';
+  // não confirma se o e-mail já tem conta (F7)
+  if (/User already registered/i.test(msg)) return 'Não foi possível criar a conta com este e-mail. Se você já tem conta, toque em "Entrar" ou em "Esqueci a senha".';
   const senha = mensagemSenhaRecusada(e);
   if (senha) return senha;
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
@@ -36,6 +38,9 @@ export function mensagemDeErro(e: unknown): string {
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
   if (/Database error saving new user/i.test(msg))
     return 'Não foi possível criar a conta. Só maiores de 18 anos criam conta.';
+  // erro técnico não aparece cru (F12): só no console
+  const tecnica = mensagemTecnica(msg);
+  if (tecnica) { console.warn('erro técnico:', msg); return tecnica; }
   return msg;
 }
 
