@@ -248,7 +248,9 @@ export function NovoTime() {
     if (ativo && f.tipo === 'particular')
       await supabase.from('jogador_times').insert({ jogador_id: ativo, time_id: data.id, inicio: periodo.inicio || null, fim: periodo.fim || null });
     await atualizarDados();
-    nav(`/times/${data.id}`, { replace: true });
+    // veio do "Primeiros passos": volta para a tela do atleta, com o passo do time marcado
+    const voltar = new URLSearchParams(location.search).get('voltar');
+    nav(voltar && voltar.startsWith('/') && !voltar.startsWith('//') ? voltar : `/times/${data.id}`, { replace: true });
   }
 
   return (
