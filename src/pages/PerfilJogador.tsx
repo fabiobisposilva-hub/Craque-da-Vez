@@ -177,6 +177,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
 
       {aba === 'resumo' && (
         <>
+          {todas.length === 0 && editor && <PrimeirosPassos jogador={jogador} times={timesDoJogador.map((x) => x.t.nome)} onMudou={d.recarregar} />}
           <MomentoAtleta jogadorId={jogador.id} nascimento={jogador.data_nascimento} linhas={doTime} times={d.times} campeonatos={d.campeonatos}
             familia={!!d.papeis[jogador.id]} goleiro={ehGoleiro} escudoAdversario={(n) => escudoDoAdversario(d, n)} onNumeros={() => setAba('estatisticas')}
             depois={proximos[0] ? (
@@ -237,16 +238,13 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
             </section>
           )}
 
-          {todas.length === 0 && (
+          {todas.length === 0 && !editor && (
             <div className="vazio">
               <div className="bola"><Ic n="bola" t={40} /></div>
               <h3>Nenhum jogo ainda</h3>
-              {editor && (timesDoJogador.length
-                ? <Link className="btn btn-primario" to="/lancar">Lançar o primeiro jogo</Link>
-                : <Link className="btn btn-primario" to="/times/novo" onClick={() => definirJogadorAtivo(jogador.id)}>Criar time</Link>)}
             </div>
           )}
-          {editor && <ColocarEmTime jogador={jogador} d={d} onMudou={d.recarregar} />}
+          {editor && (todas.length > 0 || timesDoJogador.length === 0) && <ColocarEmTime jogador={jogador} d={d} onMudou={d.recarregar} />}
         </>
       )}
 
@@ -439,6 +437,38 @@ function soAdulto(cats: string[]) { return cats.length > 0 && cats.every((c) => 
  * Colocar o jogador num time, sem misturar com os times dos irmãos:
  * criar um time novo, entrar com o código do técnico ou usar (de propósito) um time da família.
  */
+/** Conta nova: o caminho até o primeiro jogo, um passo por vez. Some depois do primeiro jogo. */
+function PrimeirosPassos({ jogador, times, onMudou }: { jogador: { id: string; nome: string; apelido: string; data_nascimento: string }; times: string[]; onMudou: () => void }) {
+  const apelido = jogador.apelido?.trim() || jogador.nome.split(' ')[0];
+  const temTime = times.length > 0;
+  const [codigo, setCodigo] = useState(false);
+  if (codigo) return <EntrarComCodigo jogadores={[jogador]} onPronto={() => { setCodigo(false); onMudou(); }} onCancelar={() => setCodigo(false)} />;
+  return (
+    <section className="cartao pilha primeiros-passos" aria-label="Primeiros passos">
+      <h3>Primeiros passos</h3>
+      <ol className="passos-lista">
+        <li className="feito"><span className="passo-num" aria-hidden="true"><Ic n="check" t={16} /></span><b>{apelido} já está no app</b></li>
+        <li className={temTime ? 'feito' : 'atual'}>
+          <span className="passo-num" aria-hidden="true">{temTime ? <Ic n="check" t={16} /> : 2}</span>
+          <span>
+            <b>{temTime ? `No time: ${times.join(', ')}` : 'Qual é o time?'}</b>
+            {!temTime && <span className="muted small" style={{ display: 'block' }}>Diga o nome do time na hora de lançar. Se o técnico passou um código, use o botão abaixo.</span>}
+          </span>
+        </li>
+        <li className="atual">
+          <span className="passo-num" aria-hidden="true">3</span>
+          <span>
+            <b>Lance o primeiro jogo</b>
+            <span className="muted small" style={{ display: 'block' }}>Depois da partida: placar, gols e assistências. Leva 1 minuto.</span>
+          </span>
+        </li>
+      </ol>
+      <Link className="btn btn-primario" to="/lancar" onClick={() => definirJogadorAtivo(jogador.id)}><Ic n="mais" /> Lançar o primeiro jogo</Link>
+      {!temTime && <button type="button" className="btn btn-fantasma" onClick={() => setCodigo(true)}><Ic n="escudo" /> Tenho o código do técnico</button>}
+    </section>
+  );
+}
+
 function ColocarEmTime({ jogador, d, onMudou }: { jogador: { id: string; nome: string; apelido: string; data_nascimento: string }; d: DadosApp; onMudou: () => void }) {
   const nav = useNavigate();
   const [modo, setModo] = useState<null | 'codigo' | 'familia'>(null);
@@ -490,7 +520,7 @@ function ColocarEmTime({ jogador, d, onMudou }: { jogador: { id: string; nome: s
     return (
       <section className="cartao pilha" style={{ gap: 8 }}>
         <p className="selo">Colocar {apelido(jogador)} num time</p>
-        <button type="button" className="btn btn-fantasma" onClick={() => { definirJogadorAtivo(jogador.id); nav('/times/novo'); }}>
+        <button type="button" className="btn btn-fantasma" onClick={() => { definirJogadorAtivo(jogador.id); nav('/times/novo?voltar=' + encodeURIComponent(location.pathname)); }}>
           <Ic n="mais" /> Criar time novo
         </button>
         <button type="button" className="btn btn-fantasma" onClick={() => setModo('codigo')}>

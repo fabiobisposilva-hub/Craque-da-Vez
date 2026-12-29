@@ -1011,3 +1011,13 @@ a.tec-atleta:active { transform: scale(.99); }
 .rel-tabela th:first-child, .rel-tabela td:first-child { text-align: left; }
 .rel-previa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rel-previa img { width: 100%; border-radius: 6px; border: 1px solid var(--border); display: block; background: #fff; }
+
+/* Primeiros passos (conta nova, até o primeiro jogo) */
+.primeiros-passos h3 { margin: 0; }
+.passos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.passos-lista li { display: grid; grid-template-columns: 32px 1fr; align-items: start; gap: 12px; }
+.passos-lista li > span:last-child, .passos-lista li > b { padding-top: 5px; }
+.passo-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; border: 2px solid var(--border); color: var(--text-muted); }
+.passos-lista .feito .passo-num { background: var(--vitoria); border-color: var(--vitoria); color: #fff; }
+.passos-lista .feito b { color: var(--text-muted); font-weight: 600; }
+.passos-lista .atual .passo-num { border-color: var(--accent); color: var(--text); }

@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Contador, Erro, Escudo, EscolherImagem, Topo } from '../components/Comuns';
 import { salvarEscudoAdversario, salvarEscudoTime } from '../lib/escudos';
 import { EditorEscalacao } from '../components/Escalacao';
+import { TimeRapido } from '../components/TimeRapido';
 import { meuPlano } from '../lib/pro';
 import { carregarGols, chaveDe, GolsDetalhados, salvarGols, type Autor, type MapaGols, type Opcao } from '../components/GolsDetalhados';
 import { EscolherJogador, FaixaJogador } from '../components/JogadorAtivo';
@@ -471,6 +472,15 @@ export function LancarJogo() {
       <main className="tela">
         <Topo titulo="Lançar jogo" voltar={false} />
         <EscolherJogador jogadores={meusJogadores} onEscolher={setAtivo} titulo="lançar o jogo" />
+      </main>
+    );
+  // Atleta sem time: diz o time aqui mesmo, sem sair do Lançar
+  if (!jogoId && !timesDoAtleta.length && !tec && ativo)
+    return (
+      <main className="tela">
+        <Topo titulo="Lançar jogo" voltar={false} />
+        <FaixaJogador jogador={ativo} jogadores={meusJogadores} onTrocar={setAtivo} />
+        <TimeRapido jogador={ativo} onPronto={setTimeId} />
       </main>
     );
   if (!jogoId && !timesDoAtleta.length)
