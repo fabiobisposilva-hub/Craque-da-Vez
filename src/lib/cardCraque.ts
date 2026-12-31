@@ -18,15 +18,15 @@ export interface ModeloCard {
   efeito: Efeito;
 }
 export const MODELOS_CARD: ModeloCard[] = [
-  { id: 'fogo', nome: 'Fogo', base: ['#3a1d0c', '#0d0603'], cor: ['#ff8a2a', '#c4501a'], metal: ['#fff3c4', '#f2c94c', '#9a6a12'], efeito: 'fumaca' },
-  { id: 'chamas', nome: 'Chamas', base: ['#3b0a06', '#0c0201'], cor: ['#ff4a1c', '#ffb02e'], metal: ['#fff6d8', '#ffcf4a', '#a2461a'], efeito: 'chamas' },
-  { id: 'gelo', nome: 'Gelo', base: ['#0b2a44', '#020a14'], cor: ['#59c8ff', '#1d6fb8'], metal: ['#ffffff', '#cfe9ff', '#4a7ea6'], efeito: 'fumaca' },
-  { id: 'raio', nome: 'Raio', base: ['#20103f', '#06020f'], cor: ['#a67bff', '#5b2bd6'], metal: ['#ffffff', '#e2d4ff', '#6a48b8'], efeito: 'eletrico' },
-  { id: 'esmeralda', nome: 'Esmeralda', base: ['#0b3324', '#020d08'], cor: ['#38e08c', '#0f8a52'], metal: ['#f2fff7', '#b9f5d4', '#2f8a5c'], efeito: 'faiscas' },
-  { id: 'rubi', nome: 'Rubi', base: ['#3d0710', '#0d0104'], cor: ['#ff3348', '#a3091c'], metal: ['#fff0f0', '#ffc2c8', '#a3091c'], efeito: 'raios' },
-  { id: 'ouro', nome: 'Ouro', base: ['#33260a', '#0b0802'], cor: ['#f2c94c', '#b8860b'], metal: ['#fffbe6', '#f2c94c', '#8a6510'], efeito: 'raios' },
-  { id: 'noite', nome: 'Noite estrelada', base: ['#121a3a', '#03050f'], cor: ['#6f86ff', '#2a3a8f'], metal: ['#ffffff', '#f2c94c', '#9a6a12'], efeito: 'estrelas' },
-  { id: 'prata', nome: 'Prata', base: ['#2a2e34', '#08090b'], cor: ['#c9d1da', '#6b7682'], metal: ['#ffffff', '#d7dde4', '#6b7682'], efeito: 'fumaca' },
+  { id: 'fogo', nome: 'Fogo', base: ['#2a1409', '#0a0503'], cor: ['#ff9a4a', '#b8481c'], metal: ['#fff1d6', '#ffc46b', '#a35a1c'], efeito: 'fumaca' },
+  { id: 'chamas', nome: 'Chamas', base: ['#2b0b06', '#0a0201'], cor: ['#ff6a2e', '#ffad3c'], metal: ['#fff3dc', '#ffc14d', '#b2441a'], efeito: 'chamas' },
+  { id: 'gelo', nome: 'Gelo', base: ['#0a2236', '#03080f'], cor: ['#86d6ff', '#2a77b8'], metal: ['#ffffff', '#d6efff', '#5f93ba'], efeito: 'fumaca' },
+  { id: 'raio', nome: 'Raio', base: ['#1a0f33', '#05030c'], cor: ['#b69bff', '#5a34c9'], metal: ['#ffffff', '#ddd0ff', '#7558c4'], efeito: 'eletrico' },
+  { id: 'esmeralda', nome: 'Esmeralda', base: ['#0a2a1e', '#020a07'], cor: ['#5ae3a6', '#138a5a'], metal: ['#f3fff8', '#a8f0cc', '#2f8a5f'], efeito: 'faiscas' },
+  { id: 'rubi', nome: 'Rubi', base: ['#2e0610', '#0b0104'], cor: ['#ff5a74', '#a10f2b'], metal: ['#fff1f2', '#ffb8c3', '#a8213a'], efeito: 'raios' },
+  { id: 'ouro', nome: 'Ouro', base: ['#2a1f08', '#0a0702'], cor: ['#f5cf5a', '#a97a12'], metal: ['#fffbea', '#f3cd5b', '#8c6411'], efeito: 'raios' },
+  { id: 'noite', nome: 'Noite estrelada', base: ['#0f1733', '#03050f'], cor: ['#8096ff', '#2c3d94'], metal: ['#ffffff', '#f3d27a', '#9a7420'], efeito: 'estrelas' },
+  { id: 'prata', nome: 'Prata', base: ['#23272d', '#08090b'], cor: ['#c3ccd6', '#5d6772'], metal: ['#ffffff', '#dfe4ea', '#7b8692'], efeito: 'fumaca' },
   { id: 'time', nome: 'Cor do time', base: ['#0f2350', '#030817'], cor: ['#3b82f6', '#1d4ed8'], metal: ['#ffffff', '#f2c94c', '#9a6a12'], efeito: 'fumaca' },
 ];
 
@@ -85,21 +85,26 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
   g.addColorStop(0, m.base[0]); g.addColorStop(1, m.base[1]);
   x.fillStyle = g; x.fillRect(0, 0, W, H);
 
+  // foco de luz atrás do atleta: dá profundidade sem espalhar cor pelo card todo
+  const foco = x.createRadialGradient(W * 0.6, H * 0.5, 40, W * 0.6, H * 0.52, H * 0.55);
+  foco.addColorStop(0, rgba(m.cor[1], 0.42)); foco.addColorStop(0.55, rgba(m.cor[1], 0.12)); foco.addColorStop(1, rgba(m.cor[1], 0));
+  x.fillStyle = foco; x.fillRect(0, 0, W, H);
+
   // nuvens de fumaça: manchas suaves + fios curvos com brilho
   x.save();
   x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 40; i++) {
     const cx = r() * W, cy = r() * H, rad = 120 + r() * 260;
     const gg = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
-    gg.addColorStop(0, rgba(i % 2 ? m.cor[0] : m.cor[1], 0.08 + r() * 0.08)); gg.addColorStop(1, rgba(m.cor[1], 0));
+    gg.addColorStop(0, rgba(i % 2 ? m.cor[0] : m.cor[1], 0.04 + r() * 0.05)); gg.addColorStop(1, rgba(m.cor[1], 0));
     x.fillStyle = gg; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
   }
   if (m.efeito === 'fumaca' || m.efeito === 'chamas') {
     x.lineCap = 'round';
-    for (let i = 0; i < 110; i++) {
-      const sx = r() * W, sy = H * (0.25 + r() * 0.8);
-      x.strokeStyle = rgba(r() > 0.4 ? m.cor[0] : tom(m.cor[0], 0.4), 0.05 + r() * 0.12);
-      x.lineWidth = 1 + r() * 9; x.shadowColor = m.cor[0]; x.shadowBlur = 28;
+    for (let i = 0; i < 60; i++) {
+      const sx = W * (0.15 + r() * 0.85), sy = H * (0.35 + r() * 0.7);
+      x.strokeStyle = rgba(r() > 0.4 ? m.cor[0] : tom(m.cor[0], 0.35), 0.025 + r() * 0.07);
+      x.lineWidth = 1 + r() * 6; x.shadowColor = m.cor[0]; x.shadowBlur = 18;
       x.beginPath(); x.moveTo(sx, sy);
       let px = sx, py = sy;
       for (let k = 0; k < 4; k++) {
@@ -115,7 +120,7 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
     for (let i = 0; i < 18; i++) {
       const bx = r() * W, alt = 260 + r() * 420, larg = 60 + r() * 90;
       const gg = x.createLinearGradient(bx, H, bx, H - alt);
-      gg.addColorStop(0, rgba(m.cor[1], 0.55)); gg.addColorStop(0.5, rgba(m.cor[0], 0.3)); gg.addColorStop(1, rgba(m.cor[0], 0));
+      gg.addColorStop(0, rgba(m.cor[1], 0.38)); gg.addColorStop(0.5, rgba(m.cor[0], 0.18)); gg.addColorStop(1, rgba(m.cor[0], 0));
       x.fillStyle = gg; x.beginPath(); x.moveTo(bx - larg, H);
       x.quadraticCurveTo(bx - larg * 0.2, H - alt * 0.6, bx + (r() - 0.5) * 40, H - alt);
       x.quadraticCurveTo(bx + larg * 0.3, H - alt * 0.5, bx + larg, H); x.fill();
@@ -126,23 +131,23 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
     for (let a = 0; a < 28; a++) {
       const ang = (a / 28) * Math.PI * 2, larg = 0.035 + r() * 0.03;
       const gg = x.createRadialGradient(W * 0.62, H * 0.42, 0, W * 0.62, H * 0.42, H);
-      gg.addColorStop(0, rgba(m.cor[0], 0.22)); gg.addColorStop(1, rgba(m.cor[0], 0));
+      gg.addColorStop(0, rgba(m.cor[0], 0.11)); gg.addColorStop(1, rgba(m.cor[0], 0));
       x.fillStyle = gg; x.beginPath(); x.moveTo(W * 0.62, H * 0.42);
       x.arc(W * 0.62, H * 0.42, H * 1.2, ang, ang + larg); x.closePath(); x.fill();
     }
   }
   if (m.efeito === 'faiscas' || m.efeito === 'estrelas') {
     x.shadowColor = m.efeito === 'estrelas' ? '#ffffff' : m.cor[0];
-    for (let i = 0; i < (m.efeito === 'estrelas' ? 180 : 90); i++) {
-      const px = r() * W, py = r() * H, t = m.efeito === 'estrelas' ? 0.6 + r() * 2.2 : 1.5 + r() * 4;
-      x.shadowBlur = t * 4; x.fillStyle = m.efeito === 'estrelas' ? rgba('#ffffff', 0.5 + r() * 0.5) : rgba(tom(m.cor[0], 0.5), 0.6 + r() * 0.4);
+    for (let i = 0; i < (m.efeito === 'estrelas' ? 150 : 60); i++) {
+      const px = r() * W, py = r() * H, t = m.efeito === 'estrelas' ? 0.6 + r() * 2 : 1.2 + r() * 3;
+      x.shadowBlur = t * 4; x.fillStyle = m.efeito === 'estrelas' ? rgba('#ffffff', 0.35 + r() * 0.5) : rgba(tom(m.cor[0], 0.45), 0.35 + r() * 0.4);
       x.beginPath(); x.arc(px, py, t, 0, Math.PI * 2); x.fill();
     }
   }
   if (m.efeito === 'eletrico') {
     x.shadowColor = m.cor[0]; x.shadowBlur = 24; x.lineJoin = 'round';
-    for (let i = 0; i < 7; i++) {
-      x.strokeStyle = rgba(tom(m.cor[0], 0.5), 0.5 + r() * 0.4); x.lineWidth = 2 + r() * 3;
+    for (let i = 0; i < 5; i++) {
+      x.strokeStyle = rgba(tom(m.cor[0], 0.4), 0.28 + r() * 0.3); x.lineWidth = 1.5 + r() * 2.5;
       let px = r() * W, py = 0; x.beginPath(); x.moveTo(px, py);
       while (py < H) { px += (r() - 0.5) * 120; py += 40 + r() * 70; x.lineTo(px, py); }
       x.stroke();
@@ -152,7 +157,7 @@ function fundo(x: CanvasRenderingContext2D, m: ModeloCard, W: number, H: number,
 
   // vinheta para escurecer as bordas
   const v = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.8);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.65)');
+  v.addColorStop(0, rgba(m.base[1], 0)); v.addColorStop(0.7, rgba(m.base[1], 0.35)); v.addColorStop(1, rgba(m.base[1], 0.85));
   x.fillStyle = v; x.fillRect(0, 0, W, H);
 }
 
@@ -221,8 +226,8 @@ function silhueta(x: CanvasRenderingContext2D, cx: number, base: number, alt: nu
   const s = alt / 1000;
   x.save();
   const g = x.createLinearGradient(0, base - alt, 0, base);
-  g.addColorStop(0, rgba(tom(m.cor[1], -0.3), 0.95)); g.addColorStop(1, rgba(tom(m.base[1], 0), 1));
-  x.fillStyle = g; x.shadowColor = m.cor[0]; x.shadowBlur = 40;
+  g.addColorStop(0, tom(m.base[0], 0.1)); g.addColorStop(0.6, m.base[0]); g.addColorStop(1, m.base[1]);
+  x.fillStyle = g; x.shadowColor = rgba(m.cor[0], 0.55); x.shadowBlur = 36;
   // cabeça
   x.beginPath(); x.ellipse(cx, base - 820 * s, 120 * s, 145 * s, 0, 0, Math.PI * 2); x.fill();
   // pescoço + tronco com braços cruzados
@@ -236,7 +241,7 @@ function silhueta(x: CanvasRenderingContext2D, cx: number, base: number, alt: nu
   x.fill();
   x.shadowBlur = 0;
   if (numero != null) {
-    x.fillStyle = rgba(m.metal[1], 0.55); x.textAlign = 'center';
+    x.fillStyle = rgba(m.metal[1], 0.3); x.textAlign = 'center';
     x.font = `800 ${220 * s}px ${DISPLAY}`; x.fillText(String(numero), cx, base - 80 * s);
   }
   x.restore();
@@ -278,7 +283,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
 
   // número gigante, apagado, atrás do atleta
   if (d.numero != null) {
-    x.save(); x.globalAlpha = 0.09; x.fillStyle = m.metal[1]; x.textAlign = 'center';
+    x.save(); x.globalAlpha = 0.06; x.fillStyle = m.metal[1]; x.textAlign = 'center';
     x.font = `800 760px ${DISPLAY}`; x.fillText(String(d.numero), W * 0.6, H * 0.78); x.restore();
   }
 
@@ -343,7 +348,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   }
   const py = (linhas.length > 1 ? 230 : 290) + passoN * (linhas.length - 1) + tn * 0.45 + 40;
   if (d.posicao) {
-    x.save(); x.fillStyle = m.metal[0]; x.textAlign = 'right'; x.font = `700 34px ${CORPO}`;
+    x.save(); x.fillStyle = rgba(m.metal[0], 0.9); x.textAlign = 'right'; x.font = `700 34px ${CORPO}`;
     x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 10;
     x.fillText(`${d.posicao.toUpperCase()}${d.numero != null ? '  ·  #' + d.numero : ''}`, W - 56, py - 40); x.restore();
   }
@@ -351,7 +356,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   // faixa de baixo: números da temporada
   const fy = H - 240;
   const gf = x.createLinearGradient(0, fy - 80, 0, H);
-  gf.addColorStop(0, 'rgba(0,0,0,0)'); gf.addColorStop(0.35, 'rgba(0,0,0,0.78)'); gf.addColorStop(1, 'rgba(0,0,0,0.92)');
+  gf.addColorStop(0, rgba(m.base[1], 0)); gf.addColorStop(0.35, rgba(m.base[1], 0.82)); gf.addColorStop(1, rgba(m.base[1], 0.96));
   x.fillStyle = gf; x.fillRect(0, fy - 80, W, H - fy + 80);
   const gl = x.createLinearGradient(80, 0, W - 80, 0);
   gl.addColorStop(0, rgba(m.metal[1], 0)); gl.addColorStop(0.5, m.metal[1]); gl.addColorStop(1, rgba(m.metal[1], 0));
@@ -361,17 +366,20 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   const passo = (W - 120) / 4;
   itens.forEach(([rot, n], i) => {
     const cx = 60 + passo * i + passo / 2;
-    textoMetal(x, String(n), cx, fy + 112, passo - 20, 96, m, 'center', m.metal[1]);
-    x.fillStyle = 'rgba(255,255,255,0.85)'; x.textAlign = 'center'; x.font = `800 24px ${CORPO}`; x.fillText(rot, cx, fy + 148);
+    const gn = x.createLinearGradient(0, fy + 40, 0, fy + 116);
+    gn.addColorStop(0, m.metal[0]); gn.addColorStop(1, m.metal[1]);
+    textoMetal(x, String(n), cx, fy + 112, passo - 20, 96, m, 'center', gn as unknown as string);
+    x.fillStyle = rgba(m.metal[0], 0.72); x.textAlign = 'center'; x.font = `800 24px ${CORPO}`; x.fillText(rot, cx, fy + 148);
   });
-  x.fillStyle = 'rgba(255,255,255,0.7)'; x.textAlign = 'left'; x.font = `600 26px ${CORPO}`;
+  x.fillStyle = rgba(m.metal[0], 0.62); x.textAlign = 'left'; x.font = `600 26px ${CORPO}`;
   x.fillText([d.time, d.categoria, `Temporada ${d.temporada}`].filter(Boolean).join(' · '), 60, H - 44);
   await desenharLogo(x, W - 130, H - 96, 80, 0.9);
 
   // moldura metálica fina
   const gm = x.createLinearGradient(0, 0, W, H);
   gm.addColorStop(0, m.metal[0]); gm.addColorStop(0.5, m.metal[2]); gm.addColorStop(1, m.metal[1]);
-  x.strokeStyle = gm; x.lineWidth = 10; cantos(x, 14, 14, W - 28, H - 28, 30); x.stroke();
+  x.strokeStyle = gm; x.lineWidth = 7; cantos(x, 14, 14, W - 28, H - 28, 30); x.stroke();
+  x.strokeStyle = rgba(m.metal[1], 0.28); x.lineWidth = 2; cantos(x, 30, 30, W - 60, H - 60, 20); x.stroke();
 
   return new Promise((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('Não consegui gerar a imagem.'))), 'image/png'));
 }
