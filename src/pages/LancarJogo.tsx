@@ -2,7 +2,7 @@ import { CampoAdversario } from '../components/CampoAdversario';
 import { atualizarDados } from '../lib/dados';
 import { Ic } from '../components/Icone';
 import { Botao } from '../components/Botao';
-import { DeslizarSalvar, type EstadoSalvar } from '../components/DeslizarSalvar';
+import { BotaoSalvar, type EstadoSalvar } from '../components/BotaoSalvar';
 import { vibrar } from '../lib/vibrar';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -907,8 +907,8 @@ export function LancarJogo() {
       {(comResultado || agendar) && (
         <div className="lj-salvar">
           <Erro msg={erro} />
-          <DeslizarSalvar estado={estado} onSalvar={salvar}
-            texto={jogoId && original?.g.encerrado === false && comResultado ? 'Deslize para finalizar' : agendar && !jogoId ? 'Deslize para agendar' : 'Deslize para salvar'} />
+          <BotaoSalvar estado={estado} onSalvar={salvar}
+            texto={jogoId && original?.g.encerrado === false && comResultado ? 'Finalizar jogo' : jogoId ? 'Salvar alterações' : agendar ? 'Agendar jogo' : 'Salvar resultado'} />
         </div>
       )}
       {!(comResultado || agendar) && <Erro msg={erro} />}

@@ -1071,23 +1071,16 @@ a.tec-atleta:active { transform: scale(.99); }
 .placar + .aviso-gols { text-align: center; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Deslize para salvar */
-.deslizar { position: relative; width: 100%; height: 60px; padding: 0 60px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: background .2s; }
-.deslizar-pino { position: absolute; left: 4px; top: 4px; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--accent); display: grid; place-items: center; touch-action: none; transform: translateX(var(--x)); transition: transform 320ms cubic-bezier(.34, 1.3, .5, 1); }
-.deslizar.puxando .deslizar-pino { transition: none; }
-.deslizar.puxando .deslizar-texto { opacity: .55; }
-.deslizar.salvando, .deslizar.salvo { cursor: default; }
-.deslizar.salvando .deslizar-pino, .deslizar.salvo .deslizar-pino { left: calc(100% - 56px); }
-.deslizar.salvando { background: var(--surface-2); }
-.deslizar.salvo { background: #1E7F49; }
-.deslizar.salvo .deslizar-pino { color: #1E7F49; }
-.deslizar-roda { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--surface-2); border-top-color: transparent; animation: gira .8s linear infinite; }
+/* Salvar: "Salvando…" na hora, verde quando o banco confirma */
+.btn-salvar { min-height: 56px; font-size: 16px; transition: transform 320ms cubic-bezier(.34, 1.9, .5, 1), background .2s; }
+.btn-salvar.salvando, .btn-salvar.salvando:not(:disabled):hover { background: var(--surface-2); cursor: default; }
+.btn-salvar.salvo, .btn-salvar.salvo:not(:disabled):hover { background: #1E7F49; cursor: default; }
+.salvar-roda { width: 20px; height: 20px; border-radius: 50%; border: 3px solid currentColor; border-top-color: transparent; animation: gira .8s linear infinite; }
 @keyframes gira { to { transform: rotate(360deg); } }
 @media (min-width: 1024px) { .lj-salvar { left: var(--lateral); max-width: 860px; padding: 18px 40px 24px; } }
 @media (prefers-reduced-motion: reduce) {
   .toque, .toque:active:not(:disabled) { transition: none; transform: none; }
-  .deslizar-pino { transition: none; }
-  .deslizar-roda { animation: none; }
+  .salvar-roda { animation: none; }
 }
 .placar .contador { gap: 2px; }
 .lj-tela .btn-pequeno { min-height: 48px; }
