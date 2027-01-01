@@ -1142,3 +1142,60 @@ a.tec-atleta:active { transform: scale(.99); }
   .sem-menu .menu { display: none; }
   .sem-menu .inicio-jogadores { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
+
+/* =====================================================================
+   ESPELHADO EM TODO O APP: mesmo reflexo de luz da tela Lançar jogo.
+   Só luz e cor, sem desfoque. Fora da impressão.
+   ===================================================================== */
+@media screen {
+  :root {
+    --reflexo: linear-gradient(115deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 26.3%, transparent 62%, rgba(255, 255, 255, 0.05) 62.3%, rgba(255, 255, 255, 0.02) 78%, transparent 78.3%);
+    --espelho: var(--reflexo), linear-gradient(180deg, #1A3A61, #0E2643);
+    --espelho-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25);
+    --brilho: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0) 50%);
+    --brilho-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(0, 0, 0, 0.28);
+  }
+  .cartao, .vazio, .aviso, .jogo-linha, .faixa-jogador, .cartao-jogador, .time-familia {
+    --text-muted: #B4C1D2;
+    background: var(--espelho); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: var(--espelho-sombra);
+  }
+  .aviso { border-left: 3px solid #FF8790; }
+  .cartao.clicavel:active, .jogo-linha:active { background: var(--espelho); border-color: #FF7A84; }
+  .cartao.jogo-final, .cartao.jogo-semi, .cartao.jogo-terceiro { background: var(--espelho); }
+  .cartao.convite-diario, .time-familia.marcado { border-color: #FF7A84; }
+
+  /* campos de escrever: escuros e sem reflexo, para ler bem */
+  input:where(:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'])), select, textarea { background-color: #04182E; border-color: rgba(255, 255, 255, 0.26); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14); }
+  .com-papel input:where(:not([type='checkbox'], [type='radio'])), .com-papel select, .com-papel textarea { background-color: #04182E; }
+  input:focus, select:focus, textarea:focus { border-color: #FF6B76; }
+
+  /* botões e marcações */
+  .btn-fantasma, .btn-icone { background: var(--brilho), #12305A; border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: var(--brilho-sombra); }
+  .btn-primario { background: var(--brilho), var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 5px 14px rgba(229, 32, 46, 0.3); }
+  .btn-primario:not(:disabled):hover { background: var(--brilho), var(--accent-hover); }
+  .btn-contorno { border-color: rgba(255, 255, 255, 0.34); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+  .chip, .com-papel .chip:not([aria-pressed='true']) { background: var(--brilho), #12305A; border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: var(--brilho-sombra); }
+  .chip[aria-pressed='true'] { color: #fff; background: var(--brilho), linear-gradient(135deg, #C91C29, #8E1420); border-color: #FF7A84; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(229, 32, 46, 0.32); }
+  .troca-modo { background: var(--brilho), #0E2643; border-color: rgba(255, 255, 255, 0.22); box-shadow: var(--brilho-sombra); }
+  .troca-modo button { color: #B4C1D2; }
+  .troca-modo button[aria-pressed='true'] { color: #fff; background: var(--brilho), #D51D2A; }
+
+  /* faixa da data do jogo agendado: fundo de campo */
+  .selo-agendado { --text-muted: #B4C1D2; background: #04182E; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+
+  /* caixas de números, último jogo, painel do técnico e listas de pessoas */
+  .pn-caixa, .pn-kpis > div, .tec-kpis > div, .tec-alerta:not(.vermelho):not(.amarelo), .ultimo-jogo {
+    --text-muted: #B4C1D2; background: var(--espelho); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: var(--espelho-sombra);
+  }
+  .ultimo-jogo.r-V { background: radial-gradient(120% 80% at 50% 0, rgba(51, 179, 107, 0.34), transparent 60%), var(--espelho); border-color: rgba(51, 179, 107, 0.6); }
+  .ultimo-jogo.r-D { background: radial-gradient(120% 80% at 50% 0, rgba(226, 107, 107, 0.26), transparent 60%), var(--espelho); }
+  .membro { background: rgba(4, 24, 46, 0.45); border-color: rgba(255, 255, 255, 0.16); }
+  .voltar { background: var(--brilho), #12305A; border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: var(--brilho-sombra); }
+
+  /* Início: cartões deixam a logo do fundo aparecer */
+  .inicio-jogadores .cartao-jogador { background: var(--reflexo), linear-gradient(180deg, rgba(26, 58, 97, 0.66), rgba(14, 38, 67, 0.66)); }
+  .inicio-jogadores > .btn-fantasma { background: var(--brilho), rgba(18, 48, 90, 0.66); border-color: rgba(255, 255, 255, 0.22); }
+}
+
+/* cartão que abre ao toque: mantém o alinhamento em linha ou em pilha (antes virava bloco e colava tudo) */
+.cartao.clicavel.linha, .cartao.clicavel.pilha { display: flex; }
