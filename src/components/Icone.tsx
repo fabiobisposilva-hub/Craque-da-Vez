@@ -39,6 +39,8 @@ const D: Record<string, React.ReactNode> = {
   chuteira: <path d="M3 7v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2c0-2-1.5-3.1-3.5-3.6L13 10l-3-4C8.500 7.500 6 7.800 3 7zM6 17v3M11.500 17v3M17.500 17v3M10.800 11.200l1.700-1.700M13.300 12.300l1.500-1.700" />,
   camisa: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" />,
   prancheta: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2.500h6V4M13.500 14.500l3 3M16.500 14.500l-3 3M11 10.500c2 .3 3 1 3.500 2" /><circle cx="9" cy="10" r="1.500" /></>,
+  casa: <path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  sair: <path d="M5 19 19 5M9 5h10v10" />,
   instalar: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 7v7M9 11l3 3 3-3" /></>,
 };
 

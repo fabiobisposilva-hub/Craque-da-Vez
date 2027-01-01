@@ -1098,3 +1098,25 @@ a.tec-atleta:active { transform: scale(.99); }
 /* quem pede menos transparência no aparelho vê o fundo sólido */
 @media (prefers-reduced-transparency: reduce) { .menu { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .troca-modo button { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---------- Editar / Lançar jogo: grupos, campos e marcações em destaque ---------- */
+#bloco-jogo .lj-bloco-corpo { padding: 0 10px 10px; gap: 10px; }
+.lj-grupo { display: flex; flex-direction: column; gap: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px; padding: 14px 12px; }
+.lj-rot { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: #C6D1DF; }
+.lj-rot .ic { color: #FF6B76; }
+.lj-pergunta { font-size: 15px; }
+#bloco-jogo input:not([type='file']), #bloco-jogo select { background-color: #04182E; border: 1.5px solid rgba(255, 255, 255, 0.2); color: #fff; font-weight: 600; min-height: 50px; }
+#bloco-jogo input::placeholder { color: #8797AC; font-weight: 500; opacity: 1; }
+#bloco-jogo input:not([type='file']):focus, #bloco-jogo select:focus { border-color: #FF6B76; box-shadow: 0 0 0 3px rgba(229, 32, 46, 0.25); }
+.lj-escudo { gap: 10px; }
+.lj-escudo .btn { flex: 1; min-width: 0; text-align: center; border: 1px dashed rgba(255, 255, 255, 0.28); }
+.lj-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip.lj-escolha { position: relative; justify-content: flex-start; gap: 9px; min-height: 52px; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.14); background: #0E2744; color: #C6D1DF; font-weight: 600; text-align: left; line-height: 1.2; }
+.chips .chip.lj-escolha { width: auto; }
+.chip.lj-escolha[aria-pressed='true'] { background: linear-gradient(135deg, rgba(229, 32, 46, 0.42), rgba(229, 32, 46, 0.18)); border-color: #FF4A57; color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(229, 32, 46, 0.22); }
+.chip.lj-escolha[aria-pressed='true']::after { content: ''; position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5202E' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.lj-marcado { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 2px 12px; border-radius: 12px; border: 1.5px solid #FF4A57; background: linear-gradient(135deg, rgba(229, 32, 46, 0.42), rgba(229, 32, 46, 0.18)); color: #fff; }
+.lj-marca { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #E5202E; flex: none; }
+.lj-vivo { font-style: normal; color: #FF4A57; }
+#bloco-jogo .ao-vivo-btn { min-height: 54px; border: 1.5px solid #FF4A57; }
+#bloco-jogo .lj-resumo { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 12px; }

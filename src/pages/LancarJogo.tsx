@@ -96,7 +96,6 @@ export function LancarJogo() {
   const [catsDoTime, setCatsDoTime] = useState<string[]>([]);
   const [categoria, setCategoria] = useState('');
   const [tipo, setTipo] = useState<'amistoso' | 'treino' | 'pelada' | 'campeonato'>('amistoso');
-  const [menuTipo, setMenuTipo] = useState(false);
   const [campId, setCampId] = useState('');
   const [novoCamp, setNovoCamp] = useState<string | null>(null);
   const [fase, setFase] = useState('');
@@ -602,21 +601,24 @@ export function LancarJogo() {
 
       <Bloco id="jogo" titulo="Jogo" aberto={abertos.jogo} onAlternar={() => alternar('jogo')}
         resumo={`${time?.nome ?? ''} × ${adversario || 'adversário?'} · ${dataTxt} · ${categoria || 'categoria?'} · ${nomeTipo}`}>
+        <div className="lj-grupo">
         <label className="campo">
-          Adversário
+          <span className="lj-rot"><Ic n="escudo" t={16} /> Adversário</span>
           <CampoAdversario valor={adversario} onChange={setAdversario}
             comEscudo={[...d.catalogo, ...d.adversarios.filter((a) => a.escudo_url).map((a) => ({ nome: a.nome, escudo_url: a.escudo_url! }))]} />
         </label>
         {adversario.trim() && (
-          <div className="linha">
+          <div className="linha lj-escudo">
             <Escudo nome={adversario} url={escudoDoAdversario(d, adversario)} tamanho={40} />
             <EscolherImagem id="escudo-adv" desativado={enviandoEscudo} onArquivo={trocarEscudoAdversario}>
               {enviandoEscudo ? 'Enviando…' : escudoDoAdversario(d, adversario) ? 'Trocar escudo do adversário' : '+ Escudo do adversário'}
             </EscolherImagem>
           </div>
         )}
+        </div>
+        <div className="lj-grupo">
         <label className="campo">
-          Data e horário
+          <span className="lj-rot"><Ic n="agenda" t={16} /> Data e horário</span>
           <input id="lj-data" type="datetime-local" value={dataHora} onChange={(e) => { setDataHora(e.target.value); setAvisoAno(null); }} />
           <span className="muted small">Temporada {temporada} (pela data do jogo)</span>
         </label>
@@ -624,48 +626,30 @@ export function LancarJogo() {
         {momento === 'futuro' && <p className="muted small lj-momento"><Ic n="agenda" t={15} /> Jogo {diaJogo === amanha ? 'de amanhã' : 'marcado'}: vai para a <b>Agenda</b>.</p>}
         {momento === 'passado' && <p className="muted small lj-momento"><Ic n="check" t={15} /> Jogo que já aconteceu: lance o placar e os gols abaixo.</p>}
         <label className="campo">
-          Local da partida (opcional)
+          <span className="lj-rot"><Ic n="local" t={16} /> Local da partida (opcional)</span>
           <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
           <datalist id="lista-locais">
             {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
           </datalist>
         </label>
-        {!maisJogo && (
-          <div className="pilha" style={{ gap: 6 }}>
-            <Botao type="button" className="chip lj-tipo" aria-expanded={menuTipo} onClick={() => setMenuTipo(!menuTipo)}>
-              <Ic n={ICONE_TIPO[tipo]} t={16} /> {NOME_TIPO[tipo]} <span aria-hidden="true">▾</span>
-            </Botao>
-            {menuTipo && (
-              <div className="chips" role="group" aria-label="Tipo do jogo">
-                {(Object.keys(NOME_TIPO) as (keyof typeof NOME_TIPO)[]).map((k) => (
-                  <Botao key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => {
-                    setTipo(k); setMenuTipo(false);
-                    if (k === 'campeonato') { setMaisJogo(true); if (!campsDoTime.length && novoCamp === null) setNovoCamp(''); } // time sem campeonato: já abre o nome do novo
-                  }}><Ic n={ICONE_TIPO[k]} t={16} /> {NOME_TIPO[k]}</Botao>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {momento === 'hoje' && (
           <div className="pilha" style={{ gap: 6 }} aria-label="O jogo já aconteceu?">
-            <b>Esse jogo já aconteceu?</b>
+            <b className="lj-pergunta">Esse jogo já aconteceu?</b>
             <div className="grade-2">
-              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}><Ic n="relogio" /> Ainda vai acontecer</Botao>
-              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}><Ic n="check" /> Já terminou</Botao>
+              <Botao type="button" className="chip lj-escolha" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}><Ic n="relogio" /> Ainda vai acontecer</Botao>
+              <Botao type="button" className="chip lj-escolha" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}><Ic n="check" /> Já terminou</Botao>
             </div>
             {!jogoId && jaTerminou !== true && (
               <>
-                <p className="muted small">Vai começar agora? Use o <b>● modo ao vivo</b> e marque os gols na hora.</p>
+                <p className="muted small">Vai começar agora? Use o <b><i className="lj-vivo" aria-hidden="true">●</i> modo ao vivo</b> e marque os gols na hora.</p>
                 <Botao type="button" className="btn btn-contorno ao-vivo-btn" onClick={() => { if (!adversario.trim()) return setErro('Informe o adversário para começar ao vivo.'); setErro(null); setAoVivo(true); }}>
-                  ● Começar modo ao vivo
+                  <i className="lj-vivo" aria-hidden="true">●</i> Começar modo ao vivo
                 </Botao>
               </>
             )}
           </div>
         )}
-
+        </div>
         {!maisJogo && time && categoria ? (
           <Botao type="button" className="cartao linha resumo-jogo lj-resumo" onClick={() => setMaisJogo(true)}>
             <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
@@ -675,25 +659,40 @@ export function LancarJogo() {
             </span>
             <span className="link small">Alterar</span>
           </Botao>
-        ) : <>
+        ) : <div className="lj-grupo">
         <label className="campo">
-          Nosso time
+          <span className="lj-rot"><Ic n="camisa" t={16} /> Nosso time</span>
           <select id="lj-time" value={timeId} onChange={(e) => { setTimeId(e.target.value); setParts({}); }}>
             {(jogoId ? timesEdicao : timesDisponiveis).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
           </select>
         </label>
         {!jogoId && !timesDisponiveis.length && <p className="aviso small">Nessa data o atleta não estava em nenhum dos times dele. Confira a data do jogo ou o período em cada time (tela Times).</p>}
 
+        {podeEscudo && time && (
+          <div className="pilha" style={{ gap: 8 }}>
+            <span className="lj-rot"><Ic n="escudo" t={16} /> Escudo do nosso time</span>
+            <div className="linha lj-escudo">
+              <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={40} />
+              {time.dono_id === d.meuId ? (
+                <EscolherImagem id="escudo-nosso" desativado={enviandoEscudo} onArquivo={async (arq) => {
+                  setEnviandoEscudo(true); setErro(null);
+                  try { await salvarEscudoTime(time.id, arq); await d.recarregar(); } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviandoEscudo(false); }
+                }}>{enviandoEscudo ? 'Enviando…' : time.escudo_url ? 'Trocar escudo do nosso time' : '+ Escudo do nosso time'}</EscolherImagem>
+              ) : <span className="muted small">Escudo cadastrado pelo técnico</span>}
+            </div>
+          </div>
+        )}
         <div className="pilha" style={{ gap: 6 }}>
-          <span className="selo">Categoria</span>
+          <span className="lj-rot"><Ic n="usuarios" t={16} /> Categoria</span>
           {categoria && !trocarCat ? (
-            <div className="linha" style={{ gap: 10 }}>
-              <span className="chip" aria-pressed="true">{categoria}</span>
+            <div className="lj-marcado">
+              <span className="lj-marca" aria-hidden="true"><Ic n="check" t={14} /></span>
+              <b className="cresce">{categoria}</b>
               {categorias.length > 1 && <Botao type="button" className="link small" onClick={() => setTrocarCat(true)}>Alterar</Botao>}
             </div>
           ) : (
             <div className="chips">
-              {categorias.map((c) => <Botao key={c} type="button" className="chip" aria-pressed={categoria === c} onClick={() => { setCategoria(c); setTrocarCat(false); }}>{c}</Botao>)}
+              {categorias.map((c) => <Botao key={c} type="button" className="chip lj-escolha" aria-pressed={categoria === c} onClick={() => { setCategoria(c); setTrocarCat(false); }}>{c}</Botao>)}
             </div>
           )}
           {trocarCat && elenco.map((j) => {
@@ -716,12 +715,14 @@ export function LancarJogo() {
             </div>
           )}
         </div>
-
-        <div className="pilha" style={{ gap: 6 }}>
-          <span className="selo">Tipo</span>
-          <div className="chips">
-            {([['campeonato', 'Campeonato'], ['amistoso', 'Amistoso'], ['treino', 'Treino'], ['pelada', 'Pelada']] as const).map(([k, v]) => (
-              <Botao key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => { setTipo(k); if (k === 'campeonato' && !campsDoTime.length && novoCamp === null) setNovoCamp(''); }}>{v}</Botao>
+        </div>}
+        <div className="lj-grupo">
+        <div className="pilha" style={{ gap: 8 }}>
+          <span className="lj-rot"><Ic n="trofeu" t={16} /> Tipo</span>
+          <div className="lj-tipos" role="group" aria-label="Tipo do jogo">
+            {(Object.keys(NOME_TIPO) as (keyof typeof NOME_TIPO)[]).map((k) => (
+              <Botao key={k} type="button" className="chip lj-escolha" aria-pressed={tipo === k}
+                onClick={() => { setTipo(k); if (k === 'campeonato' && !campsDoTime.length && novoCamp === null) setNovoCamp(''); }}><Ic n={ICONE_TIPO[k]} /> {NOME_TIPO[k]}</Botao>
             ))}
           </div>
         </div>
@@ -769,26 +770,11 @@ export function LancarJogo() {
           </div>
         )}
 
-        <div className="chips">
-          <Botao type="button" className="chip" aria-pressed={casaFora === 'casa'} onClick={() => setCasaFora(casaFora === 'casa' ? '' : 'casa')}>Em casa</Botao>
-          <Botao type="button" className="chip" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}>Fora</Botao>
+        {maisJogo && (<div className="grade-2 lj-casa">
+          <Botao type="button" className="chip lj-escolha" aria-pressed={casaFora === 'casa'} onClick={() => setCasaFora(casaFora === 'casa' ? '' : 'casa')}><Ic n="casa" /> Em casa</Botao>
+          <Botao type="button" className="chip lj-escolha" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}><Ic n="sair" /> Fora</Botao>
+        </div>)}
         </div>
-        </>}
-
-        {podeEscudo && time && (
-          <div className="pilha" style={{ gap: 8 }}>
-            <span className="selo">Escudo do nosso time</span>
-            <div className="linha">
-              <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={40} />
-              {time.dono_id === d.meuId ? (
-                <EscolherImagem id="escudo-nosso" desativado={enviandoEscudo} onArquivo={async (arq) => {
-                  setEnviandoEscudo(true); setErro(null);
-                  try { await salvarEscudoTime(time.id, arq); await d.recarregar(); } catch (e) { setErro(mensagemDeErro(e)); } finally { setEnviandoEscudo(false); }
-                }}>{enviandoEscudo ? 'Enviando…' : time.escudo_url ? 'Trocar escudo do nosso time' : '+ Escudo do nosso time'}</EscolherImagem>
-              ) : <span className="muted small">Escudo cadastrado pelo técnico</span>}
-            </div>
-          </div>
-        )}
       </Bloco>
 
       {!jogoId && agendar && momento === 'futuro' && (
