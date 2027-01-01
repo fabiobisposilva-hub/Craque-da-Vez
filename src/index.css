@@ -1149,7 +1149,7 @@ a.tec-atleta:active { transform: scale(.99); }
 
 /* Início só com os jogadores: logo de papel de parede e sem o menu de baixo (no computador o menu lateral fica) */
 .logo-fundo { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(64px + env(safe-area-inset-top)); overflow: hidden; pointer-events: none; background: var(--bg); }
-.logo-fundo img { width: min(94vw, 50dvh, 540px); max-width: none; height: auto; opacity: 0.55; }
+.logo-fundo img { width: min(94vw, 50dvh, 540px); max-width: none; height: auto; }
 @media (max-width: 1023px) {
   .sem-menu .menu { display: none; }
   .sem-menu .inicio-jogadores { min-height: 100dvh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
