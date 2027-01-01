@@ -1120,3 +1120,15 @@ a.tec-atleta:active { transform: scale(.99); }
 .lj-vivo { font-style: normal; color: #FF4A57; }
 #bloco-jogo .ao-vivo-btn { min-height: 54px; border: 1.5px solid #FF4A57; }
 #bloco-jogo .lj-resumo { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 12px; }
+/* Brilho de espelho: só reflexo de luz (sem desfoque), atrás dos textos */
+#bloco-jogo { background: linear-gradient(160deg, #15355C 0%, #0B2038 38%, #081A30 100%); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 34px rgba(0, 0, 0, 0.35); }
+.lj-grupo, #bloco-jogo .lj-resumo { border-color: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 26.3%, transparent 62%, rgba(255, 255, 255, 0.05) 62.3%, rgba(255, 255, 255, 0.02) 78%, transparent 78.3%), linear-gradient(180deg, #1A3A61, #0E2643); }
+#bloco-jogo input:not([type='file']), #bloco-jogo select { border-color: rgba(255, 255, 255, 0.26); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.14); }
+#bloco-jogo input:not([type='file']):focus, #bloco-jogo select:focus { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(229, 32, 46, 0.3); }
+.chip.lj-escolha, .lj-escudo .btn { border-color: rgba(255, 255, 255, 0.22); color: #E3EAF3; background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0) 50%), #12305A; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(0, 0, 0, 0.28); }
+.chip.lj-escolha[aria-pressed='true'], .lj-marcado { border-color: #FF7A84; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 50%), linear-gradient(135deg, #C91C29, #8E1420); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 5px 16px rgba(229, 32, 46, 0.35); }
+.lj-grupo .muted, #bloco-jogo .lj-resumo .muted { color: #B4C1D2; }
+.lj-rot { color: #DCE4EE; }
+.lj-rot .ic { color: #FF8790; }
+.lj-tela .btn-salvar:not(.salvando):not(.salvo) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(255, 255, 255, 0) 50%), var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(229, 32, 46, 0.35); }
