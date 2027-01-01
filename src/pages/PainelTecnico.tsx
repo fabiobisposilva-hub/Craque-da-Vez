@@ -17,8 +17,8 @@ export { timesDoTecnico };
 export function TrocaModo({ modo, onChange }: { modo: Modo; onChange: (m: Modo) => void }) {
   return (
     <div className="troca-modo" role="group" aria-label="Modo do app">
-      <button type="button" aria-pressed={modo === 'tecnico'} onClick={() => onChange('tecnico')}>🧢 Técnico</button>
-      <button type="button" aria-pressed={modo === 'jogador'} onClick={() => onChange('jogador')}>⚽ Jogador</button>
+      <button type="button" aria-pressed={modo === 'tecnico'} onClick={() => onChange('tecnico')}><Ic n="prancheta" t={15} /> Técnico</button>
+      <button type="button" aria-pressed={modo === 'jogador'} onClick={() => onChange('jogador')}><Ic n="camisa" t={15} /> Jogador</button>
     </div>
   );
 }
@@ -175,11 +175,11 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
       )}
 
       <div className="tec-rankings">
-        {([['gols', '⚽ Gols'], ['assist', '👟 Assistências'], ['craque', '⭐ Craque do jogo']] as const).map(([k, t]) => {
+        {([['gols', 'Gols', 'bola'], ['assist', 'Assistências', 'chuteira'], ['craque', 'Craque do jogo', 'estrela']] as const).map(([k, t, ic]) => {
           const lista = quemFez(atletas, k);
           return (
             <section key={k} className="cartao pilha" style={{ gap: 6 }}>
-              <h2 className="lj-titulo" style={{ margin: 0 }}>{t}</h2>
+              <h2 className="lj-titulo" style={{ margin: 0 }}><Ic n={ic} t={15} /> {t}</h2>
               {lista.length ? lista.map((a) => (
                 <div key={a.chave} className="tec-rank"><b className="cresce">{a.nome}</b><strong>{a[k]}</strong></div>
               )) : <p className="muted small" style={{ margin: 0 }}>Ainda sem registros.</p>}

@@ -1,3 +1,4 @@
+import { Ic } from './Icone';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dataCurta, Escudo } from './Comuns';
@@ -120,8 +121,8 @@ export function MomentoAtleta({ jogadorId, nascimento, linhas, times, campeonato
         </div>
         {(gU > 0 || u.part.assistencias > 0 || u.part.craque_do_jogo || (goleiro && (u.part.defesas ?? 0) > 0)) && (
           <div className="uj-contrib">
-            {gU > 0 && <span>⚽ {gU} gol{gU > 1 ? 's' : ''}</span>}
-            {u.part.assistencias > 0 && <span>👟 {u.part.assistencias} assist.</span>}
+            {gU > 0 && <span><Ic n="bola" t={14} /> {gU} gol{gU > 1 ? 's' : ''}</span>}
+            {u.part.assistencias > 0 && <span><Ic n="chuteira" t={14} /> {u.part.assistencias} assist.</span>}
             {goleiro && (u.part.defesas ?? 0) > 0 && <span>🧤 {u.part.defesas} defesas</span>}
             {u.part.craque_do_jogo && <span className="cq">★ Craque do jogo</span>}
           </div>

@@ -73,7 +73,7 @@ function Bloco({ id, titulo, resumo, aberto, onAlternar, children }: {
 type Evento = { tipo: 'gol' | 'assist' | 'amarelo' | 'vermelho'; jogador: string } | { tipo: 'gol_time' | 'gol_adv' };
 
 const NOME_TIPO = { campeonato: 'Campeonato', amistoso: 'Amistoso', treino: 'Treino', pelada: 'Pelada' } as const;
-const ICONE_TIPO = { campeonato: '🏆', amistoso: '🤝', treino: '🎯', pelada: '⚽' } as const;
+const ICONE_TIPO = { campeonato: 'trofeu', amistoso: 'usuarios', treino: 'apito', pelada: 'bola' } as const;
 
 export function LancarJogo() {
   const nav = useNavigate();
@@ -617,8 +617,8 @@ export function LancarJogo() {
           <span className="muted small">Temporada {temporada} (pela data do jogo)</span>
         </label>
         {avisoAno && <p className="aviso">{avisoAno}</p>}
-        {momento === 'futuro' && <p className="muted small lj-momento">📅 Jogo {diaJogo === amanha ? 'de amanhã' : 'marcado'}: vai para a <b>Agenda</b>.</p>}
-        {momento === 'passado' && <p className="muted small lj-momento">✅ Jogo que já aconteceu: lance o placar e os gols abaixo.</p>}
+        {momento === 'futuro' && <p className="muted small lj-momento"><Ic n="agenda" t={15} /> Jogo {diaJogo === amanha ? 'de amanhã' : 'marcado'}: vai para a <b>Agenda</b>.</p>}
+        {momento === 'passado' && <p className="muted small lj-momento"><Ic n="check" t={15} /> Jogo que já aconteceu: lance o placar e os gols abaixo.</p>}
         <label className="campo">
           Local da partida (opcional)
           <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
@@ -629,7 +629,7 @@ export function LancarJogo() {
         {!maisJogo && (
           <div className="pilha" style={{ gap: 6 }}>
             <Botao type="button" className="chip lj-tipo" aria-expanded={menuTipo} onClick={() => setMenuTipo(!menuTipo)}>
-              {ICONE_TIPO[tipo]} {NOME_TIPO[tipo]} <span aria-hidden="true">▾</span>
+              <Ic n={ICONE_TIPO[tipo]} t={16} /> {NOME_TIPO[tipo]} <span aria-hidden="true">▾</span>
             </Botao>
             {menuTipo && (
               <div className="chips" role="group" aria-label="Tipo do jogo">
@@ -637,7 +637,7 @@ export function LancarJogo() {
                   <Botao key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => {
                     setTipo(k); setMenuTipo(false);
                     if (k === 'campeonato') { setMaisJogo(true); if (!campsDoTime.length && novoCamp === null) setNovoCamp(''); } // time sem campeonato: já abre o nome do novo
-                  }}>{ICONE_TIPO[k]} {NOME_TIPO[k]}</Botao>
+                  }}><Ic n={ICONE_TIPO[k]} t={16} /> {NOME_TIPO[k]}</Botao>
                 ))}
               </div>
             )}
@@ -648,8 +648,8 @@ export function LancarJogo() {
           <div className="pilha" style={{ gap: 6 }} aria-label="O jogo já aconteceu?">
             <b>Esse jogo já aconteceu?</b>
             <div className="grade-2">
-              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}>⏳ Ainda vai acontecer</Botao>
-              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}>✅ Já terminou</Botao>
+              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === false} onClick={() => setJaTerminou(false)}><Ic n="relogio" /> Ainda vai acontecer</Botao>
+              <Botao type="button" className="chip lj-opcao" aria-pressed={jaTerminou === true} onClick={() => setJaTerminou(true)}><Ic n="check" /> Já terminou</Botao>
             </div>
             {!jogoId && jaTerminou !== true && (
               <>

@@ -1,3 +1,4 @@
+import { Ic } from '../components/Icone';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EscolherImagem, Erro, Escudo, Topo, dataCurta } from '../components/Comuns';
@@ -501,8 +502,8 @@ function CartaoDoJogo({ jogoId, jogadorId }: { jogoId: string; jogadorId: string
       </div>
       <div className="dj-selos">
         <span className={`etiqueta-vde ${g.resultado}`}>{{ V: 'Vitória', E: 'Empate', D: 'Derrota' }[g.resultado]}</span>
-        {part && <span className="dj-selo">⚽ {gols} gol{gols === 1 ? '' : 's'}</span>}
-        {part && <span className="dj-selo">👟 {part.assistencias} assist.</span>}
+        {part && <span className="dj-selo"><Ic n="bola" t={14} /> {gols} gol{gols === 1 ? '' : 's'}</span>}
+        {part && <span className="dj-selo"><Ic n="chuteira" t={14} /> {part.assistencias} assist.</span>}
       </div>
     </div>
   );

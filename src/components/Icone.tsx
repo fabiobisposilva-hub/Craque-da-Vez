@@ -36,6 +36,9 @@ const D: Record<string, React.ReactNode> = {
   celular: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
   email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   digital: <path d="M12 11v3a9 9 0 0 1-1.5 5M8.5 8.5A5 5 0 0 1 17 12v1.5a14 14 0 0 1-1 5M6 11a6 6 0 0 1 .7-2.8M7 15a12 12 0 0 1-.6 3M12 7a5 5 0 0 0-1 .1M4 9.5a9 9 0 0 1 15.5-3M20 12v1.5" />,
+  chuteira: <path d="M3 7v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2c0-2-1.5-3.1-3.5-3.6L13 10l-3-4C8.500 7.500 6 7.800 3 7zM6 17v3M11.500 17v3M17.500 17v3M10.800 11.200l1.700-1.700M13.300 12.300l1.500-1.700" />,
+  camisa: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" />,
+  prancheta: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2.500h6V4M13.500 14.500l3 3M16.500 14.500l-3 3M11 10.500c2 .3 3 1 3.500 2" /><circle cx="9" cy="10" r="1.500" /></>,
   instalar: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 7v7M9 11l3 3 3-3" /></>,
 };
 
