@@ -124,9 +124,8 @@ export function LancarJogo() {
   const salvando = estado === 'salvando' || estado === 'salvo';
   // O que uma tentativa anterior já gravou: "Tentar de novo" continua dali, sem criar jogo ou campeonato repetido
   const jaGravou = useRef<{ jogo?: string; campeonato?: string; tentou?: boolean }>({});
-  // Aviso curto de gols acima do placar, mostrado junto do contador em que a pessoa tocou
-  const [avisoGols, setAvisoGols] = useState<{ onde: string; msg: string } | null>(null);
-  const avisarGols = (onde: string) => (msg: string | null) => setAvisoGols(msg ? { onde, msg } : null);
+  // Aviso curto ao tentar deixar o placar abaixo dos gols já marcados
+  const [avisoGols, setAvisoGols] = useState<string | null>(null);
 
   const time = d.times.find((t) => t.id === timeId);
   const temporada = Number(dataHora.slice(0, 4)) || new Date().getFullYear();
@@ -799,7 +798,7 @@ export function LancarJogo() {
             <div>
               {time && <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={44} />}
               <p className="muted small">{nomeTime}</p>
-              <Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} onBloqueio={avisarGols('placar')}
+              <Contador valor={golsPro} onChange={setGolsPro} rotulo={`gols do ${nomeTime}`} onBloqueio={setAvisoGols}
                 bloqueio={(n) => (n < golsPro && n < marcados ? `Já ${marcados === 1 ? 'há 1 gol marcado' : `há ${marcados} gols marcados`}. Diminua primeiro os gols do atleta.` : null)} />
             </div>
             <span className={'res res-' + r} aria-label={r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}>{r}</span>
@@ -809,7 +808,7 @@ export function LancarJogo() {
               <Contador valor={golsContra} onChange={setGolsContra} rotulo="gols do adversário" />
             </div>
           </div>
-          {avisoGols?.onde === 'placar' && <p className="aviso-gols" role="alert">{avisoGols.msg}</p>}
+          {avisoGols && <p className="aviso-gols" role="alert">{avisoGols}</p>}
           {formato === 'volta' && (
             <p className="aviso" style={{ textAlign: 'center' }}>
               {agg ? <>Agregado: <b style={{ color: 'var(--text)' }}>{nomeTime} {agg.pro} × {agg.contra} {adversario}</b> (ida {jogoIda!.gols_pro} × {jogoIda!.gols_contra})</>
@@ -851,9 +850,7 @@ export function LancarJogo() {
                 </label>
                 {x.jogou && (
                   <>
-                    <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => setP(j.id, { gols: n })} onBloqueio={avisarGols(j.id)}
-                      bloqueio={(n) => (n > x.gols && marcados - x.gols + n > golsPro ? `O placar tem ${golsPro} gol${golsPro === 1 ? '' : 's'} do time. Aumente o placar primeiro.` : null)} rotulo={`gols de ${j.nome}`} /></div>
-                    {avisoGols?.onde === j.id && <p className="aviso-gols" role="alert">{avisoGols.msg}</p>}
+                    <div className="linha"><span className="cresce">Gols</span><Contador valor={x.gols} onChange={(n) => { setP(j.id, { gols: n }); setAvisoGols(null); const total = marcados - x.gols + n; if (total > golsPro) setGolsPro(total); }} rotulo={`gols de ${j.nome}`} /></div>
                     <div className="linha"><span className="cresce">Assistências</span><Contador valor={x.assistencias} onChange={(n) => setP(j.id, { assistencias: n })} rotulo={`assistências de ${j.nome}`} /></div>
                     <div className="linha"><span className="cresce"><i className="cartao-ico am" /> Amarelos</span><Contador valor={x.amarelos} max={2} onChange={(n) => setP(j.id, { amarelos: n, ...(n === 0 && !x.vermelho ? { suspenso_proximo: false } : {}) })} rotulo={`amarelos de ${j.nome}`} /></div>
                     <div className="chips">
