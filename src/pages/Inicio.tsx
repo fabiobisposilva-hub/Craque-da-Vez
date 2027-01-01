@@ -3,7 +3,7 @@ import { PerfilJogador } from './PerfilJogador';
 import { ConviteDigital } from '../components/Digital';
 import { QuemEuSigo } from '../components/Seguidores';
 import { Ic } from '../components/Icone';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar } from '../components/Comuns';
 import { dataDoJogo, ehFuturo } from '../components/Confronto';
@@ -52,6 +52,14 @@ export function Inicio() {
     setNotas([]);
   }
 
+  // Escolha do jogador: só os jogadores na tela. O menu de baixo aparece ao entrar no perfil de um deles.
+  const sohUm = d.jogadores.length === 1 && !!d.papeis[d.jogadores[0].id];
+  const soJogadores = d.carregando || (!(souTecnico && modo === 'tecnico') && d.jogadores.length > 0 && !sohUm);
+  useLayoutEffect(() => {
+    document.body.classList.toggle('sem-menu', soJogadores);
+    return () => document.body.classList.remove('sem-menu');
+  }, [soJogadores]);
+
   // Avisos do topo (no máximo um de cada tipo)
   const avisos = (
     <>
@@ -93,7 +101,9 @@ export function Inicio() {
 
   return (
     <main className="tela inicio-jogadores">
-      <div className="inicio-logo"><Logo compacto /></div>
+      {d.jogadores.length > 0
+        ? <><h1 className="so-leitor">Craque da Vez: escolha o jogador</h1><div className="logo-fundo" aria-hidden="true"><img src="/logo.webp" alt="" /></div></>
+        : <div className="inicio-logo"><Logo compacto /></div>}
 
       {avisos}
       {d.erro && <div className="erro">{d.erro}</div>}
@@ -121,10 +131,6 @@ export function Inicio() {
           );
         })}
       </div>
-
-      {d.jogadores.length > 0 && (
-        <Link to="/jogador/novo" className="btn btn-fantasma">+ Cadastrar outro jogador</Link>
-      )}
     </main>
   );
 }

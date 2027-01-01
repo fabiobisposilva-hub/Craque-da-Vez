@@ -1143,6 +1143,15 @@ a.tec-atleta:active { transform: scale(.99); }
 .jogadores-grade .cartao-jogador:active { transform: scale(0.96); border-color: #FF4A57; }
 .jogadores-grade .cartao-jogador:focus-visible { outline: 2px solid #FF6B76; outline-offset: 2px; }
 .jogadores-grade .avatar { border-color: #FF4A57; box-shadow: 0 0 0 4px rgba(229, 32, 46, 0.25), 0 8px 18px rgba(0, 0, 0, 0.4); }
-.jogadores-grade h2 { margin: 6px 0 0; max-width: 100%; line-height: 1.05; overflow-wrap: anywhere; }
+.jogadores-grade h2 { font-size: 26px; margin: 6px 0 0; max-width: 100%; line-height: 1.05; overflow-wrap: anywhere; }
 .jogador-cat { font-size: 13px; font-weight: 700; color: #fff; padding: 5px 14px; border-radius: 999px; border: 1px solid #FF7A84; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 50%), linear-gradient(135deg, #C91C29, #8E1420); }
 .jogadores-grade .proximo-mini { margin: auto 0 0; padding-top: 10px; width: 100%; font-size: 12.5px; line-height: 1.4; color: #C6D1DF; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+
+/* Início só com os jogadores: logo de papel de parede e sem o menu de baixo (no computador o menu lateral fica) */
+.logo-fundo { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(64px + env(safe-area-inset-top)); overflow: hidden; pointer-events: none; background: var(--bg); }
+.logo-fundo img { width: min(94vw, 50dvh, 540px); max-width: none; height: auto; opacity: 0.55; }
+@media (max-width: 1023px) {
+  .sem-menu .menu { display: none; }
+  .sem-menu .inicio-jogadores { min-height: 100dvh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .sem-menu .jogadores-grade { margin: auto 0 5dvh; }
+}
