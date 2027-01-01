@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linhasDoJogador, resumir } from './estatisticas';
-import { anosDoAtleta, diferenca, temporadaDoAtleta } from './temporada';
+import { anosDoAtleta, comTemporadaAtual, diferenca, temporadaDoAtleta } from './temporada';
 import type { Campeonato, Jogo, Participacao, Time } from './tipos';
 
 const jogo = (id: string, data: string, extra: Partial<Jogo> = {}): Jogo => ({
@@ -81,5 +81,13 @@ describe('arte da temporada', () => {
     expect(r.momentos?.itens).toEqual([{ titulo: 'vs Adv 2', texto: 'Fiz o gol da virada' }]);
     expect(paginas({ ...r, fotos: {} })).toContain('momentos');
     expect(JSON.stringify(r)).not.toMatch(/sentimento|muito_bem|cansado|bem_estar/);
+  });
+});
+
+describe('temporadas para escolher', () => {
+  it('a atual aparece mesmo sem jogo, sem repetir', () => {
+    expect(comTemporadaAtual([2026, 2025], 2027)).toEqual([2027, 2026, 2025]);
+    expect(comTemporadaAtual([2027, 2026], 2027)).toEqual([2027, 2026]);
+    expect(comTemporadaAtual([], 2027)).toEqual([2027]);
   });
 });

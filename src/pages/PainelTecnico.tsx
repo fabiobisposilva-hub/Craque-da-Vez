@@ -24,6 +24,7 @@ export function TrocaModo({ modo, onChange }: { modo: Modo; onChange: (m: Modo) 
 }
 
 
+import { comTemporadaAtual } from '../lib/temporada';
 import { campanha, emOrdemAlfabetica, numerosDosAtletas, type LinhaAtleta } from '../lib/campanha';
 
 export function useEscolhas(d: Dados) {
@@ -73,9 +74,11 @@ export function PainelTecnico({ troca }: { troca: ReactNode }) {
   const e = useEscolhas(d);
   const { time, categoria } = e;
   const doTime = d.jogos.filter((g) => time && g.time_id === time.id && !g.substituido_por && (categoria === 'Todas' || g.categoria === categoria));
-  const anos = [...new Set(doTime.filter((g) => !ehFuturo(g)).map((g) => new Date(g.data_hora).getFullYear()))].sort((a, b) => b - a);
+  // A temporada atual sempre aparece para escolher; abre na mais recente que já tem jogo
+  const anosComJogo = [...new Set(doTime.filter((g) => !ehFuturo(g)).map((g) => new Date(g.data_hora).getFullYear()))].sort((a, b) => b - a);
+  const anos = comTemporadaAtual(anosComJogo, new Date().getFullYear());
   const [anoEsc, setAno] = useState<number | null>(null);
-  const ano = anoEsc && anos.includes(anoEsc) ? anoEsc : anos[0] ?? new Date().getFullYear();
+  const ano = anoEsc && anos.includes(anoEsc) ? anoEsc : anosComJogo[0] ?? new Date().getFullYear();
   const jogos = doTime.filter((g) => contaNasEstatisticas(g) && !ehFuturo(g) && new Date(g.data_hora).getFullYear() === ano)
     .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   const proximo = doTime.filter((g) => ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora))[0];

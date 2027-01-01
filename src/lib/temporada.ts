@@ -20,6 +20,9 @@ export interface Temporada {
 
 export const linhasDoAno = (todas: Linha[], ano: number) => todas.filter((l) => l.jogo.data_hora.startsWith(String(ano)));
 
+/** Temporadas para escolher: as que têm jogo e sempre a atual, mesmo antes do primeiro jogo do ano (a mais recente primeiro). */
+export const comTemporadaAtual = (anos: number[], atual: number) => [...new Set([...anos, atual])].sort((a, b) => b - a);
+
 /** Anos em que o atleta tem jogo lançado (o mais recente primeiro). */
 export function anosDoAtleta(d: Pick<Dados, 'jogos' | 'participacoes'>, jogadorId: string): number[] {
   const s = new Set(linhasDoJogador(d.jogos, d.participacoes, jogadorId).map((l) => Number(l.jogo.data_hora.slice(0, 4))));

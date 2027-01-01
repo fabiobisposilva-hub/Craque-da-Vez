@@ -1,3 +1,4 @@
+import { comTemporadaAtual } from '../lib/temporada';
 import { AvisoSuspensao } from '../components/AvisoSuspensao';
 import { linkDeSeguir, mensagemSeguir } from '../components/Seguidores';
 import { CompartilharArte } from '../components/CompartilharArte';
@@ -42,7 +43,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
   const [timeSel, setTimeSel] = useState('');
   const [aba, setAbaEstado] = useState<Aba>(lerAba);
   const setAba = (a: Aba) => { setAbaEstado(a); try { sessionStorage.setItem('craque:aba-jogador', a); } catch { /* ignora */ } };
-  const [filtro, setFiltro] = useState({ categoria: '', campeonato: '', temporada: String(temporadaAtual()) });
+  const [filtro, setFiltro] = useState({ categoria: '', campeonato: '', temporada: 'auto' });
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const [enviando, setEnviando] = useState<'' | 'foto' | 'papel'>('');
   const [erroFoto, setErroFoto] = useState<string | null>(null);
@@ -86,9 +87,12 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
   const vinculos = d.vinculos.filter((v) => v.jogador_id === jogador.id);
   const timesDoJogador = vinculos.map((v) => ({ v, t: d.times.find((t) => t.id === v.time_id)! })).filter((x) => x.t);
   const doTime = todas.filter(({ jogo }) => !timeSel || jogo.time_id === timeSel);
-  // temporada do painel: começa na atual; se não houver jogos nela, mostra todas
-  const anosStats = [...new Set(doTime.map((l) => l.jogo.data_hora.slice(0, 4)))].sort().reverse();
-  const tempEf = anosStats.includes(filtro.temporada) ? filtro.temporada : filtro.temporada === '' ? '' : (anosStats[0] ?? '');
+  // temporada do painel: a atual sempre aparece para escolher; abre na mais recente que já tem jogo
+  const anosComJogo = [...new Set(doTime.map((l) => l.jogo.data_hora.slice(0, 4)))].sort().reverse();
+  const anoAtual = String(temporadaAtual());
+  const anosStats = comTemporadaAtual(anosComJogo.map(Number), Number(anoAtual)).map(String);
+  const tempEf = anosStats.includes(filtro.temporada) ? filtro.temporada : filtro.temporada === '' ? '' : (anosComJogo[0] ?? '');
+  const temporadaVazia = tempEf === anoAtual && !anosComJogo.includes(anoAtual);
   const categoriasStats = [...new Set(doTime.map((l) => l.jogo.categoria))];
   const linhas = doTime.filter(({ jogo }) =>
     (!filtro.categoria || jogo.categoria === filtro.categoria) &&
@@ -303,7 +307,7 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                 {anosStats.map((t) => <button key={t} className="chip" aria-pressed={tempEf === t} onClick={() => setFiltro({ ...filtro, temporada: t })} style={{ flexShrink: 0 }}>{t}</button>)}
                 <button className="chip" aria-pressed={tempEf === ''} onClick={() => setFiltro({ ...filtro, temporada: '' })} style={{ flexShrink: 0 }}>Todas</button>
               </div>
-              {(categoriasStats.length > 1 || camps.length > 0) && (
+              {!temporadaVazia && (categoriasStats.length > 1 || camps.length > 0) && (
                 <div className="grade-2">
                   {categoriasStats.length > 1 && (
                     <select id="f-cat" aria-label="Categoria" value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
@@ -320,7 +324,13 @@ export function PerfilJogador({ jogadorId, topo }: { jogadorId?: string; topo?: 
                 </div>
               )}
 
-              {r.jogos === 0 ? <p className="muted small" style={{ textAlign: 'center' }}>Nenhum jogo com esses filtros.</p> : (
+              {temporadaVazia ? (
+                <section className="cartao pilha" style={{ gap: 6, textAlign: 'center' }}>
+                  <b>A temporada {anoAtual} está começando</b>
+                  <span className="muted small">Os números aparecem aqui depois do primeiro jogo.</span>
+                  {proximos[0] && <span className="small">Próximo jogo: <b>{dataCurta(proximos[0].data_hora)}</b> contra {proximos[0].adversario}</span>}
+                </section>
+              ) : r.jogos === 0 ? <p className="muted small" style={{ textAlign: 'center' }}>Nenhum jogo com esses filtros.</p> : (
                 <PainelEstatisticas linhas={linhas} r={r} jogadorId={jogador.id} responsavel={editor}
                   temporada={tempEf ? Number(tempEf) : null} timeId={timeSel || null}
                   onTime={setTimeSel}
