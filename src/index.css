@@ -1058,3 +1058,4 @@ a.tec-atleta:active { transform: scale(.99); }
 .aa-espera { display: flex; flex-direction: column; align-items: center; gap: 18px; color: #CFE0F5; font-size: 18px; font-weight: 700; letter-spacing: .03em; }
 .aa-espera img { width: 96px; height: 96px; animation: aa-pulsa 1.1s ease-in-out infinite; }
 @keyframes aa-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.lj-tipo { align-self: flex-start; }

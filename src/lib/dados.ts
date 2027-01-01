@@ -104,10 +104,12 @@ export function podeEditar(d: Pick<Dados, 'papeis'>, jogadorId: string): boolean
 }
 
 /** Escudo do adversário pelo nome: o meu primeiro, depois o de qualquer usuário. */
-export function escudoDoAdversario(d: Pick<Dados, 'adversarios' | 'meuId'> & { catalogo?: Dados['catalogo'] }, nome: string): string | null {
+export function escudoDoAdversario(d: Pick<Dados, 'adversarios' | 'meuId'> & { catalogo?: Dados['catalogo']; times?: Dados['times'] }, nome: string): string | null {
   const n = nome.trim().toLowerCase();
   const iguais = d.adversarios.filter((a) => a.nome.trim().toLowerCase() === n && a.escudo_url);
-  return (iguais.find((a) => a.criado_por === d.meuId) ?? iguais[0])?.escudo_url ?? escudoDoCatalogo(d, nome);
+  // Adversário com o mesmo nome de um time que a pessoa já vê (ex.: Cerrado × Cerrado): usa o escudo desse time
+  const meuTime = d.times?.find((t) => t.nome.trim().toLowerCase() === n && t.escudo_url)?.escudo_url;
+  return (iguais.find((a) => a.criado_por === d.meuId) ?? iguais[0])?.escudo_url ?? meuTime ?? escudoDoCatalogo(d, nome);
 }
 /** Escudo do catálogo de Brasília pelo nome do time (sem diferenciar maiúsculas e acentos). */
 export function escudoDoCatalogo(d: { catalogo?: Dados['catalogo'] }, nome: string): string | null {

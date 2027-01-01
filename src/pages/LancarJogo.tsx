@@ -69,6 +69,9 @@ function Bloco({ id, titulo, resumo, aberto, onAlternar, children }: {
 
 type Evento = { tipo: 'gol' | 'assist' | 'amarelo' | 'vermelho'; jogador: string } | { tipo: 'gol_time' | 'gol_adv' };
 
+const NOME_TIPO = { campeonato: 'Campeonato', amistoso: 'Amistoso', treino: 'Treino', pelada: 'Pelada' } as const;
+const ICONE_TIPO = { campeonato: '🏆', amistoso: '🤝', treino: '🎯', pelada: '⚽' } as const;
+
 export function LancarJogo() {
   const nav = useNavigate();
   const { id: jogoId } = useParams();
@@ -90,6 +93,7 @@ export function LancarJogo() {
   const [catsDoTime, setCatsDoTime] = useState<string[]>([]);
   const [categoria, setCategoria] = useState('');
   const [tipo, setTipo] = useState<'amistoso' | 'treino' | 'pelada' | 'campeonato'>('amistoso');
+  const [menuTipo, setMenuTipo] = useState(false);
   const [campId, setCampId] = useState('');
   const [novoCamp, setNovoCamp] = useState<string | null>(null);
   const [fase, setFase] = useState('');
@@ -324,6 +328,7 @@ export function LancarJogo() {
 
   // Futuro, hoje ou passado (pela data do jogo)
   const diaHoje = agoraLocal().slice(0, 10);
+  const amanha = paraCampoData(new Date(Date.now() + 864e5)).slice(0, 10);
   const momento = diaJogo > diaHoje ? 'futuro' : diaJogo < diaHoje ? 'passado' : 'hoje';
   const comResultado = momento === 'passado' || (momento === 'hoje' && jaTerminou === true);
   const agendar = momento === 'futuro' || (momento === 'hoje' && jaTerminou === false);
@@ -579,6 +584,32 @@ export function LancarJogo() {
           <span className="muted small">Temporada {temporada} (pela data do jogo)</span>
         </label>
         {avisoAno && <p className="aviso">{avisoAno}</p>}
+        {momento === 'futuro' && <p className="muted small lj-momento">📅 Jogo {diaJogo === amanha ? 'de amanhã' : 'marcado'}: vai para a <b>Agenda</b>.</p>}
+        {momento === 'passado' && <p className="muted small lj-momento">✅ Jogo que já aconteceu: lance o placar e os gols abaixo.</p>}
+        <label className="campo">
+          Local da partida (opcional)
+          <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
+          <datalist id="lista-locais">
+            {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
+          </datalist>
+        </label>
+        {!maisJogo && (
+          <div className="pilha" style={{ gap: 6 }}>
+            <button type="button" className="chip lj-tipo" aria-expanded={menuTipo} onClick={() => setMenuTipo(!menuTipo)}>
+              {ICONE_TIPO[tipo]} {NOME_TIPO[tipo]} <span aria-hidden="true">▾</span>
+            </button>
+            {menuTipo && (
+              <div className="chips" role="group" aria-label="Tipo do jogo">
+                {(Object.keys(NOME_TIPO) as (keyof typeof NOME_TIPO)[]).map((k) => (
+                  <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => {
+                    setTipo(k); setMenuTipo(false);
+                    if (k === 'campeonato') { setMaisJogo(true); if (!campsDoTime.length && novoCamp === null) setNovoCamp(''); } // time sem campeonato: já abre o nome do novo
+                  }}>{ICONE_TIPO[k]} {NOME_TIPO[k]}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {momento === 'hoje' && (
           <div className="pilha" style={{ gap: 6 }} aria-label="O jogo já aconteceu?">
@@ -603,7 +634,7 @@ export function LancarJogo() {
             <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
             <span className="cresce" style={{ minWidth: 0 }}>
               <b>{time.nome}</b>
-              <span className="muted small" style={{ display: 'block' }}>{categoria} · {nomeTipo}{casaFora ? ` · ${casaFora === 'casa' ? 'em casa' : 'fora'}` : ''}{local ? ` · ${local}` : ''}</span>
+              <span className="muted small" style={{ display: 'block' }}>{categoria}{casaFora ? ` · ${casaFora === 'casa' ? 'em casa' : 'fora'}` : ''}</span>
             </span>
             <span className="link small">Alterar</span>
           </button>
@@ -653,7 +684,7 @@ export function LancarJogo() {
           <span className="selo">Tipo</span>
           <div className="chips">
             {([['campeonato', 'Campeonato'], ['amistoso', 'Amistoso'], ['treino', 'Treino'], ['pelada', 'Pelada']] as const).map(([k, v]) => (
-              <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{v}</button>
+              <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => { setTipo(k); if (k === 'campeonato' && !campsDoTime.length && novoCamp === null) setNovoCamp(''); }}>{v}</button>
             ))}
           </div>
         </div>
@@ -680,7 +711,7 @@ export function LancarJogo() {
             ) : (
               <>
                 <input id="lj-novo-camp" placeholder="Nome do campeonato (ex.: Copa Brasília)" value={novoCamp} onChange={(e) => setNovoCamp(e.target.value)} aria-label="Nome do novo campeonato" />
-                <p className="muted small">Temporada {temporada} · {categoria}</p>
+                <p className="muted small">{campsDoTime.length ? '' : 'Este time ainda não tem campeonato. Digite o nome e ele é criado ao salvar o jogo. '}Temporada {temporada} · {categoria}</p>
                 {campsDoTime.length > 0 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setNovoCamp(null)}>Escolher um existente</button>}
               </>
             )}
@@ -705,13 +736,6 @@ export function LancarJogo() {
           <button type="button" className="chip" aria-pressed={casaFora === 'casa'} onClick={() => setCasaFora(casaFora === 'casa' ? '' : 'casa')}>Em casa</button>
           <button type="button" className="chip" aria-pressed={casaFora === 'fora'} onClick={() => setCasaFora(casaFora === 'fora' ? '' : 'fora')}>Fora</button>
         </div>
-        <label className="campo">
-          Local da partida (opcional)
-          <input id="lj-local" list="lista-locais" autoComplete="off" placeholder="Ex.: Ginásio do Minas, Asa Sul" value={local} onChange={(e) => setLocal(e.target.value)} />
-          <datalist id="lista-locais">
-            {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
-          </datalist>
-        </label>
         </>}
 
         {podeEscudo && time && (
