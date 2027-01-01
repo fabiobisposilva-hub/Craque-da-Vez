@@ -1135,7 +1135,7 @@ a.tec-atleta:active { transform: scale(.99); }
 
 /* ---------- Início: logo também de papel de parede e sem o menu de baixo (no computador o menu lateral fica) ---------- */
 .logo-fundo { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: center; align-items: center; overflow: hidden; pointer-events: none; }
-.logo-fundo img { width: min(96vw, 620px); max-width: none; height: auto; opacity: 0.34; transform: translateY(15dvh); }
+.logo-fundo img { width: min(96vw, 620px); max-width: none; height: auto; opacity: 0.34; }
 .inicio-jogadores .cartao-jogador, .inicio-jogadores > .btn-fantasma { background: rgba(14, 42, 76, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); }
 .inicio-jogadores .cartao-jogador .muted, .inicio-jogadores .proximo-mini { color: #C6D1DF; }
 @media (max-width: 1023px) {
