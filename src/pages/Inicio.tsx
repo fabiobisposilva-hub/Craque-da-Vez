@@ -5,7 +5,7 @@ import { QuemEuSigo } from '../components/Seguidores';
 import { Ic } from '../components/Icone';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Avatar, Escudo } from '../components/Comuns';
+import { Avatar } from '../components/Comuns';
 import { dataDoJogo, ehFuturo } from '../components/Confronto';
 import { Logo } from '../components/Logo';
 import { categoriaNatural, idadeEmAnos } from '../lib/categorias';
@@ -55,7 +55,7 @@ export function Inicio() {
   // Avisos do topo (no máximo um de cada tipo)
   const avisos = (
     <>
-      {troca && <div className="linha" style={{ justifyContent: 'flex-end' }}>{troca}</div>}
+      {troca && <div className="linha troca-linha">{troca}</div>}
       <ConviteDigital />
       <ConviteAvisos />
       {notas.length > 0 && (
@@ -92,7 +92,7 @@ export function Inicio() {
   try { sessionStorage.removeItem('craque:inicio-atleta'); } catch { /* */ }
 
   return (
-    <main className="tela">
+    <main className="tela inicio-jogadores">
       <div className="inicio-logo"><Logo compacto /></div>
 
       {avisos}
@@ -107,24 +107,15 @@ export function Inicio() {
         </div>
       )}
 
-      <div className="pilha" style={{ gap: 14 }}>
+      <div className="jogadores-grade">
         {d.jogadores.map((j) => {
-          const times = d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => d.times.find((t) => t.id === v.time_id)).filter((t): t is NonNullable<typeof t> => !!t);
-          const ids = new Set(times.map((t) => t.id));
+          const ids = new Set(d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id));
           const proximo = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora))[0];
           return (
             <Link key={j.id} to={`/jogador/${j.id}`} className="cartao-jogador">
-              <div className="linha" style={{ gap: 14 }}>
-                <Avatar jogador={j} grande />
-                <div className="cresce" style={{ minWidth: 0 }}>
-                  <h2>{j.apelido || j.nome.split(' ')[0]}</h2>
-                  <p className="muted small">{categoriaNatural(j.data_nascimento)}</p>
-                  <div className="linha" style={{ gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
-                    {times.map((t) => <Escudo key={t.id} nome={t.nome} url={t.escudo_url} cor={t.cor} tamanho={24} />)}
-                  </div>
-                </div>
-                <span className="seta" aria-hidden="true">›</span>
-              </div>
+              <Avatar jogador={j} grande />
+              <h2>{j.apelido || j.nome.split(' ')[0]}</h2>
+              <span className="jogador-cat">{categoriaNatural(j.data_nascimento)}</span>
               {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? 'Final' : proximo.fase === 'semifinal' ? 'Semifinal' : proximo.fase === 'terceiro' ? 'Disputa de 3º e 4º' : 'Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
           );
