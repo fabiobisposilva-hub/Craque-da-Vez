@@ -69,6 +69,9 @@ function Bloco({ id, titulo, resumo, aberto, onAlternar, children }: {
 
 type Evento = { tipo: 'gol' | 'assist' | 'amarelo' | 'vermelho'; jogador: string } | { tipo: 'gol_time' | 'gol_adv' };
 
+const NOME_TIPO = { campeonato: 'Campeonato', amistoso: 'Amistoso', treino: 'Treino', pelada: 'Pelada' } as const;
+const ICONE_TIPO = { campeonato: '🏆', amistoso: '🤝', treino: '🎯', pelada: '⚽' } as const;
+
 export function LancarJogo() {
   const nav = useNavigate();
   const { id: jogoId } = useParams();
@@ -90,6 +93,7 @@ export function LancarJogo() {
   const [catsDoTime, setCatsDoTime] = useState<string[]>([]);
   const [categoria, setCategoria] = useState('');
   const [tipo, setTipo] = useState<'amistoso' | 'treino' | 'pelada' | 'campeonato'>('amistoso');
+  const [menuTipo, setMenuTipo] = useState(false);
   const [campId, setCampId] = useState('');
   const [novoCamp, setNovoCamp] = useState<string | null>(null);
   const [fase, setFase] = useState('');
@@ -589,6 +593,23 @@ export function LancarJogo() {
             {[...new Set(d.jogos.map((g) => g.local?.trim()).filter((x): x is string => !!x))].sort().map((n) => <option key={n} value={n} />)}
           </datalist>
         </label>
+        {!maisJogo && (
+          <div className="pilha" style={{ gap: 6 }}>
+            <button type="button" className="chip lj-tipo" aria-expanded={menuTipo} onClick={() => setMenuTipo(!menuTipo)}>
+              {ICONE_TIPO[tipo]} {NOME_TIPO[tipo]} <span aria-hidden="true">▾</span>
+            </button>
+            {menuTipo && (
+              <div className="chips" role="group" aria-label="Tipo do jogo">
+                {(Object.keys(NOME_TIPO) as (keyof typeof NOME_TIPO)[]).map((k) => (
+                  <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => {
+                    setTipo(k); setMenuTipo(false);
+                    if (k === 'campeonato') setMaisJogo(true); // mostra a escolha do campeonato e da fase
+                  }}>{ICONE_TIPO[k]} {NOME_TIPO[k]}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {momento === 'hoje' && (
           <div className="pilha" style={{ gap: 6 }} aria-label="O jogo já aconteceu?">
@@ -613,7 +634,7 @@ export function LancarJogo() {
             <Escudo nome={time.nome} url={time.escudo_url} cor={time.cor} tamanho={36} />
             <span className="cresce" style={{ minWidth: 0 }}>
               <b>{time.nome}</b>
-              <span className="muted small" style={{ display: 'block' }}>{categoria} · {nomeTipo}{casaFora ? ` · ${casaFora === 'casa' ? 'em casa' : 'fora'}` : ''}</span>
+              <span className="muted small" style={{ display: 'block' }}>{categoria}{casaFora ? ` · ${casaFora === 'casa' ? 'em casa' : 'fora'}` : ''}</span>
             </span>
             <span className="link small">Alterar</span>
           </button>
