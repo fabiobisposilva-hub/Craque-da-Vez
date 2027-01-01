@@ -118,13 +118,18 @@ export function TipoJogo({ jogo, campeonato }: {
   return <span className="tipo-jogo tipo-amistoso"><Ic n="usuarios" t={14} /> Amistoso</span>;
 }
 
+/** Quem fez o app (um lugar só para o texto). */
+export function QuemFez() {
+  return <p className="quem-fez">Desenvolvido por <b>Miguel</b> e <b>Fábio Bispo</b></p>;
+}
+
 /** Rodapé com créditos e links legais. */
 export function Rodape() {
   const ano = new Date().getFullYear();
   return (
     <footer className="rodape">
       <p className="rodape-marca">Craque da Vez <span>· Hoje o destaque é você</span></p>
-      <p>Desenvolvido por <b>Miguel</b> e <b>Fábio Bispo</b></p>
+      <QuemFez />
       <p><a className="rodape-zap" href="https://wa.me/5561992195242" target="_blank" rel="noopener noreferrer"><Ic n="whatsapp" t={16} /> Fale conosco no WhatsApp</a></p>
       <p>© {ano === 2026 ? '2026' : `2026–${ano}`} Craque da Vez. Todos os direitos reservados.</p>
       <p className="rodape-links">

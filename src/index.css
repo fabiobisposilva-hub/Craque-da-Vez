@@ -1138,6 +1138,10 @@ a.tec-atleta:active { transform: scale(.99); }
 .logo-fundo img { width: min(96vw, 620px); max-width: none; height: auto; opacity: 0.34; }
 .inicio-jogadores .cartao-jogador, .inicio-jogadores > .btn-fantasma { background: rgba(14, 42, 76, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); }
 .inicio-jogadores .cartao-jogador .muted, .inicio-jogadores .proximo-mini { color: #C6D1DF; }
+/* quem fez o app: no pé da tela, mesmo com poucos jogadores */
+.inicio-jogadores { min-height: 100dvh; }
+.inicio-jogadores .quem-fez { margin: auto 0 0; padding-top: 12px; text-align: center; font-size: 13px; color: #C6D1DF; }
+.inicio-jogadores .quem-fez b { color: #fff; }
 @media (max-width: 1023px) {
   .sem-menu .menu { display: none; }
   .sem-menu .inicio-jogadores { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
