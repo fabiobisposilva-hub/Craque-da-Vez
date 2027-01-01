@@ -603,7 +603,7 @@ export function LancarJogo() {
                 {(Object.keys(NOME_TIPO) as (keyof typeof NOME_TIPO)[]).map((k) => (
                   <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => {
                     setTipo(k); setMenuTipo(false);
-                    if (k === 'campeonato') setMaisJogo(true); // mostra a escolha do campeonato e da fase
+                    if (k === 'campeonato') { setMaisJogo(true); if (!campsDoTime.length && novoCamp === null) setNovoCamp(''); } // time sem campeonato: já abre o nome do novo
                   }}>{ICONE_TIPO[k]} {NOME_TIPO[k]}</button>
                 ))}
               </div>
@@ -684,7 +684,7 @@ export function LancarJogo() {
           <span className="selo">Tipo</span>
           <div className="chips">
             {([['campeonato', 'Campeonato'], ['amistoso', 'Amistoso'], ['treino', 'Treino'], ['pelada', 'Pelada']] as const).map(([k, v]) => (
-              <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{v}</button>
+              <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => { setTipo(k); if (k === 'campeonato' && !campsDoTime.length && novoCamp === null) setNovoCamp(''); }}>{v}</button>
             ))}
           </div>
         </div>
@@ -711,7 +711,7 @@ export function LancarJogo() {
             ) : (
               <>
                 <input id="lj-novo-camp" placeholder="Nome do campeonato (ex.: Copa Brasília)" value={novoCamp} onChange={(e) => setNovoCamp(e.target.value)} aria-label="Nome do novo campeonato" />
-                <p className="muted small">Temporada {temporada} · {categoria}</p>
+                <p className="muted small">{campsDoTime.length ? '' : 'Este time ainda não tem campeonato. Digite o nome e ele é criado ao salvar o jogo. '}Temporada {temporada} · {categoria}</p>
                 {campsDoTime.length > 0 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setNovoCamp(null)}>Escolher um existente</button>}
               </>
             )}
