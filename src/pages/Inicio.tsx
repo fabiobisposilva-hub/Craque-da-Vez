@@ -52,7 +52,7 @@ export function Inicio() {
     setNotas([]);
   }
 
-  // Escolha do jogador: só os jogadores na tela. O menu de baixo aparece ao entrar no perfil de um deles.
+  // Escolha do jogador: sem o menu de baixo, que aparece ao entrar no perfil de um deles.
   const sohUm = d.jogadores.length === 1 && !!d.papeis[d.jogadores[0].id];
   const soJogadores = d.carregando || (!(souTecnico && modo === 'tecnico') && d.jogadores.length > 0 && !sohUm);
   useLayoutEffect(() => {
@@ -63,7 +63,7 @@ export function Inicio() {
   // Avisos do topo (no máximo um de cada tipo)
   const avisos = (
     <>
-      {troca && <div className="linha troca-linha">{troca}</div>}
+      {troca && <div className="linha" style={{ justifyContent: 'flex-end' }}>{troca}</div>}
       <ConviteDigital />
       <ConviteAvisos />
       {notas.length > 0 && (
@@ -101,9 +101,8 @@ export function Inicio() {
 
   return (
     <main className="tela inicio-jogadores">
-      {d.jogadores.length > 0
-        ? <><h1 className="so-leitor">Craque da Vez: escolha o jogador</h1><div className="logo-fundo" aria-hidden="true"><img src="/logo.webp" alt="" /></div></>
-        : <div className="inicio-logo"><Logo compacto /></div>}
+      <div className="logo-fundo" aria-hidden="true"><img src="/logo.webp" alt="" /></div>
+      <div className="inicio-logo"><Logo compacto /></div>
 
       {avisos}
       {d.erro && <div className="erro">{d.erro}</div>}
@@ -117,20 +116,29 @@ export function Inicio() {
         </div>
       )}
 
-      <div className="jogadores-grade">
+      <div className="pilha" style={{ gap: 14 }}>
         {d.jogadores.map((j) => {
           const ids = new Set(d.vinculos.filter((v) => v.jogador_id === j.id && v.status === 'ativo').map((v) => v.time_id));
           const proximo = d.jogos.filter((g) => ids.has(g.time_id) && !g.substituido_por && ehFuturo(g)).sort((a, b) => a.data_hora.localeCompare(b.data_hora))[0];
           return (
             <Link key={j.id} to={`/jogador/${j.id}`} className="cartao-jogador">
-              <Avatar jogador={j} grande />
-              <h2>{j.apelido || j.nome.split(' ')[0]}</h2>
-              <span className="jogador-cat">{categoriaNatural(j.data_nascimento)}</span>
+              <div className="linha" style={{ gap: 14 }}>
+                <Avatar jogador={j} grande />
+                <div className="cresce" style={{ minWidth: 0 }}>
+                  <h2>{j.apelido || j.nome.split(' ')[0]}</h2>
+                  <p className="muted small">{categoriaNatural(j.data_nascimento)}</p>
+                </div>
+                <span className="seta" aria-hidden="true">›</span>
+              </div>
               {proximo && <p className="proximo-mini">{proximo.fase === 'final' ? 'Final' : proximo.fase === 'semifinal' ? 'Semifinal' : proximo.fase === 'terceiro' ? 'Disputa de 3º e 4º' : 'Próximo'}: {dataDoJogo(proximo.data_hora)} · vs {proximo.adversario}</p>}
             </Link>
           );
         })}
       </div>
+
+      {d.jogadores.length > 0 && (
+        <Link to="/jogador/novo" className="btn btn-fantasma">+ Cadastrar outro jogador</Link>
+      )}
     </main>
   );
 }

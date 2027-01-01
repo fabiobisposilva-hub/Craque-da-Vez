@@ -1133,25 +1133,12 @@ a.tec-atleta:active { transform: scale(.99); }
 .lj-rot .ic { color: #FF8790; }
 .lj-tela .btn-salvar:not(.salvando):not(.salvo) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(255, 255, 255, 0) 50%), var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(229, 32, 46, 0.35); }
 
-/* ---------- Início: jogadores centralizados, com brilho de espelho ---------- */
-.troca-linha { justify-content: flex-end; }
-.inicio-jogadores .troca-linha { justify-content: center; }
-.jogadores-grade { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.jogadores-grade .cartao-jogador { flex: 0 1 calc(50% - 6px); min-width: 0; align-items: center; text-align: center; gap: 8px; padding: 18px 10px 14px; border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 30%, transparent 30.4%, transparent 62%, rgba(255, 255, 255, 0.05) 62.4%, rgba(255, 255, 255, 0.02) 80%, transparent 80.4%), linear-gradient(180deg, #1A3A61, #0E2643);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.3); transition: transform .12s, border-color .12s; }
-.jogadores-grade .cartao-jogador:active { transform: scale(0.96); border-color: #FF4A57; }
-.jogadores-grade .cartao-jogador:focus-visible { outline: 2px solid #FF6B76; outline-offset: 2px; }
-.jogadores-grade .avatar { border-color: #FF4A57; box-shadow: 0 0 0 4px rgba(229, 32, 46, 0.25), 0 8px 18px rgba(0, 0, 0, 0.4); }
-.jogadores-grade h2 { font-size: 26px; margin: 6px 0 0; max-width: 100%; line-height: 1.05; overflow-wrap: anywhere; }
-.jogador-cat { font-size: 13px; font-weight: 700; color: #fff; padding: 5px 14px; border-radius: 999px; border: 1px solid #FF7A84; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 50%), linear-gradient(135deg, #C91C29, #8E1420); }
-.jogadores-grade .proximo-mini { margin: auto 0 0; padding-top: 10px; width: 100%; font-size: 12.5px; line-height: 1.4; color: #C6D1DF; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.14); }
-
-/* Início só com os jogadores: logo de papel de parede e sem o menu de baixo (no computador o menu lateral fica) */
-.logo-fundo { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(64px + env(safe-area-inset-top)); overflow: hidden; pointer-events: none; background: var(--bg); }
-.logo-fundo img { width: min(94vw, 50dvh, 540px); max-width: none; height: auto; }
+/* ---------- Início: logo também de papel de parede e sem o menu de baixo (no computador o menu lateral fica) ---------- */
+.logo-fundo { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: center; align-items: center; overflow: hidden; pointer-events: none; }
+.logo-fundo img { width: min(96vw, 620px); max-width: none; height: auto; opacity: 0.34; transform: translateY(15dvh); }
+.inicio-jogadores .cartao-jogador, .inicio-jogadores > .btn-fantasma { background: rgba(14, 42, 76, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); }
+.inicio-jogadores .cartao-jogador .muted, .inicio-jogadores .proximo-mini { color: #C6D1DF; }
 @media (max-width: 1023px) {
   .sem-menu .menu { display: none; }
-  .sem-menu .inicio-jogadores { min-height: 100dvh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-  .sem-menu .jogadores-grade { margin: auto 0 5dvh; }
+  .sem-menu .inicio-jogadores { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
