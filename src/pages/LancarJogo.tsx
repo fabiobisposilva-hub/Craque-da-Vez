@@ -150,7 +150,9 @@ export function LancarJogo() {
     setCampId(g.campeonato_id ?? '');
     setFase(g.fase ?? '');
     setConfronto(g.confronto ?? 'unico');
-    if (g.encerrado !== false) setJaTerminou(true);
+    // O horário já responde "esse jogo já aconteceu?" (dá para trocar na seção Jogo)
+    const vaiAcontecer = new Date(g.data_hora).getTime() > Date.now();
+    setJaTerminou(g.encerrado !== false || !vaiAcontecer);
     setDataHora(paraCampoData(new Date(g.data_hora)));
     setAdversario(g.adversario);
     setLocal(g.local ?? '');
@@ -172,6 +174,8 @@ export function LancarJogo() {
     setParts(novo);
     setOriginal({ g, dataHora: paraCampoData(new Date(g.data_hora)), golsDet: '' });
     setCarregouEdicao(true);
+    // Jogo que ainda vai acontecer: os campos já abrem prontos para editar (nos outros, o placar vem primeiro)
+    if (vaiAcontecer) setAbertos((a) => ({ ...a, jogo: true }));
     carregarGols(g.id).then((m) => { setGolsDet(m); setOriginal((o) => o && { ...o, golsDet: JSON.stringify(m) }); });
   }, [jogoId, carregouEdicao, d.carregando, d.jogos, d.participacoes, d.vinculos]);
 
@@ -787,7 +791,7 @@ export function LancarJogo() {
         )}
       </Bloco>
 
-      {agendar && momento === 'futuro' && (
+      {!jogoId && agendar && momento === 'futuro' && (
         <p className="aviso">📅 O jogo vai para a <b>Agenda</b>. Depois da partida, toque em <b>“Registrar resultado”</b> para lançar o placar e os gols.</p>
       )}
 
