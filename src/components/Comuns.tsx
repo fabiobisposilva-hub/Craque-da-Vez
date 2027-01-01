@@ -1,3 +1,5 @@
+import { Botao } from './Botao';
+import { vibrar } from '../lib/vibrar';
 import { Ic } from './Icone';
 import { problemaDaSenha, REGRA_SENHA } from '../lib/senha';
 import { useNavigate } from 'react-router-dom';
@@ -74,16 +76,23 @@ export function Erro({ msg }: { msg: string | null }) {
   ) : null;
 }
 
-export function Contador({ valor, onChange, max, rotulo }: { valor: number; onChange: (n: number) => void; max?: number; rotulo: string }) {
+/** Menos e mais. `bloqueio` devolve um aviso curto quando o novo valor não pode: o número não muda e vibra como erro. */
+export function Contador({ valor, onChange, max, rotulo, bloqueio, onBloqueio }: {
+  valor: number; onChange: (n: number) => void; max?: number; rotulo: string;
+  bloqueio?: (n: number) => string | null; onBloqueio?: (aviso: string | null) => void;
+}) {
+  function mudar(n: number) {
+    if (n < 0 || (max != null && n > max)) return;
+    const aviso = bloqueio?.(n) ?? null;
+    vibrar(aviso ? 'erro' : 'toque');
+    onBloqueio?.(aviso);
+    if (!aviso) onChange(n);
+  }
   return (
     <div className="contador" role="group" aria-label={rotulo}>
-      <button type="button" onClick={() => onChange(Math.max(0, valor - 1))} aria-label={`Diminuir ${rotulo}`}>
-        −
-      </button>
-      <b className="num">{valor}</b>
-      <button type="button" onClick={() => onChange(max == null ? valor + 1 : Math.min(max, valor + 1))} aria-label={`Aumentar ${rotulo}`}>
-        +
-      </button>
+      <Botao vibra={false} onClick={() => mudar(valor - 1)} aria-label={`Diminuir ${rotulo}`}>−</Botao>
+      <b className="num" aria-live="polite">{valor}</b>
+      <Botao vibra={false} onClick={() => mudar(valor + 1)} aria-label={`Aumentar ${rotulo}`}>+</Botao>
     </div>
   );
 }

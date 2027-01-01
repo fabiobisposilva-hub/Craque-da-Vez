@@ -146,7 +146,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .placar .gols { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .contador { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .contador button {
-  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);
+  width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);
   color: var(--text); font-size: 22px; font-weight: 700; cursor: pointer;
 }
 .contador b { min-width: 28px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
@@ -981,8 +981,11 @@ a.tec-atleta:active { transform: scale(.99); }
 .lj-bloco-corpo[hidden] { display: none; }
 .lj-atleta { gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .lj-atleta:first-of-type { border-top: 0; padding-top: 0; }
-.lj-tela { padding-bottom: 150px; }
-.lj-salvar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: 8px; padding: 10px 0; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.lj-tela { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+.lj-salvar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; max-width: 480px; margin: 0 auto; display: grid; gap: 8px;
+  padding: 18px 16px calc(var(--menu) + 24px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 82%, transparent); pointer-events: none; }
+.lj-salvar > * { pointer-events: auto; }
+.lj-salvar .erro { background: #3a1020; }
 .inicio-logo { display: flex; justify-content: center; margin: -4px 0 -6px; }
 .inicio-logo .logo { max-width: 150px !important; }
 .lj-resumo { background: var(--surface-2); padding: 10px 12px; }
@@ -1059,3 +1062,34 @@ a.tec-atleta:active { transform: scale(.99); }
 .aa-espera img { width: 96px; height: 96px; animation: aa-pulsa 1.1s ease-in-out infinite; }
 @keyframes aa-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .lj-tipo { align-self: flex-start; }
+
+/* ---------- Resposta ao toque ---------- */
+.toque { min-height: 48px; min-width: 48px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 320ms cubic-bezier(.34, 1.9, .5, 1); }
+.toque:active:not(:disabled) { transform: scale(.94); transition: transform 60ms ease-out; }
+.link.toque { background: none; border: 0; }
+.aviso-gols { margin: 0; color: #ffd6d8; font-size: 13px; font-weight: 600; text-align: right; }
+.placar + .aviso-gols { text-align: center; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Deslize para salvar */
+.deslizar { position: relative; width: 100%; height: 60px; padding: 0 60px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: background .2s; }
+.deslizar-pino { position: absolute; left: 4px; top: 4px; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--accent); display: grid; place-items: center; touch-action: none; transform: translateX(var(--x)); transition: transform 320ms cubic-bezier(.34, 1.3, .5, 1); }
+.deslizar.puxando .deslizar-pino { transition: none; }
+.deslizar.puxando .deslizar-texto { opacity: .55; }
+.deslizar.salvando, .deslizar.salvo { cursor: default; }
+.deslizar.salvando .deslizar-pino, .deslizar.salvo .deslizar-pino { left: calc(100% - 56px); }
+.deslizar.salvando { background: var(--surface-2); }
+.deslizar.salvo { background: #1E7F49; }
+.deslizar.salvo .deslizar-pino { color: #1E7F49; }
+.deslizar-roda { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--surface-2); border-top-color: transparent; animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (min-width: 1024px) { .lj-salvar { left: var(--lateral); max-width: 860px; padding: 18px 40px 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .toque, .toque:active:not(:disabled) { transition: none; transform: none; }
+  .deslizar-pino { transition: none; }
+  .deslizar-roda { animation: none; }
+}
+.placar .contador { gap: 2px; }
+.lj-tela .btn-pequeno { min-height: 48px; }
+.lj-tela .placar { gap: 4px; }
+.lj-tela .placar .contador b { min-width: 24px; }

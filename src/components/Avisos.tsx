@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Botao } from './Botao';
 import { Ic } from './Icone';
 import { avisosLigados, avisosSuportados, desligarAvisos, ligarAvisos } from '../lib/avisos';
 import { digitalLigada, temDigital } from '../lib/digital';
 import { ligarSomAbertura, somAberturaLigado } from '../lib/somAbertura';
+import { escolherVibracao, nivelVibracao, vibrar, type NivelVibracao } from '../lib/vibrar';
 
 const DISPENSA = 'craque:avisos-dispensado';
 const dispensado = () => { try { return localStorage.getItem(DISPENSA) === '1'; } catch { return false; } };
@@ -62,6 +64,24 @@ export function ConfigSomAbertura() {
         <input type="checkbox" checked={ligado} onChange={(e) => { ligarSomAbertura(e.target.checked); setLigado(e.target.checked); }} />
         <span><b>Som da torcida na abertura</b>: ao tocar na tela de abertura, a torcida comemora. Vale para este aparelho.</span>
       </label>
+    </section>
+  );
+}
+
+const NIVEIS: [NivelVibracao, string][] = [['desligada', 'Desligada'], ['suave', 'Suave'], ['media', 'Média']];
+/** Perfil: força da vibração ao tocar (fica guardada neste aparelho). */
+export function ConfigVibracao() {
+  const [nivel, setNivel] = useState(nivelVibracao);
+  return (
+    <section className="cartao pilha" style={{ gap: 10 }}>
+      <b>Vibração</b>
+      <div className="chips" role="group" aria-label="Vibração">
+        {NIVEIS.map(([k, v]) => (
+          <Botao key={k} className="chip" aria-pressed={nivel === k} vibra={false}
+            onClick={() => { escolherVibracao(k); setNivel(k); vibrar('toque'); }}>{v}</Botao>
+        ))}
+      </div>
+      <p className="muted small">Ao tocar nos botões. Vale para este aparelho; alguns celulares não vibram pelo navegador.</p>
     </section>
   );
 }
